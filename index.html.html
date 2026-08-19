@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🥚 계란 거래처 통합 관리</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body { 
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            padding: 8px; 
+            background: #f4f5f9; 
+            margin: 0; 
+            padding-bottom: 310px; 
+            color: #222;
+        }
+
+        /* 1페이지 / 2페이지 상단 고정 탭 */
+        .page-tab-bar {
+            display: flex;
+            background: #e9ecef;
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 8px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .page-tab-btn {
+            flex: 1;
+            padding: 12px 0;
+            font-size: 15px;
+            font-weight: 800;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #666;
+            background: transparent;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .page-tab-btn.active-out {
+            background: #007bff;
+            color: white;
+            box-shadow: 0 3px 8px rgba(0,123,255,0.3);
+        }
+        .page-tab-btn.active-in {
+            background: #1b5e20;
+            color: white;
+            box-shadow: 0 3px 8px rgba(27,94,32,0.3);
+        }
+
+        /* 상단 헤더 */
+        .app-header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 14px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); margin-bottom: 8px; }
+        .app-title { font-size: 18px; font-weight: 800; color: #111; margin: 0; display: flex; align-items: center; gap: 4px; }
+        .header-btn-group { display: flex; gap: 6px; }
+        .icon-btn { background: #6c757d; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+        /* 실시간 품목 총합계 대시보드 */
+        .summary-dashboard {
+            background: white;
+            border: 1px solid #d0e1fd;
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 6px rgba(0,123,255,0.05);
+        }
+        body.theme-in .summary-dashboard { border-color: #a5d6a7; box-shadow: 0 2px 6px rgba(46,125,50,0.08); }
+        .summary-dashboard h5 { margin: 0 0 8px 0; font-size: 14px; color: #004085; display: flex; justify-content: space-between; font-weight: 800; }
+        body.theme-in .summary-dashboard h5 { color: #1b5e20; }
+        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 13px; }
+        .summary-item { 
+            background: #f0f6ff; 
+            padding: 8px 4px; 
+            border-radius: 8px; 
+            text-align: center; 
+            font-weight: 800; 
+            color: #333; 
+            cursor: pointer;
+            border: 1px solid #c2dcfe;
+            transition: all 0.15s ease;
+        }
+        body.theme-in .summary-item { background: #e8f5e9; border-color: #c8e6c9; }
+        .summary-item:active { background: #c2dcfe; transform: scale(0.98); }
+        .summary-item span { color: #007bff; display: block; font-size: 14px; margin-top: 2px; }
+        body.theme-in .summary-item span { color: #2e7d32; }
+
+        /* 거래처/입고정보 입력 구역 */
+        .client-container { background: white; padding: 10px 12px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); margin-bottom: 10px; display: flex; gap: 6px; align-items: center; }
+        .client-input { flex: 1; padding: 10px 12px; font-size: 15px; border: 1.5px solid #ccc; border-radius: 8px; font-weight: 700; outline: none; }
+        .client-input:focus { border-color: #007bff; }
+        body.theme-in .client-input:focus { border-color: #28a745; }
+        .inline-save-btn { background: #ff9800; color: white; border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 4px rgba(255,152,0,0.25); }
+        .inline-save-btn:active { opacity: 0.85; }
+
+        /* 품목 Grid */
+        .menu-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 6px; 
+            margin-bottom: 15px; 
+        }
+        .menu-card {
+            background: white;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px 4px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 60px;
+            transition: all 0.15s;
+        }
+        .menu-card:active { transform: scale(0.97); }
+        .menu-card-title { font-size: 14px; font-weight: 800; color: #222; word-break: keep-all; }
+        .menu-card-badge { font-size: 13px; font-weight: 800; color: #888; margin-top: 4px; }
+        .menu-card.has-qty { border: 2px solid #007bff; background: #eef6ff; }
+        .menu-card.has-qty .menu-card-badge { color: #007bff; }
+        body.theme-in .menu-card.has-qty { border: 2px solid #2e7d32; background: #e8f5e9; }
+        body.theme-in .menu-card.has-qty .menu-card-badge { color: #2e7d32; }
+        .menu-card.custom-card { border: 1.5px dashed #28a745; background: #f4fff6; }
+
+        /* 모달 디자인 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); z-index: 1000; justify-content: center; align-items: center; overflow-y: auto; padding: 10px; box-sizing: border-box; backdrop-filter: blur(2px); }
+        .modal-content { background: white; width: 95%; max-width: 440px; border-radius: 16px; padding: 20px; box-sizing: border-box; box-shadow: 0 8px 25px rgba(0,0,0,0.3); margin: auto; }
+        .qty-modal-title { font-size: 20px; font-weight: 800; margin-bottom: 12px; text-align: center; }
+        
+        .lay-date-box { background: #f1f3f5; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .lay-date-row { display: flex; align-items: center; justify-content: space-between; }
+        .lay-date-box label { font-weight: 800; font-size: 14px; color: #1b5e20; }
+        .lay-date-box input { padding: 6px; font-weight: 700; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
+        
+        .date-adjust-tools { display: flex; gap: 4px; width: 100%; }
+        .date-adj-btn { flex: 1; padding: 6px 0; font-size: 12px; font-weight: 800; border: 1px solid #abd2b3; background: #e8f5e9; color: #1b5e20; border-radius: 6px; cursor: pointer; text-align: center; }
+        .date-adj-btn:active { background: #c8e6c9; }
+
+        .btn-group { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        .btn { flex: 1; min-width: 50px; padding: 12px 0; font-size: 14px; font-weight: 800; border-radius: 8px; border: 1px solid #bbb; cursor: pointer; text-align: center; }
+        .btn-add { background: #e6f4ea; color: #137333; border-color: #ceead6; }
+        .btn-sub { background: #fce8e6; color: #c5221f; border-color: #fad2cf; }
+        
+        .direct-qty-box { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+        .direct-qty-input { flex: 1; padding: 10px; font-size: 18px; font-weight: 800; text-align: right; border: 1.5px solid #ccc; border-radius: 8px; }
+        
+        .modal-btn-group { display: flex; gap: 6px; margin-top: 15px; }
+        .modal-confirm-btn { flex: 1; padding: 12px; background: #007bff; color: white; font-size: 15px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; text-align: center; }
+        body.theme-in .modal-confirm-btn.primary { background: #2e7d32; }
+        .modal-add-btn { flex: 1; padding: 12px; background: #28a745; color: white; font-size: 15px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; text-align: center; }
+
+        /* 하단 고정 작성 중 내역 바 */
+        .order-box {
+            background: white;
+            padding: 10px 12px;
+            border-radius: 16px 16px 0 0;
+            border-top: 3.5px solid #007bff;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.18);
+            z-index: 100;
+        }
+        body.theme-in .order-box { border-top-color: #2e7d32; }
+        
+        .order-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 4px 8px; border-radius: 6px; }
+        .order-header h3 { margin: 0; font-size: 16px; color: #111; font-weight: 800; }
+        .order-header.active-client { background: #007bff; color: white; padding: 6px 10px; }
+        body.theme-in .order-header.active-client { background: #2e7d32; }
+        
+        .expand-toggle-btn {
+            background: #f1f3f5;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .order-list-container {
+            max-height: 110px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            padding: 2px;
+            transition: max-height 0.25s ease-in-out;
+        }
+
+        .order-list-container.level-2 { max-height: 200px; }
+        .order-list-container.level-3 { max-height: 320px; }
+
+        .order-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            text-align: left;
+        }
+        .order-table th {
+            background: #e9ecef;
+            padding: 6px 4px;
+            font-size: 13px;
+            color: #495057;
+            border-bottom: 1px solid #ccc;
+            position: sticky;
+            top: 0;
+            font-weight: 700;
+        }
+        .order-table td {
+            padding: 6px 4px;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+        }
+        .order-table tr.latest-item {
+            background-color: #fff3cd !important;
+            color: #856404;
+            font-weight: bold;
+        }
+        .delete-row-btn {
+            background: #ffecb3;
+            color: #c5221f;
+            border: none;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .order-total-bar {
+            text-align: right;
+            padding: 6px 8px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #007bff;
+            background: #e7f1ff;
+            border-radius: 6px;
+            margin-top: 4px;
+        }
+        body.theme-in .order-total-bar { color: #1b5e20; background: #e8f5e9; }
+
+        .btn-action-group { display: flex; gap: 6px; margin-top: 8px; }
+        .action-btn { flex: 1; padding: 10px 2px; font-size: 13px; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; gap: 2px; }
+        .zoom-btn { background: #17a2b8; color: white; }
+        .save-btn { background: #ff9800; color: white; }
+        .copy-btn { background: #28a745; color: white; }
+        .reset-btn { background: #dc3545; color: white; width: 44px; flex: none; }
+
+        /* 저장 목록 구역 */
+        .saved-clients-section { margin-top: 12px; background: white; padding: 12px; border-radius: 12px; border: 1px solid #ddd; }
+        .saved-clients-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .saved-clients-section h4 { margin: 0; font-size: 16px; color: #333; font-weight: 800; }
+        
+        .client-select-tools { display: flex; gap: 4px; }
+        .select-tool-btn { padding: 6px 8px; font-size: 12px; font-weight: 700; border: 1px solid #bbb; background: #fff; border-radius: 6px; cursor: pointer; }
+        .danger-tool-btn { background: #fff0f0; color: #dc3545; border-color: #f5c6cb; }
+
+        .report-btn-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+        .sum-total-btn { background: #6f42c1; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
+        .all-total-btn { background: #20c997; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        .saved-client-card { background: #f8f9fa; border: 1px solid #e9ecef; padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; white-space: pre-wrap; }
+        .saved-client-card.checked { border: 2px solid #6f42c1; background: #f3ebff; }
+        
+        .card-header-tools { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e0e0e0; padding-bottom: 6px; margin-bottom: 6px; }
+        .checkbox-container { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+        .client-checkbox { width: 18px; height: 18px; cursor: pointer; }
+        .card-btn-group { display: flex; gap: 4px; }
+        .card-tool-btn { padding: 4px 8px; font-size: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 800; }
+        .view-btn { background: #17a2b8; color: white; }
+        .edit-btn { background: #6c757d; color: white; }
+        .delete-btn { background: #dc3545; color: white; }
+
+        /* 엑셀 보고서 양식 */
+        .zoom-modal-content { max-width: 620px; width: 95%; max-height: 90vh; display: flex; flex-direction: column; }
+        .zoom-body { flex: 1; overflow-y: auto; background: #ffffff; padding: 14px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 10px; }
+        
+        .excel-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; margin-bottom: 12px; }
+        .excel-table th { background: #1a365d; color: #ffffff; border: 1px solid #0f2942; padding: 9px 3px; font-size: 13px; font-weight: 800; }
+        body.theme-in .excel-table th { background: #1b4332; border-color: #081c15; }
+        
+        .excel-table td { border: 1px solid #d0d7de; padding: 8px 3px; color: #111; font-size: 13px; font-weight: 600; }
+        .excel-table tr:nth-child(even) { background-color: #f8fafc; }
+        .excel-table td.qty-cell { text-align: right; padding-right: 10px; font-weight: 800; color: #0d47a1; }
+        body.theme-in .excel-table td.qty-cell { color: #1b5e20; }
+        
+        .excel-total-row { background-color: #e2e8f0 !important; font-weight: 800; }
+        .excel-total-row td { border-top: 2px solid #1a365d; color: #000; font-size: 14px; }
+        body.theme-in .excel-total-row td { border-top-color: #1b4332; }
+
+        .section-title { font-size: 15px; font-weight: 800; color: #1a365d; background: #f1f5f9; padding: 8px 10px; border-left: 5px solid #1a365d; margin: 14px 0 8px 0; text-align: left; }
+        body.theme-in .section-title { color: #1b4332; background: #e8f5e9; border-left-color: #2e7d32; }
+        .sub-section-header { font-size: 13px; font-weight: 800; color: #334155; margin: 8px 0 4px 0; text-align: left; display: flex; align-items: center; gap: 4px; }
+        .capture-btn { background: #20c997; color: white; }
+    </style>
+</head>
+<body class="theme-out" onclick="closePopupOnOutsideClick(event)">
+
+    <!-- 📌 1페이지 / 2페이지 상단 고정 탭 -->
+    <div class="page-tab-bar">
+        <button id="tabBtnOut" class="page-tab-btn active-out" onclick="switchPage('출고페이지')">
+            🚚 1페이지: 계란 출고
+        </button>
+        <button id="tabBtnIn" class="page-tab-btn" onclick="switchPage('입고페이지')">
+            📥 2페이지: 원란 및 제품란 입고
+        </button>
+    </div>
+
+    <!-- 상단 헤더 -->
+    <div class="app-header">
+        <h2 id="modeTitle" class="app-title">🚚 1페이지: 계란 출고 작성</h2>
+        <div class="header-btn-group">
+            <button class="icon-btn" onclick="backupRestoreData()">💾 백업/복원</button>
+        </div>
+    </div>
+
+    <!-- 실시간 품목 총합계 대시보드 -->
+    <div class="summary-dashboard">
+        <h5>📊 품목별 총 집계 현황 <span id="summaryTotalCount">총 0개 현황</span></h5>
+        <div class="summary-grid" id="summaryDashboardGrid"></div>
+    </div>
+
+    <!-- 입력 구역 -->
+    <div class="client-container">
+        <div id="outContainer" style="display: flex; gap: 6px; flex: 1; align-items: center;">
+            <input type="text" id="clientName" class="client-input" lang="ko" placeholder="🏢 거래처명 입력" oninput="updateClientTitleDisplay()">
+        </div>
+        <div id="inContainer" style="display: none; gap: 6px; flex: 1; align-items: center;">
+            <input type="text" id="farmName" class="client-input" lang="ko" placeholder="🏡 농가/농장명 입력" oninput="updateClientTitleDisplay()">
+        </div>
+        <button class="inline-save-btn" onclick="saveClientOrder()">💾 저장</button>
+    </div>
+
+    <!-- 품목 Grid -->
+    <div id="menuGrid" class="menu-grid"></div>
+
+    <!-- 저장된 내역 구역 -->
+    <div class="saved-clients-section" id="savedSection">
+        <div class="saved-clients-header">
+            <h4 id="savedSectionTitle">📦 저장된 출고 목록</h4>
+            <div class="client-select-tools">
+                <button class="select-tool-btn" onclick="selectAllClients(true)">☑️ 전체</button>
+                <button class="select-tool-btn" onclick="selectAllClients(false)">☐ 해제</button>
+                <button class="select-tool-btn danger-tool-btn" onclick="clearAllSavedOrders()">🧹 삭제</button>
+            </div>
+        </div>
+        <div class="report-btn-group">
+            <button class="all-total-btn" onclick="showAllClientsTotalSummary()">📋 전체 거래처 종합검증 보고서 (전체보기)</button>
+            <button class="sum-total-btn" onclick="showSelectedTotalSummary()">📊 선택 거래처 부분 보고서 보기</button>
+        </div>
+        <div id="savedClientsList" style="color:#777; font-size:13px;">아직 저장된 내역이 없습니다.</div>
+    </div>
+
+    <!-- 하단 고정 영역 -->
+    <div class="order-box">
+        <div class="order-header" id="orderHeaderBox">
+            <h3 id="currentClientTitle">📋 작성 중인 내역</h3>
+            <button class="expand-toggle-btn" onclick="toggleOrderListExpand()" id="expandToggleBtn">
+                높이 1단 ▲
+            </button>
+        </div>
+        <div class="order-list-container" id="orderListContainer">
+            <table class="order-table">
+                <thead>
+                    <tr>
+                        <th style="width: 35px; text-align:center;">순번</th>
+                        <th>품명</th>
+                        <th style="width: 80px;" class="date-col-header">산란일</th>
+                        <th style="width: 60px; text-align: right;">수량</th>
+                        <th style="width: 50px;">비고</th>
+                        <th style="width: 35px; text-align:center;">삭제</th>
+                    </tr>
+                </thead>
+                <tbody id="orderTableBody">
+                    <tr><td colspan="6" style="text-align:center; color:#999; padding:15px 0;">품목을 선택해 주세요.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="order-total-bar" id="orderTotalDisplay">총 수량: 0개</div>
+        
+        <div class="btn-action-group">
+            <button class="action-btn zoom-btn" onclick="openZoomModal()">🔍 크게보기</button>
+            <button class="action-btn save-btn" onclick="saveClientOrder()">💾 저장</button>
+            <button class="action-btn copy-btn" onclick="copyAllOrders()">📋 선택복사</button>
+            <button class="action-btn reset-btn" onclick="resetCurrentOrder()">🗑️</button>
+        </div>
+    </div>
+
+    <!-- 모달: 수량 조절 -->
+    <div id="qtyModal" class="modal">
+        <div class="modal-content">
+            <div id="modalMenuTitle" class="qty-modal-title">품목명</div>
+            
+            <div class="lay-date-box" id="modalLayDateBox" style="display:none;">
+                <div class="lay-date-row">
+                    <label>📅 산란일자 선택:</label>
+                    <input type="date" id="palletLayDate" onchange="onLayDateChange()">
+                </div>
+                <div class="date-adjust-tools">
+                    <button class="date-adj-btn" onclick="shiftDate(-1)">▼ 하루 전</button>
+                    <button class="date-adj-btn" onclick="setQuickDate(0)">오늘</button>
+                    <button class="date-adj-btn" onclick="shiftDate(1)">▲ 하루 후</button>
+                </div>
+            </div>
+
+            <div class="btn-group" id="btnGroupAdd"></div>
+            <div class="btn-group" id="btnGroupSub"></div>
+            <div class="direct-qty-box">
+                <label style="font-weight:bold;">수량 입력:</label>
+                <input type="number" id="modalQtyInput" class="direct-qty-input" min="0" value="0">
+            </div>
+            <div style="margin-bottom: 8px;">
+                <label style="font-weight:bold; font-size:13px;">비고(메모):</label>
+                <input type="text" id="modalNoteInput" lang="ko" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; margin-top:2px;" placeholder="예: 파란, 기타 요청사항">
+            </div>
+            <div class="modal-btn-group">
+                <button class="modal-confirm-btn" style="background:#6c757d;" onclick="closeQtyModal()">닫기</button>
+                <button class="modal-add-btn" onclick="addModalQtyAndKeepOpen()">➕ 추가</button>
+                <button class="modal-confirm-btn primary" onclick="applyModalQty()">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 기타 품목 수동 등록 -->
+    <div id="customItemModal" class="modal">
+        <div class="modal-content">
+            <div class="qty-modal-title">✏️ 기타 품목 직접 입력</div>
+            <div style="margin-bottom:8px;">
+                <label style="font-weight:bold; font-size:14px;">품목명:</label>
+                <input type="text" id="customNameInput" lang="ko" class="client-input" style="width:100%; box-sizing:border-box; margin-top:2px;" placeholder="예: 메추리알, 파란 박스">
+            </div>
+            <div class="lay-date-box" id="customLayDateBox">
+                <div class="lay-date-row">
+                    <label>📅 산란일자 선택:</label>
+                    <input type="date" id="customLayDate">
+                </div>
+                <div class="date-adjust-tools">
+                    <button class="date-adj-btn" onclick="shiftCustomDate(-1)">▼ 하루 전</button>
+                    <button class="date-adj-btn" onclick="setCustomQuickDate(0)">오늘</button>
+                    <button class="date-adj-btn" onclick="shiftCustomDate(1)">▲ 하루 후</button>
+                </div>
+            </div>
+            <div class="direct-qty-box">
+                <label style="font-weight:bold;">수량 입력:</label>
+                <input type="number" id="customQtyInput" class="direct-qty-input" min="1" value="1">
+            </div>
+            <div style="margin-bottom:8px;">
+                <label style="font-weight:bold; font-size:13px;">비고(메모):</label>
+                <input type="text" id="customNoteInput" lang="ko" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; margin-top:2px;" placeholder="비고 입력">
+            </div>
+            <div class="modal-btn-group">
+                <button class="modal-confirm-btn" style="background:#6c757d;" onclick="closeCustomModal()">취소</button>
+                <button class="modal-confirm-btn" style="background:#28a745;" onclick="applyCustomItem()">추가하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 크게보기 / 선택 종합 보고서 -->
+    <div id="zoomModal" class="modal">
+        <div class="modal-content zoom-modal-content">
+            <h3 id="zoomTitle" style="margin-top:0; font-size:18px;">📋 입출고 보고서</h3>
+            <div id="zoomContent" class="zoom-body"></div>
+            <div style="display:flex; gap:6px;">
+                <button class="modal-confirm-btn capture-btn" onclick="downloadZoomAsImage()">📸 이미지 저장</button>
+                <button class="modal-confirm-btn" style="background:#333;" onclick="closeZoomModal()">❌ 닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 집계 세부내역 팝업 -->
+    <div id="itemDetailModal" class="modal">
+        <div class="modal-content" style="max-width: 380px;">
+            <div id="itemDetailTitle" class="qty-modal-title" style="color:#0056b3; font-size:18px;">품목 세부내역</div>
+            <div id="itemDetailBody" style="max-height: 300px; overflow-y:auto; font-size:14px; margin-bottom:15px;"></div>
+            <button class="modal-confirm-btn" style="background:#333;" onclick="closeItemDetailModal()">닫기</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 품목 데이터 ====================
+        const outMenuData = [
+            { name: "왕란30구" }, { name: "왕란60구" }, { name: "왕란90구" },
+            { name: "특란30구" }, { name: "특란60구" }, { name: "특란90구" },
+            { name: "대란30구" }, { name: "대란60구" }, { name: "대란90구" },
+            { name: "숲속10구" }, { name: "숲속15구" }, { name: "왕란15구" },
+            { name: "똑똑10구" }, { name: "똑똑15구" }, { name: "메추리20구" },
+            { name: "유정란10구" }, { name: "유정란15구" }, { name: "유정란30구" },
+            { name: "무항10구" }, { name: "무항15구" }, { name: "무항30구" },
+            { name: "구운란3구" }, { name: "구운란10구" }, { name: "구운란30구" },
+            { name: "깐메추리1kg" }
+        ];
+
+        const inMenuData = [
+            { name: "왕란" }, { name: "특란" }, { name: "대란" },
+            { name: "중란" }, { name: "초란" }, { name: "기타원란" },
+            { name: "왕란(포장)" }, { name: "특란(포장)" }, { name: "대란(포장)" }
+        ];
+
+        // ==================== 독립 데이터 상태 ====================
+        let currentPage = "출고페이지";
+        
+        let outCurrentOrders = [];
+        let savedOutOrders = [];
+
+        let inCurrentOrders = [];
+        let savedInOrders = [];
+
+        let selectedMenu = null;
+        let autoClientCount = 1;
+        let latestAddedKey = null;
+        let orderListHeightLevel = 1;
+
+        // ==================== 초기화 ====================
+        window.onload = function() {
+            loadFromStorage();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('palletLayDate').value = today;
+            document.getElementById('customLayDate').value = today;
+            refreshUI();
+        };
+
+        function shiftDate(days) {
+            const dateInput = document.getElementById('palletLayDate');
+            let curDate = new Date(dateInput.value || new Date());
+            curDate.setDate(curDate.getDate() + days);
+            dateInput.value = curDate.toISOString().split('T')[0];
+            onLayDateChange();
+        }
+
+        function setQuickDate(days) {
+            const dateInput = document.getElementById('palletLayDate');
+            let curDate = new Date();
+            curDate.setDate(curDate.getDate() + days);
+            dateInput.value = curDate.toISOString().split('T')[0];
+            onLayDateChange();
+        }
+
+        function shiftCustomDate(days) {
+            const dateInput = document.getElementById('customLayDate');
+            let curDate = new Date(dateInput.value || new Date());
+            curDate.setDate(curDate.getDate() + days);
+            dateInput.value = curDate.toISOString().split('T')[0];
+        }
+
+        function setCustomQuickDate(days) {
+            const dateInput = document.getElementById('customLayDate');
+            let curDate = new Date();
+            curDate.setDate(curDate.getDate() + days);
+            dateInput.value = curDate.toISOString().split('T')[0];
+        }
+
+        function toggleOrderListExpand() {
+            const container = document.getElementById('orderListContainer');
+            const btn = document.getElementById('expandToggleBtn');
+            
+            orderListHeightLevel = (orderListHeightLevel % 3) + 1;
+            container.classList.remove('level-2', 'level-3');
+
+            if (orderListHeightLevel === 1) {
+                btn.innerText = '높이 1단 ▲';
+            } else if (orderListHeightLevel === 2) {
+                container.classList.add('level-2');
+                btn.innerText = '높이 2단 ▲';
+            } else if (orderListHeightLevel === 3) {
+                container.classList.add('level-3');
+                btn.innerText = '높이 3단 ▼';
+            }
+        }
+
+        // ==================== 페이지 탭 전환 ====================
+        function switchPage(page) {
+            currentPage = page;
+            const isOut = page === "출고페이지";
+
+            document.getElementById('tabBtnOut').className = isOut ? 'page-tab-btn active-out' : 'page-tab-btn';
+            document.getElementById('tabBtnIn').className = !isOut ? 'page-tab-btn active-in' : 'page-tab-btn';
+
+            document.body.className = isOut ? 'theme-out' : 'theme-in';
+
+            document.getElementById('modeTitle').innerText = isOut ? "🚚 1페이지: 계란 출고 작성" : "📥 2페이지: 원란 및 제품란 입고";
+            document.getElementById('outContainer').style.display = isOut ? 'flex' : 'none';
+            document.getElementById('inContainer').style.display = !isOut ? 'flex' : 'none';
+            document.getElementById('savedSectionTitle').innerText = isOut ? "📦 저장된 출고 목록" : "📥 저장된 입고 목록";
+
+            const dateHeaders = document.querySelectorAll('.date-col-header');
+            dateHeaders.forEach(el => el.style.display = isOut ? 'none' : '');
+
+            latestAddedKey = null;
+            refreshUI();
+        }
+
+        function getCurrentOrders() {
+            return currentPage === "출고페이지" ? outCurrentOrders : inCurrentOrders;
+        }
+        function setCurrentOrders(newList) {
+            if (currentPage === "출고페이지") outCurrentOrders = newList;
+            else inCurrentOrders = newList;
+        }
+
+        function getActiveSavedOrders() {
+            return currentPage === "출고페이지" ? savedOutOrders : savedInOrders;
+        }
+
+        function refreshUI() {
+            updateClientTitleDisplay();
+            renderMenuGrid();
+            renderCurrentOrders();
+            renderSavedClients();
+            updateSummaryDashboard();
+        }
+
+        // ==================== localStorage ====================
+        function saveToStorage() {
+            try {
+                localStorage.setItem('egg_savedOutOrders', JSON.stringify(savedOutOrders));
+                localStorage.setItem('egg_savedInOrders', JSON.stringify(savedInOrders));
+                localStorage.setItem('egg_autoClientCount', autoClientCount);
+            } catch (e) {
+                console.warn('localStorage 저장 실패', e);
+            }
+        }
+        function loadFromStorage() {
+            try {
+                const out = localStorage.getItem('egg_savedOutOrders');
+                const inn = localStorage.getItem('egg_savedInOrders');
+                const count = localStorage.getItem('egg_autoClientCount');
+                if (out) savedOutOrders = JSON.parse(out);
+                if (inn) savedInOrders = JSON.parse(inn);
+                if (count) autoClientCount = parseInt(count, 10) || 1;
+            } catch (e) {
+                console.warn('localStorage 불러오기 실패', e);
+            }
+        }
+
+        // ==================== 정렬 로직 (메뉴 순서 1순위, 날짜 오름차순 2순위) ====================
+        function sortItems(itemList) {
+            const activeMenuList = currentPage === "출고페이지" ? outMenuData : inMenuData;
+
+            return [...itemList].sort((a, b) => {
+                const idxA = activeMenuList.findIndex(m => m.name === a.name);
+                const idxB = activeMenuList.findIndex(m => m.name === b.name);
+
+                const posA = idxA !== -1 ? idxA : 999;
+                const posB = idxB !== -1 ? idxB : 999;
+
+                if (posA !== posB) {
+                    return posA - posB;
+                }
+
+                const dateA = a.layDate || '';
+                const dateB = b.layDate || '';
+                
+                if (dateA !== dateB) {
+                    return dateA.localeCompare(dateB);
+                }
+
+                return a.name.localeCompare(b.name);
+            });
+        }
+
+        // 대시보드 로직
+        function updateSummaryDashboard() {
+            const activeList = getActiveSavedOrders();
+            const itemTotals = {};
+            let grandTotal = 0;
+
+            activeList.forEach(entry => {
+                entry.items.forEach(item => {
+                    let key = item.name;
+                    if (item.name.includes("왕란")) key = "왕란";
+                    else if (item.name.includes("특란")) key = "특란";
+                    else if (item.name.includes("대란")) key = "대란";
+
+                    itemTotals[key] = (itemTotals[key] || 0) + item.qty;
+                    grandTotal += item.qty;
+                });
+            });
+
+            const modeActionName = currentPage === "출고페이지" ? "출고" : "입고";
+            document.getElementById('summaryTotalCount').innerText = `총 ${grandTotal.toLocaleString()}개 ${modeActionName}`;
+            const grid = document.getElementById('summaryDashboardGrid');
+
+            let html = "";
+
+            Object.keys(itemTotals).forEach(k => {
+                if (itemTotals[k] > 0) {
+                    html += `<div class="summary-item" onclick="showItemDetailPopup('${k}', event)">${k}: <span>${itemTotals[k].toLocaleString()}개</span></div>`;
+                }
+            });
+
+            if (html === "") {
+                html = `<div style="grid-column: span 3; color:#888; text-align:center; padding:6px 0;">${modeActionName} 내역이 없습니다.</div>`;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function showItemDetailPopup(keyName, event) {
+            if (event) event.stopPropagation();
+            const activeList = getActiveSavedOrders();
+            let details = [];
+            let total = 0;
+
+            activeList.forEach(entry => {
+                entry.items.forEach(item => {
+                    let isMatch = false;
+                    if (keyName === "왕란" && item.name.includes("왕란")) isMatch = true;
+                    else if (keyName === "특란" && item.name.includes("특란")) isMatch = true;
+                    else if (keyName === "대란" && item.name.includes("대란")) isMatch = true;
+                    else if (item.name === keyName) isMatch = true;
+
+                    if (isMatch) {
+                        details.push({
+                            client: entry.client,
+                            name: item.name,
+                            qty: item.qty
+                        });
+                        total += item.qty;
+                    }
+                });
+            });
+
+            const modeActionName = currentPage === "출고페이지" ? "출고" : "입고";
+            if (details.length === 0) {
+                alert(`'${keyName}'에 대한 저장된 ${modeActionName} 내역이 없습니다.`);
+                return;
+            }
+
+            const headerTitle = currentPage === "출고페이지" ? "거래처명" : "농가/농장명";
+            document.getElementById('itemDetailTitle').innerText = `📊 ${keyName} 상세 내역 (총 ${total.toLocaleString()}개)`;
+            
+            let html = `
+                <table class="excel-table" style="margin-top:10px;">
+                    <thead>
+                        <tr>
+                            <th>${headerTitle}</th>
+                            <th>세부 품명</th>
+                            <th style="width:70px;">수량</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            details.forEach(d => {
+                html += `
+                    <tr>
+                        <td style="text-align:left; font-weight:bold;">${d.client}</td>
+                        <td>${d.name}</td>
+                        <td class="qty-cell">${d.qty.toLocaleString()}개</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    <tr class="excel-total-row">
+                        <td colspan="2">합계</td>
+                        <td class="qty-cell">${total.toLocaleString()}개</td>
+                    </tr>
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('itemDetailBody').innerHTML = html;
+            document.getElementById('itemDetailModal').style.display = 'flex';
+        }
+
+        function closeItemDetailModal() {
+            document.getElementById('itemDetailModal').style.display = 'none';
+        }
+
+        function closePopupOnOutsideClick(event) {
+            const popup = document.getElementById('itemDetailModal');
+            if (popup.style.display === 'flex') {
+                const modalContent = popup.querySelector('.modal-content');
+                if (!modalContent.contains(event.target) && !event.target.classList.contains('summary-item')) {
+                    closeItemDetailModal();
+                }
+            }
+        }
+
+        function updateClientTitleDisplay() {
+            const headerBox = document.getElementById('orderHeaderBox');
+            const titleText = document.getElementById('currentClientTitle');
+            const nameInput = currentPage === "출고페이지"
+                ? document.getElementById('clientName').value.trim()
+                : document.getElementById('farmName').value.trim();
+            if (nameInput.length > 0) {
+                headerBox.classList.add('active-client');
+                titleText.innerText = `🏢 작성 중: ${nameInput}`;
+            } else {
+                headerBox.classList.remove('active-client');
+                titleText.innerText = `📋 작성 중인 내역`;
+            }
+        }
+
+        function renderMenuGrid() {
+            const grid = document.getElementById('menuGrid');
+            const menuList = currentPage === "출고페이지" ? outMenuData : inMenuData;
+            const currentOrders = getCurrentOrders();
+
+            let html = menuList.map(item => {
+                const totalQty = currentOrders
+                    .filter(o => o.name === item.name)
+                    .reduce((sum, o) => sum + o.qty, 0);
+                const hasClass = totalQty > 0 ? "has-qty" : "";
+                const badgeText = totalQty > 0 ? totalQty + '개' : '선택';
+                return `
+                    <div class="menu-card ${hasClass}" onclick="openQtyModal('${item.name}')">
+                        <div class="menu-card-title">🥚 ${item.name}</div>
+                        <div class="menu-card-badge">${badgeText}</div>
+                    </div>
+                `;
+            }).join('');
+
+            html += `
+                <div class="menu-card custom-card" onclick="openCustomModal()">
+                    <div class="menu-card-title" style="color:#28a745;">✏️ 기타 품목</div>
+                    <div class="menu-card-badge" style="color:#28a745;">직접입력</div>
+                </div>
+            `;
+            grid.innerHTML = html;
+        }
+
+        // 기타 품목 모달
+        function openCustomModal() {
+            document.getElementById('customNameInput').value = '';
+            document.getElementById('customQtyInput').value = 1;
+            document.getElementById('customNoteInput').value = '';
+            
+            const customLayDateBox = document.getElementById('customLayDateBox');
+            if (currentPage === "출고페이지") {
+                customLayDateBox.style.display = 'none';
+            } else {
+                customLayDateBox.style.display = 'flex';
+            }
+
+            document.getElementById('customItemModal').style.display = 'flex';
+        }
+        function closeCustomModal() {
+            document.getElementById('customItemModal').style.display = 'none';
+        }
+        function applyCustomItem() {
+            const name = document.getElementById('customNameInput').value.trim();
+            const qty = parseInt(document.getElementById('customQtyInput').value, 10) || 0;
+            const layDate = currentPage === "입고페이지" ? document.getElementById('customLayDate').value : null;
+            const note = document.getElementById('customNoteInput').value.trim();
+
+            if (!name) { alert("품목명을 입력해 주세요."); return; }
+            if (qty <= 0) { alert("수량을 1개 이상 입력해 주세요."); return; }
+
+            let currentOrders = getCurrentOrders();
+            const itemKey = `${name}_${layDate || ''}`;
+            latestAddedKey = itemKey;
+
+            currentOrders.push({ name, qty, layDate, note });
+            setCurrentOrders(sortItems(currentOrders));
+
+            closeCustomModal();
+            refreshUI();
+        }
+
+        // 수량 모달
+        function openQtyModal(menuName) {
+            const menuList = currentPage === "출고페이지" ? outMenuData : inMenuData;
+            selectedMenu = menuList.find(m => m.name === menuName);
+            document.getElementById('modalMenuTitle').innerText = `🥚 ${selectedMenu.name}`;
+            
+            const layDateBox = document.getElementById('modalLayDateBox');
+            // 2페이지 입고 중 (포장) 품목 3개는 산란일 제외
+            const isPackedInMenu = currentPage === "입고페이지" && ["왕란(포장)", "특란(포장)", "대란(포장)"].includes(selectedMenu.name);
+
+            if (currentPage === "입고페이지" && !isPackedInMenu) {
+                layDateBox.style.display = 'flex';
+                if (!document.getElementById('palletLayDate').value) {
+                    document.getElementById('palletLayDate').value = new Date().toISOString().split('T')[0];
+                }
+            } else {
+                layDateBox.style.display = 'none';
+            }
+            
+            syncModalQtyWithSelectedDate();
+
+            const addGroup = document.getElementById('btnGroupAdd');
+            const subGroup = document.getElementById('btnGroupSub');
+            let addHtml = "", subHtml = "";
+
+            if (currentPage === "입고페이지") {
+                const inUnits = [1, 10, 100, 360, 480];
+                inUnits.forEach(u => {
+                    addHtml += `<button class="btn btn-add" onclick="modalChangeQty(${u})">+${u}</button>`;
+                    subHtml += `<button class="btn btn-sub" onclick="modalChangeQty(-${u})">-${u}</button>`;
+                });
+            } else {
+                const isStandardEgg = ["왕란", "특란", "대란"].some(k => selectedMenu.name.includes(k)) &&
+                                      ["30구", "60구", "90구"].some(k => selectedMenu.name.includes(k));
+
+                if (isStandardEgg) {
+                    let units = [1, 10, 100, 240];
+                    if (selectedMenu.name.includes("90구")) {
+                        units = [1, 10, 100, 252];
+                        if (!document.getElementById('modalNoteInput').value) {
+                            document.getElementById('modalNoteInput').value = "84개";
+                        }
+                    } else if (selectedMenu.name.includes("60구")) {
+                        if (!document.getElementById('modalNoteInput').value) {
+                            document.getElementById('modalNoteInput').value = "120개";
+                        }
+                    }
+                    units.forEach(u => {
+                        const label = (u === 240 || u === 252) ? `${u}(1P)` : u;
+                        addHtml += `<button class="btn btn-add" onclick="modalChangeQty(${u})">+${label}</button>`;
+                        subHtml += `<button class="btn btn-sub" onclick="modalChangeQty(-${u})">-${label}</button>`;
+                    });
+                } else {
+                    const units = [1, 10, 100];
+                    units.forEach(u => {
+                        addHtml += `<button class="btn btn-add" onclick="modalChangeQty(${u})">+${u}</button>`;
+                        subHtml += `<button class="btn btn-sub" onclick="modalChangeQty(-${u})">-${u}</button>`;
+                    });
+                }
+            }
+
+            addGroup.innerHTML = addHtml;
+            subGroup.innerHTML = subHtml;
+            document.getElementById('qtyModal').style.display = 'flex';
+        }
+
+        function onLayDateChange() {
+            syncModalQtyWithSelectedDate();
+        }
+
+        function syncModalQtyWithSelectedDate() {
+            if (!selectedMenu) return;
+            const isPackedInMenu = currentPage === "입고페이지" && ["왕란(포장)", "특란(포장)", "대란(포장)"].includes(selectedMenu.name);
+            const layDate = document.getElementById('palletLayDate').value;
+            const currentOrders = getCurrentOrders();
+            const existing = currentOrders.find(o =>
+                o.name === selectedMenu.name &&
+                (currentPage !== "입고페이지" || isPackedInMenu || o.layDate === layDate)
+            );
+            document.getElementById('modalQtyInput').value = existing ? existing.qty : 0;
+            document.getElementById('modalNoteInput').value = existing ? (existing.note || '') : '';
+        }
+
+        function modalChangeQty(amt) {
+            const input = document.getElementById('modalQtyInput');
+            let cur = parseInt(input.value, 10) || 0;
+            cur = Math.max(0, cur + amt);
+            input.value = cur;
+        }
+
+        function addModalQtyAndKeepOpen() {
+            const qty = parseInt(document.getElementById('modalQtyInput').value, 10) || 0;
+            if (qty <= 0) {
+                alert("수량을 1개 이상 입력해 주세요.");
+                return;
+            }
+            const isPackedInMenu = currentPage === "입고페이지" && ["왕란(포장)", "특란(포장)", "대란(포장)"].includes(selectedMenu.name);
+            const layDate = isPackedInMenu ? null : document.getElementById('palletLayDate').value;
+            const note = document.getElementById('modalNoteInput').value.trim();
+            let currentOrders = getCurrentOrders();
+            
+            const itemKey = `${selectedMenu.name}_${(currentPage === "입고페이지" && !isPackedInMenu) ? layDate : ''}`;
+
+            currentOrders = currentOrders.filter(o =>
+                !(o.name === selectedMenu.name &&
+                  (currentPage !== "입고페이지" || isPackedInMenu || o.layDate === layDate))
+            );
+            
+            currentOrders.push({
+                name: selectedMenu.name,
+                qty: qty,
+                layDate: (currentPage === "입고페이지" && !isPackedInMenu) ? layDate : null,
+                note: note
+            });
+            latestAddedKey = itemKey;
+            
+            setCurrentOrders(sortItems(currentOrders));
+            refreshUI();
+        }
+
+        function applyModalQty() {
+            const qty = parseInt(document.getElementById('modalQtyInput').value, 10) || 0;
+            const isPackedInMenu = currentPage === "입고페이지" && ["왕란(포장)", "특란(포장)", "대란(포장)"].includes(selectedMenu.name);
+            const layDate = isPackedInMenu ? null : document.getElementById('palletLayDate').value;
+            const note = document.getElementById('modalNoteInput').value.trim();
+            let currentOrders = getCurrentOrders();
+            
+            const itemKey = `${selectedMenu.name}_${(currentPage === "입고페이지" && !isPackedInMenu) ? layDate : ''}`;
+
+            currentOrders = currentOrders.filter(o =>
+                !(o.name === selectedMenu.name &&
+                  (currentPage !== "입고페이지" || isPackedInMenu || o.layDate === layDate))
+            );
+            if (qty > 0) {
+                currentOrders.push({
+                    name: selectedMenu.name,
+                    qty: qty,
+                    layDate: (currentPage === "입고페이지" && !isPackedInMenu) ? layDate : null,
+                    note: note
+                });
+                latestAddedKey = itemKey;
+            }
+            setCurrentOrders(sortItems(currentOrders));
+            closeQtyModal();
+            refreshUI();
+        }
+
+        function closeQtyModal() {
+            document.getElementById('qtyModal').style.display = 'none';
+        }
+
+        function removeOrderItem(itemIndex) {
+            let currentOrders = getCurrentOrders();
+            const sortedList = sortItems(currentOrders);
+            const targetItem = sortedList[itemIndex];
+
+            if (targetItem) {
+                currentOrders = currentOrders.filter(o => o !== targetItem);
+                setCurrentOrders(currentOrders);
+                refreshUI();
+            }
+        }
+
+        function renderCurrentOrders() {
+            const tbody = document.getElementById('orderTableBody');
+            const totalDisplay = document.getElementById('orderTotalDisplay');
+            const currentOrders = getCurrentOrders();
+
+            if (currentOrders.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#999; padding:15px 0;">품목을 선택해 주세요.</td></tr>`;
+                totalDisplay.innerText = "총 수량: 0개";
+                return;
+            }
+
+            let total = 0;
+            const sortedList = sortItems(currentOrders);
+            const isOut = currentPage === "출고페이지";
+
+            tbody.innerHTML = sortedList.map((item, idx) => {
+                total += item.qty;
+                const itemKey = `${item.name}_${item.layDate || ''}`;
+                const isLatest = itemKey === latestAddedKey;
+                const rowClass = isLatest ? 'latest-item' : '';
+                
+                return `
+                    <tr class="${rowClass}" id="row-${itemKey.replace(/[^a-zA-Z0-9]/g, '_')}">
+                        <td style="text-align:center; font-size:12px; color:#777; font-weight:bold;">${idx + 1}</td>
+                        <td style="font-weight:bold;">${item.name}</td>
+                        ${isOut ? '' : `<td style="font-size:11px; color:#1b5e20; font-weight:bold;">${item.layDate || '-'}</td>`}
+                        <td style="text-align:right; color:#007bff; font-weight:bold;">${item.qty.toLocaleString()}개</td>
+                        <td style="font-size:11px; color:#888;">${item.note || ''}</td>
+                        <td style="text-align:center;"><button class="delete-row-btn" onclick="removeOrderItem(${idx})">❌</button></td>
+                    </tr>
+                `;
+            }).join('');
+
+            totalDisplay.innerText = `총 수량: ${total.toLocaleString()}개`;
+
+            if (latestAddedKey) {
+                const targetId = `row-${latestAddedKey.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                const targetEl = document.getElementById(targetId);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
+        function saveClientOrder() {
+            const currentOrders = getCurrentOrders();
+            if (currentOrders.length === 0) {
+                alert("선택된 품목이 없습니다.");
+                return;
+            }
+            let entryTitle = "";
+            if (currentPage === "출고페이지") {
+                let clientName = document.getElementById('clientName').value.trim();
+                if (!clientName) {
+                    clientName = `거래처 ${autoClientCount}`;
+                    autoClientCount++;
+                }
+                entryTitle = clientName;
+            } else {
+                entryTitle = document.getElementById('farmName').value.trim() || "원란농가";
+            }
+            const targetList = getActiveSavedOrders();
+            targetList.push({
+                client: entryTitle,
+                items: sortItems(JSON.parse(JSON.stringify(currentOrders))),
+                checked: true
+            });
+            
+            setCurrentOrders([]);
+            latestAddedKey = null;
+            if (currentPage === "출고페이지") document.getElementById('clientName').value = "";
+            else document.getElementById('farmName').value = "";
+            
+            refreshUI();
+            saveToStorage();
+            document.getElementById('savedSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderSavedClients() {
+            const container = document.getElementById('savedClientsList');
+            const targetList = getActiveSavedOrders();
+            if (targetList.length === 0) {
+                container.innerHTML = "아직 저장된 내역이 없습니다.";
+                return;
+            }
+            const isOut = currentPage === "출고페이지";
+            const titleIcon = isOut ? "🏢" : "🏡";
+
+            container.innerHTML = targetList.map((entry, idx) => {
+                let itemStr = "";
+                let sum = 0;
+                sortItems(entry.items).forEach((item, itemIdx) => {
+                    const dateStr = (!isOut && item.layDate) ? ` [산란일자: ${item.layDate}]` : '';
+                    const noteStr = item.note ? ` (${item.note})` : '';
+                    itemStr += ` ${itemIdx + 1}. ${item.name}${dateStr}: ${item.qty}개${noteStr}\n`;
+                    sum += item.qty;
+                });
+                const isChecked = entry.checked ? 'checked' : '';
+                const cardClass = entry.checked ? 'saved-client-card checked' : 'saved-client-card';
+                return `
+                    <div class="${cardClass}">
+                        <div class="card-header-tools">
+                            <label class="checkbox-container">
+                                <input type="checkbox" class="client-checkbox" ${isChecked} onchange="toggleClientCheck(${idx})">
+                                <strong>[${idx + 1}] ${titleIcon} ${entry.client}</strong> (총 ${sum}개)
+                            </label>
+                            <div class="card-btn-group">
+                                <button class="card-tool-btn view-btn" onclick="openSingleClientZoom(${idx})">🔍 크게보기</button>
+                                <button class="card-tool-btn edit-btn" onclick="editSavedClient(${idx})">✏️ 수정</button>
+                                <button class="card-tool-btn delete-btn" onclick="deleteSavedClient(${idx})">🗑️ 삭제</button>
+                            </div>
+                        </div>
+                        <div>${itemStr}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openSingleClientZoom(idx) {
+            const targetList = getActiveSavedOrders();
+            const entry = targetList[idx];
+            const isOut = currentPage === "출고페이지";
+            let total = 0;
+
+            const headerTitle = isOut ? "거래처명" : "농가/농장명";
+
+            let tableHtml = `
+                <div style="font-size:14px; font-weight:bold; color:#222; margin-bottom:8px; text-align:left;">
+                    • ${headerTitle}: <span style="color:#0056b3;">${entry.client}</span>
+                </div>
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">순번</th>
+                            <th>품목명</th>
+                            ${isOut ? '' : '<th style="width: 85px;">산란일자</th>'}
+                            <th style="width: 65px;">입출고 수량</th>
+                            <th style="width: 65px;">비고</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            sortItems(entry.items).forEach((item, itemIdx) => {
+                total += item.qty;
+                tableHtml += `
+                    <tr>
+                        <td>${itemIdx + 1}</td>
+                        <td style="text-align:left; padding-left:6px;">${item.name}</td>
+                        ${isOut ? '' : `<td>${item.layDate || '-'}</td>`}
+                        <td class="qty-cell">${item.qty.toLocaleString()}개</td>
+                        <td style="font-size:11px; color:#555;">${item.note || ''}</td>
+                    </tr>
+                `;
+            });
+
+            tableHtml += `
+                    <tr class="excel-total-row">
+                        <td colspan="${isOut ? 2 : 3}" style="text-align:center;">합계</td>
+                        <td class="qty-cell">${total.toLocaleString()}개</td>
+                        <td>-</td>
+                    </tr>
+                    </tbody>
+                </table>
+            `;
+
+            const docTypeTitle = isOut ? "출고 보고서" : "원란 및 제품란 입고 보고서";
+            document.getElementById('zoomTitle').innerText = `📋 [${entry.client}] ${docTypeTitle}`;
+            document.getElementById('zoomContent').innerHTML = tableHtml;
+            document.getElementById('zoomModal').style.display = 'flex';
+        }
+
+        function toggleClientCheck(idx) {
+            const targetList = getActiveSavedOrders();
+            targetList[idx].checked = !targetList[idx].checked;
+            renderSavedClients();
+            saveToStorage();
+        }
+
+        function selectAllClients(status) {
+            const targetList = getActiveSavedOrders();
+            targetList.forEach(o => o.checked = status);
+            renderSavedClients();
+            saveToStorage();
+        }
+
+        function clearAllSavedOrders() {
+            const targetList = getActiveSavedOrders();
+            if (targetList.length === 0) return;
+            if (confirm(`저장된 모든 ${currentPage} 내역을 삭제하시겠습니까?`)) {
+                if (currentPage === "출고페이지") savedOutOrders = [];
+                else savedInOrders = [];
+                refreshUI();
+                saveToStorage();
+            }
+        }
+
+        function showAllClientsTotalSummary() {
+            const targetList = getActiveSavedOrders();
+            if (targetList.length === 0) {
+                alert("저장된 내역이 없습니다.");
+                return;
+            }
+
+            const isOut = currentPage === "출고페이지";
+            const mainTitle = isOut ? "📋 전체 거래처 종합 출고 보고서" : "📋 전체 원란 및 제품란 입고 종합 보고서";
+            generateFullReportModal(targetList, mainTitle);
+        }
+
+        function showSelectedTotalSummary() {
+            const targetList = getActiveSavedOrders();
+            const selectedList = targetList.filter(o => o.checked);
+            if (selectedList.length === 0) {
+                alert("체크 표시된 항목이 없습니다.");
+                return;
+            }
+
+            const isOut = currentPage === "출고페이지";
+            const mainTitle = isOut ? "📊 선택 거래처 출고 보고서" : "📋 선택 농가 입고 부분 보고서";
+            generateFullReportModal(selectedList, mainTitle);
+        }
+
+        // ==================== [SECTION 2 정밀 개편]: 1) 날짜 미구분 제품별 총합계 + 2) 날짜별 상세 총합계 ====================
+        function generateFullReportModal(listData, reportTitle) {
+            const isOut = currentPage === "출고페이지";
+            const modeActionName = isOut ? "출고" : "입고";
+            const entityName = isOut ? "거래처" : "농가/농장";
+
+            let reportHtml = `<div style="text-align:left;">`;
+
+            // SECTION 1. 종합 요약
+            let totalClients = listData.length;
+            let totalQuantity = 0;
+            listData.forEach(e => e.items.forEach(i => totalQuantity += i.qty));
+
+            reportHtml += `
+                <div class="section-title">SECTION 1. ${modeActionName} 총괄 요약</div>
+                <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:12px; font-size:13.5px; font-weight:bold;">
+                    • 등록 및 선택된 ${entityName} 수: <span style="color:#0056b3;">${totalClients}개소</span><br>
+                    • 전체 종합 ${modeActionName} 총 수량: <span style="color:#1b5e20; font-size:16px; font-weight:800;">${totalQuantity.toLocaleString()}개</span>
+                </div>
+            `;
+
+            // SECTION 2. 품목별 최종 총합계 (2단계 구성)
+            reportHtml += `<div class="section-title">SECTION 2. 품목별 최종 ${modeActionName} 총합계</div>`;
+
+            // 1) 날짜 미구분 제품별 순수 총합계 계산
+            const productPureMap = [];
+            listData.forEach(entry => {
+                entry.items.forEach(item => {
+                    let existing = productPureMap.find(m => m.name === item.name);
+                    if (existing) {
+                        existing.qty += item.qty;
+                    } else {
+                        productPureMap.push({ name: item.name, qty: item.qty });
+                    }
+                });
+            });
+
+            const sortedPureSummary = sortItems(productPureMap);
+
+            reportHtml += `
+                <div class="sub-section-header">📌 [1단계] 제품별 최종 총수량 (날짜 미구분)</div>
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 45px;">순번</th>
+                            <th>제품명</th>
+                            <th style="width: 100px;">최종 합계 수량</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            sortedPureSummary.forEach((item, idx) => {
+                reportHtml += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td style="text-align:left; padding-left:10px; font-weight:bold;">${item.name}</td>
+                        <td class="qty-cell" style="color:#0d47a1; font-size:13.5px;">${item.qty.toLocaleString()}개</td>
+                    </tr>
+                `;
+            });
+
+            reportHtml += `
+                    <tr class="excel-total-row">
+                        <td colspan="2" style="text-align:center;">제품 총합계</td>
+                        <td class="qty-cell" style="font-size:14px; color:#1b5e20;">${totalQuantity.toLocaleString()}개</td>
+                    </tr>
+                    </tbody>
+                </table>
+            `;
+
+            // 2) 2페이지 입고 시 날짜별 세부 총합계 표 출력
+            if (!isOut) {
+                const itemDateMap = [];
+                listData.forEach(entry => {
+                    entry.items.forEach(item => {
+                        let existing = itemDateMap.find(m => m.name === item.name && m.layDate === item.layDate);
+                        if (existing) {
+                            existing.qty += item.qty;
+                        } else {
+                            itemDateMap.push({ name: item.name, layDate: item.layDate, qty: item.qty });
+                        }
+                    });
+                });
+
+                const sortedDateSummary = sortItems(itemDateMap);
+
+                reportHtml += `
+                    <div class="sub-section-header" style="margin-top:12px;">📅 [2단계] 산란일자별 상세 총합계</div>
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 45px;">순번</th>
+                                <th>제품명</th>
+                                <th style="width: 100px;">산란일자</th>
+                                <th style="width: 100px;">일자별 수량</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                sortedDateSummary.forEach((item, idx) => {
+                    reportHtml += `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td style="text-align:left; padding-left:10px; font-weight:bold;">${item.name}</td>
+                            <td style="color:#1b5e20; font-weight:bold;">${item.layDate || '-'}</td>
+                            <td class="qty-cell">${item.qty.toLocaleString()}개</td>
+                        </tr>
+                    `;
+                });
+
+                reportHtml += `
+                        <tr class="excel-total-row">
+                            <td colspan="3" style="text-align:center;">일자별 총합계</td>
+                            <td class="qty-cell" style="font-size:14px; color:#1b5e20;">${totalQuantity.toLocaleString()}개</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            // SECTION 3. 거래처별 세부 명세
+            reportHtml += `<div class="section-title">SECTION 3. ${entityName}별 세부 ${modeActionName} 명세</div>`;
+            
+            listData.forEach((entry, clientIdx) => {
+                reportHtml += `
+                    <div style="font-weight:bold; color:#111; margin:10px 0 4px 0; font-size:13.5px;">
+                        [${clientIdx + 1}] • ${entityName}: <span style="color:#0056b3;">${entry.client}</span>
+                    </div>
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 35px;">순번</th>
+                                <th>품목명</th>
+                                ${isOut ? '' : '<th style="width: 85px;">산란일자</th>'}
+                                <th style="width: 65px;">수량</th>
+                                <th style="width: 65px;">비고</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                let clientSum = 0;
+                sortItems(entry.items).forEach((item, idx) => {
+                    clientSum += item.qty;
+                    reportHtml += `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td style="text-align:left; padding-left:6px;">${item.name}</td>
+                            ${isOut ? '' : `<td>${item.layDate || '-'}</td>`}
+                            <td class="qty-cell">${item.qty.toLocaleString()}개</td>
+                            <td style="font-size:11px; color:#555;">${item.note || ''}</td>
+                        </tr>
+                    `;
+                });
+
+                reportHtml += `
+                        <tr class="excel-total-row">
+                            <td colspan="${isOut ? 2 : 3}" style="text-align:center;">소계</td>
+                            <td class="qty-cell">${clientSum.toLocaleString()}개</td>
+                            <td>-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                `;
+            });
+
+            reportHtml += `</div>`;
+
+            document.getElementById('zoomTitle').innerText = reportTitle;
+            document.getElementById('zoomContent').innerHTML = reportHtml;
+            document.getElementById('zoomModal').style.display = 'flex';
+        }
+
+        // 작성 중 내역 크게보기
+        function openZoomModal() {
+            const currentOrders = getCurrentOrders();
+            if (currentOrders.length === 0) {
+                alert("작성 중인 내역이 없습니다.");
+                return;
+            }
+            const isOut = currentPage === "출고페이지";
+            const headerTitle = isOut ? "거래처명" : "농가/농장명";
+            const currentClient = document.getElementById('clientName').value.trim() ||
+                                  document.getElementById('farmName').value.trim() || "작성 중 내역";
+            
+            const sortedList = sortItems(currentOrders);
+            let total = 0;
+
+            let tableHtml = `
+                <div style="font-size:13.5px; font-weight:bold; color:#222; margin-bottom:6px; text-align:left;">
+                    • ${headerTitle}: <span style="color:#0056b3;">${currentClient}</span>
+                </div>
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">순번</th>
+                            <th>품목명</th>
+                            ${isOut ? '' : '<th style="width: 85px;">산란일자</th>'}
+                            <th style="width: 65px;">수량</th>
+                            <th style="width: 65px;">비고</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            sortedList.forEach((item, idx) => {
+                total += item.qty;
+                tableHtml += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td style="text-align:left; padding-left:6px;">${item.name}</td>
+                        ${isOut ? '' : `<td>${item.layDate || '-'}</td>`}
+                        <td class="qty-cell">${item.qty.toLocaleString()}개</td>
+                        <td style="font-size:11px; color:#555;">${item.note || ''}</td>
+                    </tr>
+                `;
+            });
+
+            tableHtml += `
+                    <tr class="excel-total-row">
+                        <td colspan="${isOut ? 2 : 3}" style="text-align:center;">합계</td>
+                        <td class="qty-cell">${total.toLocaleString()}개</td>
+                        <td>-</td>
+                    </tr>
+                    </tbody>
+                </table>
+            `;
+
+            const docType = isOut ? "출고 보고서" : "원란 및 제품란 입고 보고서";
+            document.getElementById('zoomTitle').innerText = `📋 [${currentClient}] ${docType}`;
+            document.getElementById('zoomContent').innerHTML = tableHtml;
+            document.getElementById('zoomModal').style.display = 'flex';
+        }
+
+        function closeZoomModal() {
+            document.getElementById('zoomModal').style.display = 'none';
+        }
+
+        // 이미지 저장
+        function downloadZoomAsImage() {
+            const zoomBody = document.getElementById('zoomContent');
+            const title = document.getElementById('zoomTitle').innerText;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            const tables = zoomBody.querySelectorAll('table');
+            if (tables.length === 0) return;
+
+            let totalRows = 0;
+            tables.forEach(t => totalRows += t.querySelectorAll('tr').length);
+
+            const width = 650;
+            const rowHeight = 34;
+            const headerHeight = 90;
+            const padding = 20;
+            const height = headerHeight + (totalRows * rowHeight) + (tables.length * 50) + padding;
+
+            canvas.width = width;
+            canvas.height = height;
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = currentPage === "출고페이지" ? "#1a365d" : "#1b4332";
+            ctx.fillRect(0, 0, width, 50);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 18px Pretendard, sans-serif";
+            ctx.fillText(title, padding, 32);
+
+            let currentY = 70;
+            const textBlocks = zoomBody.children[0].children;
+
+            Array.from(textBlocks).forEach(block => {
+                if (block.classList && block.classList.contains('section-title')) {
+                    ctx.fillStyle = currentPage === "출고페이지" ? "#e7f1ff" : "#e8f5e9";
+                    ctx.fillRect(padding, currentY, width - (padding * 2), 30);
+                    ctx.fillStyle = currentPage === "출고페이지" ? "#004085" : "#1b4332";
+                    ctx.font = "bold 14px Pretendard, sans-serif";
+                    ctx.fillText(block.innerText, padding + 10, currentY + 20);
+                    currentY += 40;
+                } else if (block.tagName === 'TABLE') {
+                    const rows = block.querySelectorAll('tr');
+                    const colX = [padding, padding + 50, padding + 350, padding + 480];
+
+                    rows.forEach((row, rIdx) => {
+                        const cells = row.querySelectorAll('th, td');
+                        const isHeader = row.parentNode.tagName === 'THEAD';
+                        const isTotal = row.classList.contains('excel-total-row');
+
+                        if (isHeader) {
+                            ctx.fillStyle = currentPage === "출고페이지" ? "#1a365d" : "#1b4332";
+                            ctx.fillRect(padding, currentY, width - (padding * 2), rowHeight);
+                            ctx.fillStyle = "#ffffff";
+                            ctx.font = "bold 13px Pretendard, sans-serif";
+                        } else if (isTotal) {
+                            ctx.fillStyle = "#e2e8f0";
+                            ctx.fillRect(padding, currentY, width - (padding * 2), rowHeight);
+                            ctx.fillStyle = "#000000";
+                            ctx.font = "bold 13px Pretendard, sans-serif";
+                        } else {
+                            ctx.fillStyle = rIdx % 2 === 0 ? "#ffffff" : "#f8fafc";
+                            ctx.fillRect(padding, currentY, width - (padding * 2), rowHeight);
+                            ctx.fillStyle = "#111111";
+                            ctx.font = "13px Pretendard, sans-serif";
+                        }
+
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.strokeRect(padding, currentY, width - (padding * 2), rowHeight);
+
+                        cells.forEach((cell, cIdx) => {
+                            if (cIdx < colX.length) {
+                                ctx.fillText(cell.innerText, colX[cIdx] + 10, currentY + 22);
+                            }
+                        });
+
+                        currentY += rowHeight;
+                    });
+                    currentY += 15;
+                }
+            });
+
+            const link = document.createElement('a');
+            link.download = `${title.replace(/[^a-zA-Z0-9가-힣]/g, '_')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 수정 및 삭제
+        function editSavedClient(idx) {
+            const targetList = getActiveSavedOrders();
+            const target = targetList[idx];
+            const currentOrders = getCurrentOrders();
+            if (currentOrders.length > 0) {
+                if (!confirm("현재 작성 중인 내용이 있습니다.\n덮어쓰시겠습니까?")) return;
+            }
+            if (currentPage === "출고페이지") {
+                document.getElementById('clientName').value = target.client;
+            } else {
+                document.getElementById('farmName').value = target.client;
+            }
+            
+            setCurrentOrders(sortItems(JSON.parse(JSON.stringify(target.items))));
+            latestAddedKey = null;
+            targetList.splice(idx, 1);
+            refreshUI();
+            saveToStorage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteSavedClient(idx) {
+            const targetList = getActiveSavedOrders();
+            if (confirm(`'${targetList[idx].client}' 내역을 삭제하시겠습니까?`)) {
+                targetList.splice(idx, 1);
+                refreshUI();
+                saveToStorage();
+            }
+        }
+
+        // 복사
+        function copyAllOrders() {
+            const targetList = getActiveSavedOrders();
+            const selectedList = targetList.filter(o => o.checked);
+            const currentOrders = getCurrentOrders();
+            const isOut = currentPage === "출고페이지";
+
+            if (selectedList.length === 0 && currentOrders.length === 0) {
+                alert("복사할 내역이 없습니다.");
+                return;
+            }
+            let fullText = `📋 [계란 작업 내역 - ${currentPage}]\n\n`;
+            selectedList.forEach((entry) => {
+                fullText += `[${entry.client}]\n`;
+                let sum = 0;
+                sortItems(entry.items).forEach((item, itemIdx) => {
+                    const dateStr = (!isOut && item.layDate) ? ` [산란일자: ${item.layDate}]` : '';
+                    const noteStr = item.note ? ` (${item.note})` : '';
+                    fullText += `${itemIdx + 1}. ${item.name}${dateStr}: ${item.qty}개${noteStr}\n`;
+                    sum += item.qty;
+                });
+                fullText += `합계: ${sum}개\n\n`;
+            });
+            if (currentOrders.length > 0) {
+                const currentClient = document.getElementById('clientName').value.trim() ||
+                                      document.getElementById('farmName').value.trim() || "작성 중 내역";
+                fullText += `[${currentClient}]\n`;
+                let sum = 0;
+                sortItems(currentOrders).forEach((item, itemIdx) => {
+                    const dateStr = (!isOut && item.layDate) ? ` [산란일자: ${item.layDate}]` : '';
+                    const noteStr = item.note ? ` (${item.note})` : '';
+                    fullText += `${itemIdx + 1}. ${item.name}${dateStr}: ${item.qty}개${noteStr}\n`;
+                    sum += item.qty;
+                });
+                fullText += `합계: ${sum}개\n`;
+            }
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(fullText)
+                    .then(() => alert(`${currentPage} 선택 내역이 클립보드에 복사되었습니다!`))
+                    .catch(() => fallbackCopy(fullText));
+            } else {
+                fallbackCopy(fullText);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                alert(`${currentPage} 선택 내역이 클립보드에 복사되었습니다!`);
+            } catch (e) {
+                alert("복사에 실패했습니다.");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // 백업 및 복원
+        function backupRestoreData() {
+            const action = prompt("원하는 작업을 선택하세요:\n1: 백업 파일 다운로드 (JSON)\n2: 데이터 복원 (JSON 파일 업로드)", "1");
+            if (action === "1") {
+                const data = {
+                    outOrders: savedOutOrders,
+                    inOrders: savedInOrders,
+                    autoClientCount: autoClientCount
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `egg_data_backup_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+            } else if (action === "2") {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'application/json';
+                input.onchange = e => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = event => {
+                        try {
+                            const data = JSON.parse(event.target.result);
+                            if (data.outOrders) savedOutOrders = data.outOrders;
+                            if (data.inOrders) savedInOrders = data.inOrders;
+                            if (data.autoClientCount) autoClientCount = data.autoClientCount;
+                            saveToStorage();
+                            refreshUI();
+                            alert("데이터가 성공적으로 복원되었습니다.");
+                        } catch (err) {
+                            alert("올바르지 않은 JSON 파일입니다.");
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                input.click();
+            }
+        }
+
+        function resetCurrentOrder() {
+            if (confirm("현재 작성 중인 내역을 삭제하시겠습니까?")) {
+                setCurrentOrders([]);
+                latestAddedKey = null;
+                refreshUI();
+            }
+        }
+    </script>
+</body>
+</html>
