@@ -600,6 +600,33 @@ body.tv #tvView{display:grid;position:fixed;inset:0;grid-template-rows:auto auto
 .med-row{background:#f8fafd;border-radius:16px;padding:8px}
 .med-grid{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;margin-top:5px}
 .med-grid input{width:100%;padding:7px 9px;font-size:13px}
+.ok-badge.chk-no{background:#eef2f9;color:#5f6368}
+.ok-badge.chk-ok{background:#d3e3fd;color:#0842a0}
+.ok-badge.chk-diff{background:#f9d2d2;color:#8c1d18}
+/* ===== 🖨️ 인쇄 · PDF ===== */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:11mm}
+  html,body{background:#fff!important;color:#000!important;padding:0!important;overflow:visible!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.pr-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #000;padding-bottom:6px;margin-bottom:10px;gap:10px}
+.pr-title{font-size:18pt;font-weight:900}
+.pr-meta{font-size:9pt;text-align:right;line-height:1.5}
+.pr-h2{font-size:12pt;font-weight:900;margin:14px 0 6px;border-left:5px solid #000;padding-left:7px}
+.pr-table{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:6px}
+.pr-table th{background:#e8e8e8;border:1px solid #777;padding:4px 5px;font-weight:900;white-space:nowrap}
+.pr-table td{border:1px solid #999;padding:4px 5px;vertical-align:top}
+.pr-table td.n{text-align:right;white-space:nowrap;font-weight:700}
+.pr-table thead{display:table-header-group}
+.pr-table tr{page-break-inside:avoid}
+.pr-table tr.tot td{background:#f2f2f2;font-weight:900}
+.pr-table .diff{color:#c00;font-weight:900}
+.pr-note{font-size:8.5pt;color:#333;margin:4px 0}
+.pr-sign{border-collapse:collapse;margin:16px 0 0 auto;font-size:9pt;page-break-inside:avoid}
+.pr-sign td{border:1px solid #777;width:70px;text-align:center;padding:3px}
+.pr-sign tr:last-child td{height:46px}
 
 html.pre-dark,html.pre-dark body{background:#0f1115}
 </style>
@@ -629,10 +656,12 @@ html.pre-dark,html.pre-dark body{background:#0f1115}
     <div class="nv-search"><span id="stkClock" class="stk-clock">📦 재고 현황</span></div>
     <button type="button" class="nv-ico" id="themeBtn" onclick="toggleTheme()" aria-label="다크/라이트 전환">🌙</button>
     <button type="button" class="nv-ico" onclick="location.href='?mode=tv'" aria-label="전광판 모드">📺</button>
+    <button type="button" class="nv-ico admin-only" onclick="openReport('stock')" aria-label="인쇄·PDF·엑셀">🖨️</button>
     <button type="button" class="nv-ico" onclick="openAccountMenu()" aria-label="계정">👤</button>
   </div>
   <nav class="nv-menu" aria-label="현재 위치">
     <a class="nv-m" href="egg-out.html">🚚 출고</a>
+    <a class="nv-m" href="egg-check.html">🔍 검수</a>
     <a class="nv-m" href="egg-in.html">📥 입고</a>
     <button type="button" class="nv-m active-stock">📦 재고</button>
   </nav>
@@ -745,6 +774,7 @@ html.pre-dark,html.pre-dark body{background:#0f1115}
   </div>
 </div>
 <div id="toast"></div>
+<div id="printArea"></div>
 
 <script>
 /* ===== 공통 도우미 ===== */
@@ -948,7 +978,10 @@ function defEggs(m,name){if(m==='in')return 30;const r=/(\d+)구/.exec(name);ret
 function defGroup(m,name){if(m==='out'){const g=/^(왕란|특란|대란)/.exec(name);return g?g[1]:'';}return String(name).replace(/\(포장\)$/,'');}
 function itemInfo(m,name){const it=(MENU[m]||[]).find(x=>x.name===name);return{eggs:it&&it.eggs!=null?+it.eggs:defEggs(m,name),group:it&&it.group!=null?it.group:defGroup(m,name)};}
 function applyMenuCfg(cfg){Object.keys(MENU).forEach(k=>{const src=(cfg&&Array.isArray(cfg[k])&&cfg[k].length)?cfg[k]:MENU_DEFAULT[k];MENU[k].splice(0,MENU[k].length,...src.map(x=>Object.assign({},x)));});}
-function okBadge(e){return e&&e.ok?'<span class="ok-badge ok">✅ 승인</span>':'<span class="ok-badge wait">⏳ 승인대기</span>';}
+// 출고는 검수한 실제 수량, 아니면 저장한 수량
+function shipQty(m,e,i){const c=e&&e.chk;if(m==='out'&&c&&c.done&&Array.isArray(c.items)&&c.items[i]!=null)return +c.items[i];return e.items[i].qty;}
+function chkBadge(e,m){if(m!=='out')return '';const c=e&&e.chk;if(!c||!c.done)return '<span class="ok-badge chk-no">🔍 검수 전</span>';return c.diff?'<span class="ok-badge chk-diff">⚠️ 수량차이</span>':'<span class="ok-badge chk-ok">🔍 검수완료</span>';}
+function okBadge(e,m){return chkBadge(e,m)+(e&&e.ok?'<span class="ok-badge ok">✅ 승인</span>':'<span class="ok-badge wait">⏳ 승인대기</span>');}
 let medM='out',medList=[];
 function openMenuEditor(m){
   if(!needAdmin())return;
@@ -983,6 +1016,106 @@ async function medSave(){
     else{saveJSON('egg_menu',cfg);applyMenuCfg(cfg);refreshUI();}
     closeMenuEditor();showToast('품목을 저장했습니다');
   }catch(e){showToast('❌ 저장 실패: '+e.message);}
+}
+/* ===== 🖨️ 인쇄 · PDF · 엑셀 (관리자, 모든 화면) ===== */
+const RPT_TYPES={out:'🚚 출고 내역',check:'🔍 출고 검수 결과',in:'📥 입고 내역',stock:'📦 재고 현황',all:'📋 입출고 전체'};
+function rInfo(m,name){const cfg=loadJSON('egg_menu',null),list=(cfg&&Array.isArray(cfg[m])&&cfg[m].length)?cfg[m]:[];const it=list.find(x=>x.name===name);return{eggs:it&&it.eggs!=null?+it.eggs:defEggs(m,name),group:it&&it.group!=null?it.group:defGroup(m,name)};}
+function rData(){const st=loadJSON('egg_settings',null);return{out:loadJSON('egg_saved_out_orders',[]),in:loadJSON('egg_saved_in_orders',[]),adj:loadJSON('egg_adjust',[])||[],safety:(st&&st.safety)||{}};}
+function rPan(e){const v=Math.round(e/30*10)/10;return v.toLocaleString(undefined,{maximumFractionDigits:1});}
+function rDay(s){return String(s||'').slice(0,10);}
+function rFilter(list,o){return list.filter(e=>{const d=rDay(e.at);if(o.from&&d&&d<o.from)return false;if(o.to&&d&&d>o.to)return false;if(o.okOnly&&!e.ok)return false;return true;}).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));}
+function rState(e,m){const ok=e.ok?'승인':'승인대기';if(m!=='out')return ok;const c=e.chk;return (!c||!c.done?'검수 전':(c.diff?'수량차이':'검수완료'))+' / '+ok;}
+function rStock(D){
+  const G={},order=[],g=k=>{if(!G[k]){G[k]={name:k,inOk:0,outOk:0,adj:0,wait:0};order.push(k);}return G[k];};
+  ['in','out'].forEach(m=>D[m].forEach(e=>e.items.forEach((it,i)=>{const f=rInfo(m,it.name);if(!f.group)return;const v=shipQty(m,e,i)*f.eggs,x=g(f.group);if(!e.ok){x.wait+=m==='in'?v:-v;return;}if(m==='in')x.inOk+=v;else x.outOk+=v;})));
+  D.adj.forEach(a=>{g(a.group).adj+=(+a.delta||0);});
+  Object.keys(D.safety).forEach(k=>g(k));
+  return order.map(k=>{const x=G[k];x.stock=x.inOk-x.outOk+x.adj;x.safe=(+D.safety[k]||0)*30;return x;});
+}
+function rOpts(){return{type:$('rType').value,from:$('rFrom').value,to:$('rTo').value,okOnly:$('rOk').checked};}
+function rRange(n){const d=new Date();$('rTo').value=fmtDate(d);if(n==='m')d.setDate(1);else d.setDate(d.getDate()-n);$('rFrom').value=fmtDate(d);}
+function openReport(defType){
+  if(!needAdmin())return;
+  const t=todayStr();
+  showHtmlDialog(`<div style="font-size:16px;font-weight:900;margin-bottom:10px">🖨️ 인쇄 · PDF · 엑셀</div><div style="text-align:left">
+    <label class="field-label">무엇을</label><select id="rType" class="client-input" style="width:100%;margin-bottom:8px">${Object.keys(RPT_TYPES).map(k=>`<option value="${k}" ${k===defType?'selected':''}>${RPT_TYPES[k]}</option>`).join('')}</select>
+    <label class="field-label">기간 (재고 현황은 지금 기준)</label><div style="display:flex;gap:4px;align-items:center;margin-bottom:6px"><input type="date" id="rFrom" class="client-input" style="flex:1;min-width:0;padding:8px" value="${t}">~<input type="date" id="rTo" class="client-input" style="flex:1;min-width:0;padding:8px" value="${t}"></div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="select-tool-btn" onclick="rRange(0)">오늘</button><button type="button" class="select-tool-btn" onclick="rRange(6)">7일</button><button type="button" class="select-tool-btn" onclick="rRange('m')">이번 달</button><button type="button" class="select-tool-btn" onclick="rRange(29)">30일</button></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px;font-weight:800;cursor:pointer"><input type="checkbox" id="rOk" style="width:18px;height:18px"> 승인된 것만</label>
+    <p style="font-size:11.5px;color:#64748b;margin:8px 0 0;line-height:1.55">• <b>PDF 저장</b>: 인쇄 창에서 프린터(대상)를 <b>'PDF로 저장'</b>으로 고르세요<br>• <b>엑셀</b>: CSV 파일로 저장돼요 (엑셀에서 바로 열림)</p></div>`,
+   [{t:'닫기',bg:'#64748b'},{t:'📊 엑셀',bg:'#1e8e3e',fn:()=>rExcel(rOpts())},{t:'🖨️ 인쇄·PDF',bg:'#0b57d0',fn:()=>rPrint(rOpts())}]);
+}
+/* --- 인쇄용 화면 만들기 --- */
+function rSign(labels){return `<table class="pr-sign"><tr>${labels.map(l=>`<td>${l}</td>`).join('')}</tr><tr>${labels.map(()=>'<td></td>').join('')}</tr></table>`;}
+function rSumTable(m,list){
+  const sum={},order=[];
+  list.forEach(e=>e.items.forEach((it,i)=>{if(!sum[it.name]){sum[it.name]={q:0,eg:0};order.push(it.name);}const q=shipQty(m,e,i);sum[it.name].q+=q;sum[it.name].eg+=q*rInfo(m,it.name).eggs;}));
+  if(!order.length)return '';
+  let tq=0,te=0;
+  return `<table class="pr-table" style="width:auto;min-width:50%"><thead><tr><th>품목</th><th>수량 합계</th><th>판 환산</th></tr></thead><tbody>${order.map(k=>{tq+=sum[k].q;te+=sum[k].eg;return `<tr><td>${esc(k)}</td><td class="n">${sum[k].q.toLocaleString()}</td><td class="n">${sum[k].eg?rPan(sum[k].eg):'-'}</td></tr>`;}).join('')}<tr class="tot"><td>합계</td><td class="n">${tq.toLocaleString()}</td><td class="n">${rPan(te)}</td></tr></tbody></table>`;
+}
+function rOutHtml(D,o){
+  const list=rFilter(D.out,o);
+  if(!list.length)return '<p class="pr-note">해당 기간 출고 내역이 없습니다.</p>';
+  let rows='';
+  list.forEach((e,n)=>{const span=e.items.length;e.items.forEach((it,i)=>{const sq=shipQty('out',e,i),diff=sq!==it.qty,pal=[it.p34?'3×4 '+it.p34:'',it.p44?'4×4 '+it.p44:''].filter(Boolean).join(' / ');
+    rows+=`<tr>${i===0?`<td rowspan="${span}">${n+1}</td><td rowspan="${span}" style="white-space:nowrap">${esc(e.at||'')}</td><td rowspan="${span}"><b>${esc(e.client)}</b>${e.vehicle?`<br>🚛 ${esc(e.vehicle)}`:''}</td>`:''}<td>${esc(it.name)}</td><td class="n">${it.qty.toLocaleString()}</td><td class="n ${diff?'diff':''}">${e.chk&&e.chk.done?sq.toLocaleString():'-'}</td><td>${pal}</td><td>${esc(it.note||'')}</td>${i===0?`<td rowspan="${span}" style="white-space:nowrap">${rState(e,'out')}</td>`:''}</tr>`;});});
+  return `<table class="pr-table"><thead><tr><th>No</th><th>일시</th><th>거래처 · 차량</th><th>품목</th><th>주문</th><th>검수</th><th>파레트</th><th>비고</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="pr-h2">품목별 합계 (검수 수량 기준, ${list.length}건)</div>${rSumTable('out',list)}`;
+}
+function rInHtml(D,o){
+  const list=rFilter(D.in,o);
+  if(!list.length)return '<p class="pr-note">해당 기간 입고 내역이 없습니다.</p>';
+  let rows='';
+  list.forEach((e,n)=>{const span=e.items.length;e.items.forEach((it,i)=>{const eg=it.qty*rInfo('in',it.name).eggs;
+    rows+=`<tr>${i===0?`<td rowspan="${span}">${n+1}</td><td rowspan="${span}" style="white-space:nowrap">${esc(e.at||'')}</td><td rowspan="${span}"><b>${esc(e.client)}</b></td>`:''}<td>${esc(it.name)}</td><td>${esc(it.layDate||'-')}</td><td class="n">${it.qty.toLocaleString()}</td><td class="n">${eg?rPan(eg):'-'}</td><td>${esc(it.note||'')}</td>${i===0?`<td rowspan="${span}" style="white-space:nowrap">${rState(e,'in')}</td>`:''}</tr>`;});});
+  return `<table class="pr-table"><thead><tr><th>No</th><th>일시</th><th>농가</th><th>품목</th><th>산란일자</th><th>수량</th><th>판</th><th>비고</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="pr-h2">품목별 합계 (${list.length}건)</div>${rSumTable('in',list)}`;
+}
+function rStockHtml(D){
+  const list=rStock(D);
+  if(!list.length)return '<p class="pr-note">재고 자료가 없습니다.</p>';
+  let tot=0;
+  return `<p class="pr-note">기준: ${nowStr()} · 관리자가 승인한 입고 − 출고(검수 수량) + 재고 맞추기</p><table class="pr-table"><thead><tr><th>재고 묶음</th><th>재고 (판)</th><th>재고 (알)</th><th>입고</th><th>출고</th><th>맞추기</th><th>승인 대기</th><th>안전재고</th><th>상태</th></tr></thead><tbody>${list.map(x=>{tot+=x.stock;const st=!x.safe?'-':(x.stock<x.safe?'부족':(x.stock<x.safe*1.5?'주의':'충분'));return `<tr><td><b>${esc(x.name)}</b></td><td class="n">${rPan(x.stock)}</td><td class="n">${x.stock.toLocaleString()}</td><td class="n">+${rPan(x.inOk)}</td><td class="n">−${rPan(x.outOk)}</td><td class="n">${x.adj?(x.adj>0?'+':'−')+rPan(Math.abs(x.adj)):'-'}</td><td class="n">${x.wait?(x.wait>0?'+':'−')+rPan(Math.abs(x.wait)):'-'}</td><td class="n">${x.safe?rPan(x.safe):'-'}</td><td class="${st==='부족'?'diff':''}">${st}</td></tr>`;}).join('')}<tr class="tot"><td>합계</td><td class="n">${rPan(tot)}</td><td class="n">${tot.toLocaleString()}</td><td colspan="6"></td></tr></tbody></table>`;
+}
+const CHK_LABEL={lay:'산란일',sort:'파란·오염 선별',pack:'포장·난좌',load:'적재·소독'};
+function rCheckHtml(D,o){
+  const list=rFilter(D.out,o);
+  if(!list.length)return '<p class="pr-note">해당 기간 출고 내역이 없습니다.</p>';
+  const done=list.filter(e=>e.chk&&e.chk.done).length,diffN=list.filter(e=>e.chk&&e.chk.diff).length,broken=list.reduce((s,e)=>s+(e.chk?e.chk.broken||0:0),0);
+  return `<p class="pr-note">출고 ${list.length}건 · 검수 완료 ${done}건 · 수량 차이 ${diffN}건 · 파란 합계 ${broken.toLocaleString()}알</p><table class="pr-table"><thead><tr><th>No</th><th>출고 일시</th><th>거래처 · 차량</th><th>검수 결과</th><th>파란</th><th>확인 항목</th><th>검수자 · 시각</th><th>메모</th></tr></thead><tbody>${list.map((e,n)=>{const c=e.chk;
+    if(!c||!c.done)return `<tr><td>${n+1}</td><td>${esc(e.at||'')}</td><td><b>${esc(e.client)}</b>${e.vehicle?`<br>🚛 ${esc(e.vehicle)}`:''}</td><td class="diff">검수 전</td><td></td><td></td><td></td><td></td></tr>`;
+    const diffs=e.items.map((it,i)=>{const q=shipQty('out',e,i);return q!==it.qty?`${esc(it.name)} ${it.qty}→${q} (${q-it.qty>0?'+':''}${q-it.qty})`:'';}).filter(Boolean);
+    return `<tr><td>${n+1}</td><td style="white-space:nowrap">${esc(e.at||'')}</td><td><b>${esc(e.client)}</b>${e.vehicle?`<br>🚛 ${esc(e.vehicle)}`:''}</td><td class="${diffs.length?'diff':''}">${diffs.length?diffs.join('<br>'):'이상 없음'}</td><td class="n">${c.broken?c.broken.toLocaleString()+'알':'-'}</td><td style="font-size:8pt">${Object.keys(CHK_LABEL).map(k=>(c.checks&&c.checks[k]?'✔ ':'✘ ')+CHK_LABEL[k]).join('<br>')}</td><td style="white-space:nowrap">${esc(c.who||'')}<br>${esc(c.at||'')}</td><td>${esc(c.note||'')}</td></tr>`;}).join('')}</tbody></table>`;
+}
+function rPrint(o){
+  const D=rData(),title=RPT_TYPES[o.type].replace(/^\S+\s/,'');
+  let body='';
+  if(o.type==='out')body=rOutHtml(D,o)+rSign(['담당','검수','관리자']);
+  else if(o.type==='in')body=rInHtml(D,o)+rSign(['담당','관리자']);
+  else if(o.type==='stock')body=rStockHtml(D)+rSign(['담당','관리자']);
+  else if(o.type==='check')body=rCheckHtml(D,o)+rSign(['검수','관리자']);
+  else body=`<div class="pr-h2">📥 입고</div>${rInHtml(D,o)}<div class="pr-h2">🚚 출고</div>${rOutHtml(D,o)}<div class="pr-h2">📦 재고 현황</div>${rStockHtml(D)}`+rSign(['담당','검수','관리자']);
+  const period=o.type==='stock'?'현재 기준':`${o.from} ~ ${o.to}`;
+  $('printArea').innerHTML=`<div class="pr-head"><div class="pr-title">🥚 ${esc(title)}</div><div class="pr-meta">기간: ${esc(period)}${o.okOnly&&o.type!=='stock'?' · 승인된 것만':''}<br>출력: ${nowStr()}</div></div>${body}`;
+  setTimeout(()=>{try{window.print();}catch(e){showToast('이 기기에서는 인쇄를 지원하지 않습니다');}},120);
+}
+/* --- 엑셀(CSV) --- */
+function rCsvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function rExcel(o){
+  const D=rData(),rows=[];
+  const outRows=()=>{rows.push(['구분','일시','거래처','차량','품목','주문수량','검수수량','알 수','판','파레트3x4','파레트4x4','비고','검수','승인','검수자','파란(알)']);rFilter(D.out,o).forEach(e=>e.items.forEach((it,i)=>{const q=shipQty('out',e,i),eg=q*rInfo('out',it.name).eggs,c=e.chk;rows.push(['출고',e.at||'',e.client,e.vehicle||'',it.name,it.qty,c&&c.done?q:'',eg,Math.round(eg/30*10)/10,it.p34||'',it.p44||'',it.note||'',!c||!c.done?'검수 전':(c.diff?'수량차이':'검수완료'),e.ok?'승인':'승인대기',c?c.who||'':'',i===0&&c?c.broken||'':'']);}));};
+  const inRows=()=>{rows.push(['구분','일시','농가','품목','산란일자','수량','알 수','판','비고','승인']);rFilter(D.in,o).forEach(e=>e.items.forEach(it=>{const eg=it.qty*rInfo('in',it.name).eggs;rows.push(['입고',e.at||'',e.client,it.name,it.layDate||'',it.qty,eg,Math.round(eg/30*10)/10,it.note||'',e.ok?'승인':'승인대기']);}));};
+  const stockRows=()=>{rows.push(['재고 묶음','재고(판)','재고(알)','입고(알)','출고(알)','맞추기(알)','승인대기(알)','안전재고(판)']);rStock(D).forEach(x=>rows.push([x.name,Math.round(x.stock/30*10)/10,x.stock,x.inOk,x.outOk,x.adj,x.wait,x.safe/30||'']));};
+  const checkRows=()=>{rows.push(['출고 일시','거래처','차량','검수','차이 내역','파란(알)','산란일','파란·오염 선별','포장·난좌','적재·소독','검수자','검수 시각','메모']);rFilter(D.out,o).forEach(e=>{const c=e.chk;if(!c||!c.done){rows.push([e.at||'',e.client,e.vehicle||'','검수 전']);return;}const d=e.items.map((it,i)=>{const q=shipQty('out',e,i);return q!==it.qty?`${it.name} ${it.qty}→${q}`:'';}).filter(Boolean).join(' / ');rows.push([e.at||'',e.client,e.vehicle||'',c.diff?'수량차이':'이상 없음',d,c.broken||0,...['lay','sort','pack','load'].map(k=>c.checks&&c.checks[k]?'O':'X'),c.who||'',c.at||'',c.note||'']);});};
+  if(o.type==='out')outRows();else if(o.type==='in')inRows();else if(o.type==='stock')stockRows();else if(o.type==='check')checkRows();
+  else{inRows();rows.push([]);outRows();rows.push([]);stockRows();}
+  if(rows.length<=1&&o.type!=='stock'){showToast('해당 기간 내역이 없습니다');return;}
+  const csv='﻿'+rows.map(r=>r.map(rCsvCell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`egg_${o.type}_${o.type==='stock'?todayStr().replace(/-/g,''):o.from.replace(/-/g,'')+'-'+o.to.replace(/-/g,'')}.csv`;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+  showToast('📊 엑셀 파일(CSV)을 저장했습니다');
 }
 
 
@@ -1028,7 +1161,7 @@ function openAccountMenu(){
 function pan(eggs){const v=Math.round(eggs/30*10)/10;return v.toLocaleString(undefined,{maximumFractionDigits:1});}
 function dayOf(s){return String(s||'').slice(0,10);}
 function daysBetween(a,b){return Math.round((parseDate(b)-parseDate(a))/86400000);}
-function entryEggs(m,e){return e.items.reduce((s,it)=>s+it.qty*itemInfo(m,it.name).eggs,0);}
+function entryEggs(m,e){return e.items.reduce((s,it,i)=>s+shipQty(m,e,i)*itemInfo(m,it.name).eggs,0);}
 function sortItems(list,m){const menu=MENU[m];return [...list].sort((a,b)=>{const ia=menu.findIndex(x=>x.name===a.name),ib=menu.findIndex(x=>x.name===b.name);return (ia<0?999:ia)-(ib<0?999:ib)||String(a.layDate||'').localeCompare(String(b.layDate||''));});}
 // before = 'YYYY-MM-DD' 이면 그 날짜 전까지만 계산 (어제 대비용)
 function calcStock(before){
@@ -1038,10 +1171,10 @@ function calcStock(before){
   Object.keys(SET.safety||{}).forEach(k=>g(k));
   ['in','out'].forEach(m=>S[m].saved.forEach(e=>{
     if(before&&!(dayOf(e.at)<before))return;
-    e.items.forEach(it=>{
-      const f=itemInfo(m,it.name);
-      if(!f.group){if(m==='out'){const x=etc[it.name]||(etc[it.name]={ok:0,wait:0});if(e.ok)x.ok+=it.qty;else x.wait+=it.qty;}return;}
-      const eggs=it.qty*f.eggs,x=g(f.group);
+    e.items.forEach((it,i)=>{
+      const f=itemInfo(m,it.name),q=shipQty(m,e,i);
+      if(!f.group){if(m==='out'){const x=etc[it.name]||(etc[it.name]={ok:0,wait:0});if(e.ok)x.ok+=q;else x.wait+=q;}return;}
+      const eggs=q*f.eggs,x=g(f.group);
       if(m==='in'){if(e.ok)x.inOk+=eggs;else x.inWait+=eggs;}else{if(e.ok)x.outOk+=eggs;else x.outWait+=eggs;}
     });
   }));
@@ -1061,7 +1194,7 @@ function fifoCalc(){
   const push=(g,b)=>{(B[g]=B[g]||[]).push(b);};
   S.in.saved.forEach(e=>{if(!e.ok)return;e.items.forEach(it=>{const f=itemInfo('in',it.name);if(!f.group||!f.eggs)return;const lay=isDateStr(it.layDate);push(f.group,{date:lay?it.layDate:(dayOf(e.at)||today),eggs:it.qty*f.eggs,lay});});});
   ADJ.forEach(a=>{const v=+a.delta||0;if(v>0)push(a.group,{date:dayOf(a.at)||today,eggs:v,lay:false});else cons[a.group]=(cons[a.group]||0)-v;});
-  S.out.saved.forEach(e=>{if(!e.ok)return;e.items.forEach(it=>{const f=itemInfo('out',it.name);if(f.group)cons[f.group]=(cons[f.group]||0)+it.qty*f.eggs;});});
+  S.out.saved.forEach(e=>{if(!e.ok)return;e.items.forEach((it,i)=>{const f=itemInfo('out',it.name);if(f.group)cons[f.group]=(cons[f.group]||0)+shipQty('out',e,i)*f.eggs;});});
   const map={};
   Object.keys(B).forEach(g=>{
     let c=cons[g]||0;
@@ -1075,8 +1208,8 @@ function fifoCalc(){
   return Object.values(map).sort((a,b)=>b.age-a.age||b.eggs-a.eggs);
 }
 function todayStats(){
-  const t=todayStr(),r={in:{all:0,ok:0,n:0,okn:0},out:{all:0,ok:0,n:0,okn:0},wait:0};
-  ['in','out'].forEach(m=>S[m].saved.forEach(e=>{if(!e.ok)r.wait++;if(dayOf(e.at)!==t)return;const v=entryEggs(m,e);r[m].all+=v;r[m].n++;if(e.ok){r[m].ok+=v;r[m].okn++;}}));
+  const t=todayStr(),r={in:{all:0,ok:0,n:0,okn:0},out:{all:0,ok:0,n:0,okn:0,chk:0,diff:0},wait:0};
+  ['in','out'].forEach(m=>S[m].saved.forEach(e=>{if(!e.ok)r.wait++;if(dayOf(e.at)!==t)return;const v=entryEggs(m,e);r[m].all+=v;r[m].n++;if(m==='out'&&e.chk&&e.chk.done){r.out.chk++;if(e.chk.diff)r.out.diff++;}if(e.ok){r[m].ok+=v;r[m].okn++;}}));
   return r;
 }
 
@@ -1088,7 +1221,7 @@ function kpiHtml(cls,list,ts){
   const dTxt=diff?`<span class="${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${pan(Math.abs(diff))}판</span>`:'변동 없음';
   return `<div class="${cls} total"><small>📦 현재 총 재고</small><b>${pan(total)}<em>판</em></b><div class="kpi-sub">어제 대비 ${dTxt}</div></div>`
    +`<div class="${cls} in"><small>📥 금일 입고</small><b>${pan(ts.in.all)}<em>판</em></b><div class="kpi-sub">승인 진행률 ${pct(ts.in)}% · ${ts.in.okn}/${ts.in.n}건</div><div class="prog"><i style="width:${pct(ts.in)}%"></i></div></div>`
-   +`<div class="${cls} out"><small>🚚 금일 출고</small><b>${pan(ts.out.all)}<em>판</em></b><div class="kpi-sub">승인 진행률 ${pct(ts.out)}% · ${ts.out.okn}/${ts.out.n}건</div><div class="prog"><i style="width:${pct(ts.out)}%"></i></div></div>`
+   +`<div class="${cls} out"><small>🚚 금일 출고</small><b>${pan(ts.out.all)}<em>판</em></b><div class="kpi-sub">🔍 검수 ${ts.out.chk}/${ts.out.n}건${ts.out.diff?` · ⚠️ 차이 ${ts.out.diff}`:''} · 승인 ${pct(ts.out)}%</div><div class="prog"><i style="width:${ts.out.n?Math.round(ts.out.chk/ts.out.n*100):0}%"></i></div></div>`
    +`<div class="${cls} wait"><small>⏳ 승인 대기</small><b>${ts.wait}<em>건</em></b><div class="kpi-sub">${ts.wait?'관리자 확인 필요':'모두 확인 완료'}</div></div>`;
 }
 function sigLabel(x){return x.sig==='low'?'🔴 부족':x.sig==='mid'?'🟡 주의':x.sig==='good'?'🟢 충분':'';}
@@ -1127,11 +1260,11 @@ function renderApp(){
   renderTable();
 }
 function allEntries(){const all=[];['in','out'].forEach(m=>S[m].saved.forEach((e,i)=>all.push({m,e,i})));return all.sort((a,b)=>String(b.e.editedAt||b.e.at||'').localeCompare(String(a.e.editedAt||a.e.at||'')));}
-function itemsText(m,e,html){return sortItems(e.items,m).map(it=>html?`${esc(it.name)}${it.layDate?`<small>(${esc(it.layDate)})</small>`:''} <b>${it.qty.toLocaleString()}</b>`:`${it.name}${it.layDate?`(${it.layDate})`:''} ${it.qty}`).join(html?' · ':', ');}
+function itemsText(m,e,html){return e.items.map((it,i)=>{const q=shipQty(m,e,i),d=q!==it.qty;return html?`${esc(it.name)}${it.layDate?`<small>(${esc(it.layDate)})</small>`:''} <b>${d?`<s style="opacity:.6">${it.qty.toLocaleString()}</s> <span style="color:var(--bad)">${q.toLocaleString()}</span>`:q.toLocaleString()}</b>`:`${it.name}${it.layDate?`(${it.layDate})`:''} ${q}`;}).join(html?' · ':', ');}
 function wiCard({m,e,i},isOk){
   const who=e.by==='admin'?'관리자':(e.by==='staff'?'직원':'');
   const btn=isOk?`<button type="button" class="wi-btn undo admin-only" onclick="approve('${m}',${i},false)">↩ 승인 취소</button>`:`<button type="button" class="wi-btn ok admin-only" onclick="approve('${m}',${i},true)">✅ 승인</button>`;
-  return `<div class="wi ${isOk?'ok':'wait'}"><div class="wi-top"><span class="wi-tag ${m}">${m==='in'?'📥 입고':'🚚 출고'}</span><span class="wi-name">${esc(e.client)}${e.vehicle?` <small>· 🚛 ${esc(e.vehicle)}</small>`:''}</span>${okBadge(e)}</div><div class="wi-items">${itemsText(m,e,true)}</div><div class="wi-foot"><span>${esc(e.at||'')}${who?' · '+who:''}${e.editedAt?' · ✏️ 수정됨':''}${isOk&&e.okAt?' · 승인 '+esc(e.okAt):''}</span>${btn}</div></div>`;
+  return `<div class="wi ${isOk?'ok':'wait'}"><div class="wi-top"><span class="wi-tag ${m}">${m==='in'?'📥 입고':'🚚 출고'}</span><span class="wi-name">${esc(e.client)}${e.vehicle?` <small>· 🚛 ${esc(e.vehicle)}</small>`:''}</span>${okBadge(e,m)}</div><div class="wi-items">${itemsText(m,e,true)}</div><div class="wi-foot"><span>${esc(e.at||'')}${who?' · '+who:''}${e.editedAt?' · ✏️ 수정됨':''}${isOk&&e.okAt?' · 승인 '+esc(e.okAt):''}</span>${btn}</div></div>`;
 }
 
 /* --- PC 상세 표 · 엑셀 --- */
@@ -1151,16 +1284,16 @@ function renderTable(){
   const rows=filtered();let sIn=0,sOut=0;
   $('tblBody').innerHTML=rows.length?rows.map(({m,e,i})=>{
     const eg=entryEggs(m,e);if(m==='in')sIn+=eg;else sOut+=eg;
-    return `<tr class="${e.ok?'':'st-wait'}"><td style="white-space:nowrap">${esc(e.at||'-')}</td><td><span class="wi-tag ${m}">${m==='in'?'📥 입고':'🚚 출고'}</span></td><td style="font-weight:900">${esc(e.client)}${e.vehicle?`<br><small>🚛 ${esc(e.vehicle)}</small>`:''}</td><td style="font-size:12px">${itemsText(m,e,true)}</td><td class="num">${pan(eg)}</td><td>${okBadge(e)}</td><td class="admin-only">${e.ok?`<button type="button" class="wi-btn undo" onclick="approve('${m}',${i},false)">↩</button>`:`<button type="button" class="wi-btn ok" style="padding:6px 12px;font-size:12px" onclick="approve('${m}',${i},true)">✅ 승인</button>`}</td></tr>`;
+    return `<tr class="${e.ok?'':'st-wait'}"><td style="white-space:nowrap">${esc(e.at||'-')}</td><td><span class="wi-tag ${m}">${m==='in'?'📥 입고':'🚚 출고'}</span></td><td style="font-weight:900">${esc(e.client)}${e.vehicle?`<br><small>🚛 ${esc(e.vehicle)}</small>`:''}</td><td style="font-size:12px">${itemsText(m,e,true)}</td><td class="num">${pan(eg)}</td><td>${okBadge(e,m)}</td><td class="admin-only">${e.ok?`<button type="button" class="wi-btn undo" onclick="approve('${m}',${i},false)">↩</button>`:`<button type="button" class="wi-btn ok" style="padding:6px 12px;font-size:12px" onclick="approve('${m}',${i},true)">✅ 승인</button>`}</td></tr>`;
   }).join(''):`<tr><td colspan="7" class="d-empty">조건에 맞는 내역이 없습니다.</td></tr>`;
   $('tblFoot').innerHTML=`<tr><td colspan="4">${rows.length}건 · 📥 입고 ${pan(sIn)}판 · 🚚 출고 ${pan(sOut)}판</td><td class="num">${pan(sIn-sOut)}</td><td colspan="2"></td></tr>`;
 }
 function downloadExcel(){
   const rows=filtered();if(!rows.length){showToast('내려받을 내역이 없습니다');return;}
   const c=v=>{const s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-  const lines=[['일시','구분','거래처·농가','차량','품목','산란일자','수량','1개당 알 수','알 수','판','비고','상태','승인일시','저장자'].join(',')];
-  rows.forEach(({m,e})=>sortItems(e.items,m).forEach(it=>{const f=itemInfo(m,it.name),eg=it.qty*f.eggs;
-    lines.push([e.at||'',m==='in'?'입고':'출고',e.client,e.vehicle||'',it.name,it.layDate||'',it.qty,f.eggs,eg,Math.round(eg/30*10)/10,it.note||'',e.ok?'승인':'승인대기',e.okAt||'',e.by==='admin'?'관리자':(e.by==='staff'?'직원':'')].map(c).join(','));}));
+  const lines=[['일시','구분','거래처·농가','차량','품목','산란일자','수량','검수수량','1개당 알 수','알 수','판','비고','검수','승인','승인일시','저장자'].join(',')];
+  rows.forEach(({m,e})=>e.items.forEach((it,i)=>{const f=itemInfo(m,it.name),q=shipQty(m,e,i),eg=q*f.eggs,ck=e.chk&&e.chk.done;
+    lines.push([e.at||'',m==='in'?'입고':'출고',e.client,e.vehicle||'',it.name,it.layDate||'',it.qty,m==='out'&&ck?q:'',f.eggs,eg,Math.round(eg/30*10)/10,it.note||'',m==='out'?(ck?(e.chk.diff?'수량차이':'검수완료'):'검수 전'):'',e.ok?'승인':'승인대기',e.okAt||'',e.by==='admin'?'관리자':(e.by==='staff'?'직원':'')].map(c).join(','));}));
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`egg_inout_${($('fFrom').value||'').replace(/-/g,'')}-${($('fTo').value||'').replace(/-/g,'')}.csv`;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
@@ -1177,7 +1310,7 @@ function renderTV(){
   $('tvFifo').innerHTML=fifo.length?fifo.slice(0,5).map(f=>`<div class="tv-item ${f.mid?'mid':'bad'}"><span class="t-age">${f.age}일</span><span class="t-main">${esc(f.group)} · ${f.lay?'산란':'입고'} ${esc(f.date.slice(5))}</span><span class="t-qty">${pan(f.eggs)}판</span></div>`).join(''):'<div class="tv-ok-empty">✨ 오래된 재고 없음</div>';
   const waits=allEntries().filter(x=>!x.e.ok);
   $('tvWaitCnt').innerText=waits.length?`${waits.length}건`:'';
-  $('tvWait').innerHTML=waits.length?waits.slice(0,5).map(({m,e})=>`<div class="tv-item wait"><span class="t-main">${m==='in'?'📥':'🚚'} ${esc(e.client)}</span><span class="t-qty">${pan(entryEggs(m,e))}판</span></div>`).join('')+(waits.length>5?`<div class="tv-item" style="color:#9aa0a6">외 ${waits.length-5}건</div>`:''):'<div class="tv-ok-empty">✅ 모두 승인 완료</div>';
+  $('tvWait').innerHTML=waits.length?waits.slice(0,5).map(({m,e})=>`<div class="tv-item wait"><span class="t-main">${m==='in'?'📥':'🚚'} ${esc(e.client)}${m==='out'?(e.chk&&e.chk.done?(e.chk.diff?' ⚠️':' 🔍✔'):' · 검수 전'):''}</span><span class="t-qty">${pan(entryEggs(m,e))}판</span></div>`).join('')+(waits.length>5?`<div class="tv-item" style="color:#9aa0a6">외 ${waits.length-5}건</div>`:''):'<div class="tv-ok-empty">✅ 모두 승인 완료</div>';
   // 하단 자막
   const msg=[];
   list.filter(x=>x.sig==='low').forEach(x=>msg.push(`🔴 ${x.name} 재고 부족 ${pan(x.stock)}판 (안전재고 ${pan(x.safe)}판)`));
@@ -1217,9 +1350,10 @@ function applyTheme(){
 function toggleTheme(){lsSet('egg_theme',document.body.classList.contains('dark')?'light':'dark');applyTheme();showToast(document.body.classList.contains('dark')?'🌙 어두운 화면':'☀️ 밝은 화면');}
 
 /* --- 승인 (관리자) --- */
-async function approve(m,i,ok){
+async function approve(m,i,ok,force){
   if(!needAdmin())return;
   const e=S[m].saved[i];if(!e)return;
+  if(ok&&!force&&m==='out'&&!(e.chk&&e.chk.done)){showCustomConfirm(`'${e.client}' 출고는 아직 검수 전입니다.\n그래도 승인할까요?`,()=>approve(m,i,true,true));return;}
   try{
     if(SERVER){const j=await api('approve',{m,id:e.id,ok});srvApply(j);}
     else{e.ok=ok;if(ok)e.okAt=nowStr();else delete e.okAt;saveLocalLists();renderAll();}

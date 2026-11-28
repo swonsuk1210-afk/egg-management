@@ -89,9 +89,25 @@ function clean_entry($e, $role, $keepOk = false) {
   if (!empty($e['vehicle'])) $r['vehicle'] = cut($e['vehicle'], 20);
   $r['at'] = isset($e['at']) ? cut($e['at'], 20) : date('Y-m-d H:i');
   $r['by'] = isset($e['by']) ? cut($e['by'], 10) : $role;
+  if ($keepOk && isset($e['chk']) && is_array($e['chk'])) { $c = clean_chk($e['chk'], $items, $role); if ($c) $r['chk'] = $c; }
   $r['ok'] = $keepOk && !empty($e['ok']);
   if ($r['ok']) { $r['okAt'] = isset($e['okAt']) ? cut($e['okAt'], 20) : date('Y-m-d H:i'); $r['okBy'] = 'admin'; }
   return $r;
+}
+/* 출고 검수 결과 정리: 품목 순서대로 실제 수량 */
+function clean_chk($c, $items, $role) {
+  if (!is_array($c)) return null;
+  $q = array(); $diff = false;
+  foreach ($items as $i => $it) {
+    $v = (isset($c['items']) && is_array($c['items']) && isset($c['items'][$i])) ? max(0, (int)$c['items'][$i]) : (int)$it['qty'];
+    if ($v !== (int)$it['qty']) $diff = true;
+    $q[] = $v;
+  }
+  $checks = array();
+  foreach (array('lay', 'sort', 'pack', 'load') as $k) $checks[$k] = !empty($c['checks'][$k]);
+  return array('done' => true, 'items' => $q, 'diff' => $diff, 'broken' => max(0, (int)(isset($c['broken']) ? $c['broken'] : 0)),
+    'checks' => $checks, 'who' => cut(isset($c['who']) ? $c['who'] : '', 20), 'note' => cut(isset($c['note']) ? $c['note'] : '', 200),
+    'at' => isset($c['at']) ? cut($c['at'], 20) : date('Y-m-d H:i'), 'by' => isset($c['by']) ? cut($c['by'], 10) : $role);
 }
 function clean_list($list, $role) {
   $out = array();
@@ -254,6 +270,24 @@ switch ($action) {
       $db[$m][$i]['ok'] = $ok;
       if ($ok) { $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = 'admin'; } else unset($db[$m][$i]['okAt'], $db[$m][$i]['okBy']);
     }
+    changed($db);
+    send(data_of($db));
+
+  case 'inspect':  // 출고 검수 완료 (직원·관리자) / 검수 취소 (관리자)
+    $id = isset($req['id']) ? (string)$req['id'] : '';
+    $found = false;
+    foreach ($db['out'] as $i => $x) if ($x['id'] === $id) {
+      $found = true;
+      if (!empty($req['cancel'])) { need_admin($role); unset($db['out'][$i]['chk']); break; }
+      $c = clean_chk(isset($req['chk']) ? $req['chk'] : null, $x['items'], $role);
+      if (!$c) fail('검수 내용이 올바르지 않습니다');
+      unset($c['at'], $c['by']); $c['at'] = date('Y-m-d H:i'); $c['by'] = $role;
+      $db['out'][$i]['chk'] = $c;
+      // 승인된 뒤 검수에서 수량이 다르게 나오면 다시 승인 받도록
+      if ($c['diff'] && !empty($x['ok'])) { $db['out'][$i]['ok'] = false; unset($db['out'][$i]['okAt'], $db['out'][$i]['okBy']); }
+      break;
+    }
+    if (!$found) fail('출고 내역을 찾을 수 없습니다 (그사이 수정·삭제되었을 수 있어요)');
     changed($db);
     send(data_of($db));
 
