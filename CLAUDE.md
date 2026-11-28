@@ -14,14 +14,18 @@ Claude는 이 저장소에서 일을 시작할 때마다 이 파일을 자동으
 - 사용자가 직접 할 일은 최소로 줄이고, Claude가 할 수 있는 일(파일 수정, 저장, GitHub에 올리기)은 Claude가 직접 합니다.
 - 작업이 끝나면 "무엇을 바꿨는지 / 사용자가 확인할 것"을 짧게 정리합니다.
 
-## 이 앱에 대해
-- 파일 하나(`index.html`)로 된 웹앱입니다. 휴대폰 화면 기준으로 만들어졌습니다.
-- 1페이지: 계란 **출고** 작성 / 2페이지: 계란 **입고** 작성
-- 데이터는 휴대폰 브라우저 저장소(localStorage)에 저장됩니다.
-  저장 이름: `egg_savedOutOrders`, `egg_savedInOrders`, `egg_autoClientCount`
-  → 이 이름을 바꾸면 사용자의 기존 기록이 사라지므로 **절대 바꾸지 않습니다.**
-- 백업/복원(JSON 파일) 기능과 엑셀 보고서 기능이 있습니다. 기능을 고칠 때 이 기능이 깨지지 않게 합니다.
-- GitHub Pages로 배포합니다: https://swonsuk1210-afk.github.io/egg-management/
+## 이 앱에 대해 (실제로 쓰는 최신판: `egg/` 폴더)
+- 「계란 입출고 관리」 사이트: http://haramsky.com/egg/ (TV 전광판: `?mode=tv`)
+- 사용자가 **WinSCP로 호스팅의 www/egg 폴더에 직접 올립니다.** (GitHub에서 자동 배포 아님)
+  → 고친 뒤에는 "어떤 파일을 덮어쓰면 되는지"를 꼭 알려 줍니다.
+- 화면: egg-stock(재고·첫 화면), egg-in(입고), egg-out(출고), egg-check(검수),
+  partner(입고농장), farm(산란 예측), car(차량), index(→egg-stock 이동)
+- 서버: `egg_api.php`(입출고·로그인·직원 권한), `car_api.php`(차량·입고농장)
+- 기록은 서버의 egg_data/, car_data/ 폴더에 저장 → 저장소에 절대 올리지 않습니다.
+- **`car_api.php`의 비밀번호는 저장소에서 '여기를-바꾸세요'로 비워 둡니다.**
+  저장소 판 car_api.php를 서버에 올리면 차량 기능이 멈추므로, 이 파일은 서버 쪽 것을 계속 씁니다.
+- 휴대폰 저장 키(egg_token, egg_role, egg_perms 등)와 기록 형식은 바꾸지 않습니다.
+- 예전 단일 파일 연습판: 저장소 맨 위 `index.html.html`
 
 ## 플러그인 · 스킬 자동 추천 (사용자가 가장 원하는 것)
 - 사용자는 필요한 플러그인·스킬을 직접 찾지 않습니다. **Claude가 먼저 찾아서 추천합니다.**

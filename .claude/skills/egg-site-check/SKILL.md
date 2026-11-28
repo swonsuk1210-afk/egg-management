@@ -28,5 +28,6 @@ description: 계란 입출고 관리 사이트(haramsky.com/egg/)를 점검한�
 ## 지난 점검(2026-11-28)에서 나온 숙제
 - https 미적용으로 보임 → 호스팅의 무료 SSL 켜기
 - 처음 비밀번호 변경 여부 확인
-- partner.html 682줄: navFarm을 outerHTML로 바꿀 때 class="navs"가 빠져 네비 버튼 3칸 정렬이 깨짐
-- egg_api.php, car_api.php 보안 점검 아직 안 함
+- (해결 2026-11-29) partner.html 682줄 네비 버튼 3칸 정렬 깨짐
+- 서버 파일 기본 점검 완료: 비밀번호 암호화 저장, 10번 틀리면 잠금, 기록 파일 접근 차단 — 양호
+- 코드 원본은 저장소 egg/ 폴더에 있음 (car_api.php 비밀번호는 비워 둠)
