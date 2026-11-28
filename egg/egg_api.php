@@ -182,7 +182,7 @@ function clean_entry($e, $role, $keepOk = false) {
   if (!empty($e['vehicle'])) $r['vehicle'] = cut($e['vehicle'], 20);
   $r['at'] = isset($e['at']) ? cut($e['at'], 20) : date('Y-m-d H:i');
   $r['by'] = isset($e['by']) ? cut($e['by'], 10) : $role;
-  foreach (array('byName', 'editedByName', 'editedAt', 'editedBy') as $k) if (isset($e[$k]) && $e[$k] !== '') $r[$k] = cut($e[$k], 20);
+  if ($keepOk) foreach (array('byName', 'editedByName', 'editedAt', 'editedBy') as $k) if (isset($e[$k]) && $e[$k] !== '') $r[$k] = cut($e[$k], 20);   // 백업 복원(관리자) 때만 그대로 받음
   if ($keepOk && isset($e['chk']) && is_array($e['chk'])) { $c = clean_chk($e['chk'], $items, $role); if ($c) $r['chk'] = $c; }
   $r['ok'] = $keepOk && !empty($e['ok']);
   if ($r['ok']) { $r['okAt'] = isset($e['okAt']) ? cut($e['okAt'], 20) : date('Y-m-d H:i'); $r['okBy'] = 'admin'; }
@@ -387,7 +387,7 @@ switch ($action) {
     foreach ($db[$m] as $i => $old) {
       if ($old['id'] === $id) {
         $e['id'] = $id; $e['at'] = $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role; $e['editedByName'] = $ME['name'];
-        if (isset($old['byName'])) $e['byName'] = $old['byName'];
+        if (isset($old['byName']) && $old['byName'] !== '') $e['byName'] = $old['byName']; else unset($e['byName']);   // 작성자는 서버 기록만 (화면에서 보낸 값은 안 씀)
         // 직원이 고치면 다시 승인 대기, 관리자가 고치면 승인 상태 유지
         if ($role === 'admin' && !empty($old['ok'])) { $e['ok'] = true; $e['okAt'] = $old['okAt']; $e['okBy'] = $old['okBy']; } else { $e['ok'] = false; unset($e['okAt'], $e['okBy']); }
         $db[$m][$i] = $e; $found = true; break;
