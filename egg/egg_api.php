@@ -180,12 +180,14 @@ function clean_entry($e, $role, $keepOk = false) {
   if (!$items) fail('품목이 없습니다');
   $r = array('id' => (isset($e['id']) && preg_match('/^[a-z0-9]{4,40}$/i', (string)$e['id'])) ? (string)$e['id'] : new_id('e'), 'client' => $client, 'items' => $items);
   if (!empty($e['vehicle'])) $r['vehicle'] = cut($e['vehicle'], 20);
-  $r['at'] = isset($e['at']) ? cut($e['at'], 20) : date('Y-m-d H:i');
+  $dt = function ($v) { $v = trim((string)$v); return preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', $v) ? $v : ''; };   // 날짜 모양만 받음
+  $r['at'] = (isset($e['at']) && $dt($e['at']) !== '') ? $dt($e['at']) : date('Y-m-d H:i');
   $r['by'] = isset($e['by']) ? cut($e['by'], 10) : $role;
-  if ($keepOk) foreach (array('byName', 'editedByName', 'editedAt', 'editedBy') as $k) if (isset($e[$k]) && $e[$k] !== '') $r[$k] = cut($e[$k], 20);   // 백업 복원(관리자) 때만 그대로 받음
+  if ($keepOk) foreach (array('byName', 'editedByName', 'editedBy') as $k) if (isset($e[$k]) && $e[$k] !== '') $r[$k] = cut($e[$k], 20);
+  if ($keepOk && isset($e['editedAt']) && $dt($e['editedAt']) !== '') $r['editedAt'] = $dt($e['editedAt']);   // 백업 복원(관리자) 때만 그대로 받음
   if ($keepOk && isset($e['chk']) && is_array($e['chk'])) { $c = clean_chk($e['chk'], $items, $role); if ($c) $r['chk'] = $c; }
   $r['ok'] = $keepOk && !empty($e['ok']);
-  if ($r['ok']) { $r['okAt'] = isset($e['okAt']) ? cut($e['okAt'], 20) : date('Y-m-d H:i'); $r['okBy'] = 'admin'; }
+  if ($r['ok']) { $r['okAt'] = (isset($e['okAt']) && $dt($e['okAt']) !== '') ? $dt($e['okAt']) : date('Y-m-d H:i'); $r['okBy'] = 'admin'; }
   return $r;
 }
 /* 출고 검수 결과 정리: 품목 순서대로 실제 수량 */
@@ -201,7 +203,7 @@ function clean_chk($c, $items, $role) {
   foreach (array('lay', 'sort', 'pack', 'load') as $k) $checks[$k] = !empty($c['checks'][$k]);
   return array('done' => true, 'items' => $q, 'diff' => $diff, 'broken' => max(0, (int)(isset($c['broken']) ? $c['broken'] : 0)),
     'checks' => $checks, 'who' => cut(isset($c['who']) ? $c['who'] : '', 20), 'note' => cut(isset($c['note']) ? $c['note'] : '', 200),
-    'at' => isset($c['at']) ? cut($c['at'], 20) : date('Y-m-d H:i'), 'by' => isset($c['by']) ? cut($c['by'], 10) : $role);
+    'at' => (isset($c['at']) && preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', (string)$c['at'])) ? (string)$c['at'] : date('Y-m-d H:i'), 'by' => isset($c['by']) ? cut($c['by'], 10) : $role);
 }
 function clean_list($list, $role) {
   $out = array();
@@ -236,7 +238,7 @@ function clean_adjust($list) {
     if (!is_array($a)) continue;
     $g = cut(isset($a['group']) ? $a['group'] : '', 20); if ($g === '') continue;
     $out[] = array('id' => (isset($a['id']) && preg_match('/^[a-z0-9]{4,40}$/i', (string)$a['id'])) ? (string)$a['id'] : new_id('a'), 'group' => $g,
-      'delta' => (int)(isset($a['delta']) ? $a['delta'] : 0), 'note' => cut(isset($a['note']) ? $a['note'] : '', 100), 'at' => isset($a['at']) ? cut($a['at'], 20) : date('Y-m-d H:i'));
+      'delta' => (int)(isset($a['delta']) ? $a['delta'] : 0), 'note' => cut(isset($a['note']) ? $a['note'] : '', 100), 'at' => (isset($a['at']) && preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', (string)$a['at'])) ? (string)$a['at'] : date('Y-m-d H:i'));
   }
   return array_slice($out, -500);
 }

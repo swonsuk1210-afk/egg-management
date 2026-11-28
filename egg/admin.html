@@ -163,10 +163,10 @@ function renderRec(){
   REC.sel.forEach(id=>{if(!list.some(e=>e.id===id))REC.sel.delete(id);});
   const days=[...new Set(D.out.concat(D.in).map(e=>dayOf(e.at)))].sort().reverse().slice(0,10);
   let h=`<div class="box"><h2>날짜와 종류를 고르세요</h2>
-    <div class="row"><input type="date" id="rDay" value="${REC.day}" style="flex:1">
+    <div class="row"><input type="date" id="rDay" value="${esc(REC.day)}" style="flex:1">
     <div class="seg"><button class="${REC.m==='out'?'on':''}" data-m="out">🚚 출고 ${D.out.filter(e=>dayOf(e.at)===REC.day).length}</button><button class="${REC.m==='in'?'on':''}" data-m="in">📥 입고 ${D.in.filter(e=>dayOf(e.at)===REC.day).length}</button></div></div>
-    ${days.length?`<p class="note">기록이 있는 날: ${days.map(d=>`<a href="#" data-day="${d}" style="color:var(--ac);font-weight:900">${d.slice(5).replace('-','/')}</a>`).join(' · ')}</p>`:''}</div>`;
-  if(!list.length)h+=`<div class="box empty">${REC.day.replace(/-/g,'/')} ${ML[REC.m]} 기록이 없어요.</div>`;
+    ${days.length?`<p class="note">기록이 있는 날: ${days.map(d=>`<a href="#" data-day="${esc(d)}" style="color:var(--ac);font-weight:900">${esc(d.slice(5).replace('-','/'))}</a>`).join(' · ')}</p>`:''}</div>`;
+  if(!list.length)h+=`<div class="box empty">${esc(REC.day.replace(/-/g,'/'))} ${ML[REC.m]} 기록이 없어요.</div>`;
   else{
     h+=`<div class="row" style="margin:0 2px 8px"><label class="row" style="font-weight:900;font-size:14px"><input type="checkbox" class="ck" id="rAll" ${REC.sel.size===list.length?'checked':''}>전체 선택</label><span class="note" style="margin:0">${list.length}건</span></div>`;
     h+=list.map(e=>{const tot=e.items.reduce((s,it)=>s+(+it.qty||0),0);
@@ -178,14 +178,14 @@ function renderRec(){
     if(REC.sel.size)h+=`<div class="bar"><b>${REC.sel.size}건 선택됨</b><button class="btn sm ok" id="rOkSel">✅ 승인</button><button class="btn sm red" id="rDelSel">🗑 삭제</button></div>`;
   }
   h+=`<div class="box"><h2>🧹 기간으로 정리하기 <span class="note" style="margin:0">테스트 기록 지울 때</span></h2>
-    <div class="row"><input type="date" id="pFrom" value="${REC.day}" style="flex:1"> ~ <input type="date" id="pTo" value="${REC.day}" style="flex:1"></div>
+    <div class="row"><input type="date" id="pFrom" value="${esc(REC.day)}" style="flex:1"> ~ <input type="date" id="pTo" value="${esc(REC.day)}" style="flex:1"></div>
     <div class="seg" style="margin-top:8px" id="pKind"><button class="on" data-k="all">출고+입고</button><button data-k="out">출고만</button><button data-k="in">입고만</button></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="bkBtn">💾 먼저 백업 받기</button><button class="btn red" id="pBtn" style="flex:1">이 기간 기록 지우기</button></div>
     <div id="pStatus" class="status"></div>
     <p class="note">• 지우기 전에 꼭 <b>💾 백업</b>을 받아 두세요. 백업 파일로 되살릴 수 있어요.<br>• 승인된 기록도 같이 지워져요. 지운 내용은 [변경 기록]과 직원 활동 기록에 남아요.</p></div>`;
   $('app').innerHTML=h;
-  $('rDay').onchange=e=>{REC.day=e.target.value||localToday();REC.sel.clear();renderRec();};
-  $('app').querySelectorAll('[data-day]').forEach(a=>a.onclick=ev=>{ev.preventDefault();REC.day=a.dataset.day;REC.sel.clear();renderRec();});
+  $('rDay').onchange=e=>{REC.day=/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?e.target.value:localToday();REC.sel.clear();renderRec();};
+  $('app').querySelectorAll('[data-day]').forEach(a=>a.onclick=ev=>{ev.preventDefault();if(/^\d{4}-\d{2}-\d{2}$/.test(a.dataset.day))REC.day=a.dataset.day;REC.sel.clear();renderRec();});
   $('app').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{REC.m=b.dataset.m;REC.sel.clear();renderRec();});
   const all=$('rAll');if(all)all.onchange=()=>{if(all.checked)list.forEach(e=>REC.sel.add(e.id));else REC.sel.clear();renderRec();};
   $('app').querySelectorAll('[data-sel]').forEach(c=>c.onchange=()=>{c.checked?REC.sel.add(c.dataset.sel):REC.sel.delete(c.dataset.sel);renderRec();});
