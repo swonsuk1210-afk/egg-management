@@ -787,6 +787,13 @@ body.dark .rp-body{background:#0f1115}
 .rp-pdf .rp-mx td{font-size:11px}
 .rp-pdf .rp-h{margin:0}
 
+/* 품목 내역: 이름 + 수량을 한 칸(칩)으로 */
+.rp-t td.it{line-height:1}
+.it-chip{display:inline-flex;align-items:center;gap:6px;margin:2px 4px 2px 0;padding:2px 3px 2px 8px;border:1px solid #D0D5DD;border-radius:6px;background:#fff;font-size:12px;white-space:nowrap;line-height:1.5;color:#101828}
+.it-chip b{display:inline-block;min-width:30px;padding:0 6px;border-radius:4px;background:#EFF4FF;color:#1D4ED8;font-weight:700;text-align:right;font-size:12.5px}
+.it-chip{display:inline-block;gap:0;padding:1px 3px 1px 8px;vertical-align:middle}
+.it-chip b{margin-left:6px;vertical-align:baseline}
+
 /* =====================================================================
    업무용 디자인 (Pretendard · 흰 카드 · 진한 단색 포인트 · 얇은 선 아이콘)
    ※ 겉모습만 바꿉니다. 기능·계산은 그대로입니다.
@@ -1905,8 +1912,8 @@ function rpHtml(D){
     +`<table class="rp-t"><thead><tr><th>파레트 종류</th><th class="n">개수</th></tr></thead><tbody><tr><td>3×4 파레트</td><td class="n">${t.p34}</td></tr><tr><td>4×4 파레트</td><td class="n">${t.p44}</td></tr><tr class="tot"><td>합계</td><td class="n">${P}</td></tr></tbody></table></div>`;
   // 거래처별
   h+=`<div class="rp-h"><span>거래처별 전체 수량</span><small>${D.cl.length}곳 · 수량 많은 순</small></div><div class="rp-scroll"><table class="rp-t rp-cl"><colgroup><col style="width:5%"><col style="width:17%"><col style="width:12%"><col style="width:30%"><col style="width:10%"><col style="width:9%"><col style="width:6%"><col style="width:6%"><col style="width:5%"></colgroup><thead><tr><th class="c">No</th><th>거래처</th><th>차량</th><th>품목 내역</th><th class="n">총 수량</th><th class="n">판</th><th class="n">3×4</th><th class="n">4×4</th><th class="c">승인</th></tr></thead><tbody>`;
-  D.cl.forEach((c,i)=>{h+=`<tr><td class="c">${i+1}</td><td><b>${esc(c.name)}</b>${c.n>1?`<div class="sm">${c.n}건 합침</div>`:''}</td><td>${[...c.veh].map(esc).join('<br>')||'-'}</td><td class="it">${Object.keys(c.items).map(k=>`<div class="it-row"><span>${esc(k)}</span><b>${n(c.items[k])}</b></div>`).join('')}</td><td class="n">${n(c.q)}</td><td class="n">${pan(c.eg)}</td><td class="n">${c.p34||'-'}</td><td class="n">${c.p44||'-'}</td><td class="c"><span class="st ${c.ok===c.n?'ok':'wait'}">${c.ok}/${c.n}</span></td></tr>`;});
-  h+=`<tr class="tot"><td></td><td>합계</td><td></td><td class="it"><div class="it-row"><span>${D.il.length}종</span><b>${n(t.q)}</b></div></td><td class="n">${n(t.q)}</td><td class="n">${pan(t.eg)}</td><td class="n">${t.p34}</td><td class="n">${t.p44}</td><td class="c">${t.ok}/${t.n}</td></tr></tbody></table></div>`;
+  D.cl.forEach((c,i)=>{h+=`<tr><td class="c">${i+1}</td><td><b>${esc(c.name)}</b>${c.n>1?`<div class="sm">${c.n}건 합침</div>`:''}</td><td>${[...c.veh].map(esc).join('<br>')||'-'}</td><td class="it">${Object.keys(c.items).map(k=>`<span class="it-chip">${esc(k)}<b>${n(c.items[k])}</b></span>`).join('')}</td><td class="n">${n(c.q)}</td><td class="n">${pan(c.eg)}</td><td class="n">${c.p34||'-'}</td><td class="n">${c.p44||'-'}</td><td class="c"><span class="st ${c.ok===c.n?'ok':'wait'}">${c.ok}/${c.n}</span></td></tr>`;});
+  h+=`<tr class="tot"><td></td><td>합계</td><td></td><td class="it">품목 ${D.il.length}종</td><td class="n">${n(t.q)}</td><td class="n">${pan(t.eg)}</td><td class="n">${t.p34}</td><td class="n">${t.p44}</td><td class="c">${t.ok}/${t.n}</td></tr></tbody></table></div>`;
   // 거래처 × 품목
   h+=`<div class="rp-h"><span>거래처 × 품목 수량표</span><small>칸 = 출고 수량</small></div><div class="rp-scroll"><table class="rp-t rp-mx"><thead><tr><th>거래처</th>${D.il.map(x=>`<th class="n">${esc(x.name)}</th>`).join('')}<th class="n">합계</th></tr></thead><tbody>`;
   D.cl.forEach(c=>{h+=`<tr><td><b>${esc(c.name)}</b></td>${D.il.map(x=>c.items[x.name]?`<td class="n">${n(c.items[x.name])}</td>`:'<td class="n z">·</td>').join('')}<td class="n"><b>${n(c.q)}</b></td></tr>`;});
