@@ -747,7 +747,7 @@ function updateHeaderStats(){
 }
 
 /* ===== 차량 선택 (출고) ===== */
-function saveVehicles(){saveJSON('egg_vehicles',vehicles);}
+function saveVehicles(){saveJSON('egg_vehicles',vehicles);if(SERVER&&srvToken)api('vehicles',{list:vehicles}).then(srvApply).catch(e=>showToast('❌ 차량 저장 실패: '+e.message));}
 function renderVehicles(){
   const box=$('vehicleChips');if(!box)return;
   box.innerHTML=vehicles.map(v=>`<button type="button" class="veh-chip ${v===currentVehicle?'sel':''}" data-v="${esc(v)}" onclick="selectVehicle(this.dataset.v)">🚛 ${esc(v)}</button>`).join('')+`<button type="button" class="veh-chip add" onclick="openVehicleModal()">➕ 차량 추가</button>`;
@@ -945,8 +945,9 @@ function applyCustomItem(){
 }
 
 /* ===== 저장 목록 ===== */
-function saveToStorage(){saveJSON('egg_saved_out_orders',S.out.saved);lsSet('egg_auto_client_count',String(autoClientCount));}
+function saveToStorage(){if(SERVER){srvSaveChecked();lsSet('egg_auto_client_count',String(autoClientCount));return;}saveJSON('egg_saved_out_orders',S.out.saved);lsSet('egg_auto_client_count',String(autoClientCount));}
 function saveClientOrder(m){
+  if(SERVER)return srvSaveClientOrder(m);
   const orders=cur(m),L=LB[m];
   if(!orders.length){showToast('선택된 품목이 없습니다');return;}
   let title=nameOf(m);
@@ -973,6 +974,7 @@ function renderSavedClients(m){
 }
 function editSavedClient(m,idx){
   setMode(m);
+  if(SERVER)return srvEditSavedClient(m,idx);
   const list=S[m].saved,target=list[idx];
   const go=()=>{
     $('name_'+m).value=target.client;
@@ -987,12 +989,13 @@ function toggleClientCheck(m,i){const l=S[m].saved;l[i].checked=!l[i].checked;re
 function selectAllClients(m,st){S[m].saved.forEach(o=>o.checked=st);renderSavedClients(m);saveToStorage();}
 function clearAllSavedOrders(m){
   if(!needAdmin())return;
+  if(SERVER)return srvClearAll(m);
   setMode(m);
   if(!S[m].saved.length)return;
   showCustomConfirm(`저장된 모든 ${LB[m].act} 내역을 삭제하시겠습니까?`,()=>{S[m].saved=[];refreshUI();saveToStorage();});
 }
-function deleteSavedClient(m,i){if(!needAdmin())return;const l=S[m].saved;showCustomConfirm(`'${l[i].client}' 내역을 삭제하시겠습니까?`,()=>{l.splice(i,1);refreshUI();saveToStorage();});}
-function resetCurrentOrder(){showCustomConfirm(`현재 작성 중인 ${LB[mode].act} 내역을 삭제하시겠습니까?`,()=>{setCur(mode,[]);latestAddedKey=null;refreshUI();});}
+function deleteSavedClient(m,i){if(!needAdmin())return;if(SERVER)return srvDeleteSavedClient(m,i);const l=S[m].saved;showCustomConfirm(`'${l[i].client}' 내역을 삭제하시겠습니까?`,()=>{l.splice(i,1);refreshUI();saveToStorage();});}
+function resetCurrentOrder(){showCustomConfirm(`현재 작성 중인 ${LB[mode].act} 내역을 삭제하시겠습니까?`,()=>{if(SERVER)srvCancelEdit(mode);setCur(mode,[]);latestAddedKey=null;refreshUI();});}
 
 function updateSummaryDashboard(m){
   const list=S[m].saved,o=m==='out',tot={};let grand=0,eggs=0;
@@ -1202,6 +1205,7 @@ function restoreFromText(){
   let data;try{data=JSON.parse(raw);}catch(e){showToast('올바른 백업 내용이 아닙니다');return;}
   if(!data||typeof data!=='object'||(!Array.isArray(data.outOrders)&&!Array.isArray(data.inOrders))){showToast('백업 형식이 맞지 않습니다');return;}
   showCustomConfirm('현재 저장된 데이터가 백업 내용으로 바뀝니다.\n계속할까요?',()=>{
+    if(SERVER){srvRestore(data);return;}
     if(Array.isArray(data.outOrders))S.out.saved=data.outOrders;
     if(Array.isArray(data.inOrders))saveJSON('egg_saved_in_orders',data.inOrders);
     if(Array.isArray(data.vehicles)){vehicles=data.vehicles;saveVehicles();}
@@ -1230,16 +1234,17 @@ function pickRole(r){
 }
 function showLogin(){
   $('loginPw').value='';pickRole('staff');
-  $('loginHint').style.display=(lsGet('egg_pw_staff','')&&lsGet('egg_pw_admin',''))?'none':'block';
+  $('loginHint').style.display=(SERVER?lsGet('egg_srv_pwset','0')==='1':(lsGet('egg_pw_staff','')&&lsGet('egg_pw_admin','')))?'none':'block';
   $('loginModal').style.display='flex';
 }
 function doLogin(){
+  if(SERVER)return srvLogin();
   if(pwHash($('loginPw').value)!==pwGet(loginRole)){const e=$('loginError');e.innerText='비밀번호가 맞지 않습니다';e.style.display='block';$('loginPw').value='';return;}
   role=loginRole;try{sessionStorage.setItem('egg_role',role);}catch(e){}
   applyRoleUI();$('loginModal').style.display='none';
   showToast(isAdmin()?'👑 관리자로 로그인했습니다':'👷 직원으로 로그인했습니다');
 }
-function logout(){role=null;try{sessionStorage.removeItem('egg_role');}catch(e){}applyRoleUI();showLogin();}
+function logout(){if(SERVER){if(srvToken)api('logout').catch(()=>{});srvToken=null;try{sessionStorage.removeItem('egg_token');}catch(e){}}role=null;try{sessionStorage.removeItem('egg_role');}catch(e){}applyRoleUI();showLogin();}
 function openAccountMenu(){
   const btns=[{t:'닫기',bg:'#64748b'},{t:'로그아웃',bg:'#dc2626',fn:logout}];
   if(isAdmin())btns.push({t:'🔑 비밀번호 변경',bg:'#0b57d0',fn:openPwChange});
@@ -1249,6 +1254,7 @@ function openPwChange(){
   showHtmlDialog(`<div style="font-size:16px;font-weight:900;margin-bottom:10px">🔑 비밀번호 변경</div><div style="text-align:left"><label class="field-label">👷 직원 새 비밀번호 (안 바꾸면 비워 두세요)</label><input type="password" id="pwStaffNew" class="client-input" inputmode="numeric" style="width:100%;margin-bottom:8px"><label class="field-label">👑 관리자 새 비밀번호 (안 바꾸면 비워 두세요)</label><input type="password" id="pwAdminNew" class="client-input" inputmode="numeric" style="width:100%"></div>`,
    [{t:'취소',bg:'#64748b'},{t:'저장',bg:'#0b57d0',fn:()=>{
      const a=$('pwStaffNew').value.trim(),b=$('pwAdminNew').value.trim();
+     if(SERVER){api('setpw',{staff:a,admin:b}).then(()=>{lsSet('egg_srv_pwset','1');showToast('비밀번호를 바꿨습니다 (다른 기기는 다시 로그인해야 합니다)');}).catch(e=>showToast('❌ '+e.message));return;}
      if(!a&&!b){showToast('바뀐 내용이 없습니다');return;}
      if((a&&a.length<4)||(b&&b.length<4)){showToast('비밀번호는 4자리 이상으로 해 주세요');return;}
      const sa=a?pwHash(a):pwGet('staff'),sb=b?pwHash(b):pwGet('admin');
@@ -1258,8 +1264,102 @@ function openPwChange(){
    }}]);
 }
 function initAuth(){
+  if(SERVER)return srvInitAuth();
   let r=null;try{r=sessionStorage.getItem('egg_role');}catch(e){}
   if(r==='staff'||r==='admin'){role=r;applyRoleUI();$('loginModal').style.display='none';}else showLogin();
+}
+
+/* ===== 서버 저장 (카페24 egg_api.php) ===== */
+const SERVER=/^https?:$/.test(location.protocol);
+const API='egg_api.php';
+let srvToken=null,srvRev=-1,srvBusy=false;
+async function api(action,body){
+  let r;
+  try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:srvToken}))});}
+  catch(e){throw new Error('인터넷 연결을 확인해 주세요');}
+  let j;try{j=await r.json();}catch(e){throw new Error('서버 응답 오류('+r.status+') · egg_api.php 가 같은 폴더에 있는지 확인해 주세요');}
+  if(j&&j.error==='login'){srvToken=null;try{sessionStorage.removeItem('egg_token');sessionStorage.removeItem('egg_role');}catch(e){}role=null;applyRoleUI();showLogin();throw new Error('로그인이 끝났습니다. 다시 로그인해 주세요');}
+  if(!j||!j.ok)throw new Error((j&&j.error)||'서버 오류');
+  return j;
+}
+function srvEditId(m){return lsGet('egg_edit_'+m,'');}
+function srvSetEditId(m,id){lsSet('egg_edit_'+m,id||'');}
+function srvSaveChecked(){MODES.forEach(m=>{const map={};S[m].saved.forEach(e=>{if(e.id&&!e.checked)map[e.id]=false;});saveJSON('egg_checked_'+m,map);});}
+function srvApply(j){
+  saveJSON('egg_saved_out_orders',j.out||[]);saveJSON('egg_saved_in_orders',j.in||[]);saveJSON('egg_vehicles',j.vehicles||[]);
+  MODES.forEach(m=>{const chk=loadJSON('egg_checked_'+m,{}),ed=srvEditId(m);S[m].saved=(j[m]||[]).filter(e=>e.id!==ed).map(e=>Object.assign({},e,{checked:chk[e.id]!==false}));});
+  if(MODES.includes('out')&&Array.isArray(j.vehicles))vehicles=j.vehicles.slice();
+  srvRev=j.rev;refreshUI();
+}
+function srvSync(){if(!srvToken)return Promise.resolve();return api('load').then(j=>{if(j.rev!==srvRev)srvApply(j);});}
+async function srvLogin(){
+  const e=$('loginError');
+  try{
+    const j=await api('login',{role:loginRole,pw:$('loginPw').value});
+    srvToken=j.token;role=j.role;try{sessionStorage.setItem('egg_token',srvToken);sessionStorage.setItem('egg_role',role);}catch(x){}
+    lsSet('egg_srv_pwset',j.defaultPw?'0':'1');
+    applyRoleUI();$('loginModal').style.display='none';srvApply(j);
+    showToast(isAdmin()?'👑 관리자로 로그인했습니다':'👷 직원으로 로그인했습니다');
+    if(j.defaultPw&&isAdmin())setTimeout(()=>showToast('⚠️ 처음 비밀번호 그대로입니다. 👤 → 비밀번호 변경으로 바꿔 주세요'),2900);
+  }catch(x){e.innerText=x.message;e.style.display='block';$('loginPw').value='';}
+}
+function srvInitAuth(){
+  let t=null,r=null;try{t=sessionStorage.getItem('egg_token');r=sessionStorage.getItem('egg_role');}catch(e){}
+  if(t&&(r==='staff'||r==='admin')){srvToken=t;role=r;applyRoleUI();$('loginModal').style.display='none';srvSync().catch(e=>showToast('❌ 불러오기 실패: '+e.message));}
+  else showLogin();
+  setInterval(()=>{if(document.visibilityState==='visible')srvSync().catch(()=>{});},20000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')srvSync().catch(()=>{});});
+}
+async function srvSaveClientOrder(m){
+  if(srvBusy)return;
+  const orders=cur(m),L=LB[m];
+  if(!orders.length){showToast('선택된 품목이 없습니다');return;}
+  let title=nameOf(m),auto=false;
+  if(!title){title=`${L.auto} ${autoClientCount}`;auto=true;}
+  const entry={client:title,items:sortItems(JSON.parse(JSON.stringify(orders)),m)};
+  if(m==='out')entry.vehicle=currentVehicle;
+  const eid=srvEditId(m);
+  srvBusy=true;showToast('⏳ 서버에 저장하는 중…');
+  try{
+    const j=await api(eid?'update':'add',{m,id:eid,entry});
+    if(auto)autoClientCount++;
+    srvSetEditId(m,'');
+    $('name_'+m).value="";
+    setCur(m,[]);latestAddedKey=null;
+    srvApply(j);saveToStorage();showToast(`'${title}' ${eid?'수정':'저장'} 완료`);
+    $('saved_'+m).scrollIntoView({behavior:'smooth'});
+  }catch(e){showToast('❌ 저장 실패: '+e.message+' (작성 내용은 그대로 있어요)');}
+  finally{srvBusy=false;}
+}
+function srvEditSavedClient(m,idx){
+  const target=S[m].saved[idx];if(!target)return;
+  const go=()=>{
+    $('name_'+m).value=target.client;
+    if(m==='out')currentVehicle=target.vehicle||'';
+    setCur(m,sortItems(JSON.parse(JSON.stringify(target.items)),m));latestAddedKey=null;
+    srvSetEditId(m,target.id);S[m].saved.splice(idx,1);refreshUI();$('name_'+m).scrollIntoView({behavior:'smooth',block:'center'});
+    showToast('수정 중입니다. 저장을 누르면 고친 내용으로 바뀝니다.');
+  };
+  if(cur(m).length>0)showCustomConfirm("현재 작성 중인 내용이 있습니다.\n덮어쓰시겠습니까?",go);else go();
+}
+function srvCancelEdit(m){if(srvEditId(m)){srvSetEditId(m,'');srvRev=-1;srvSync().catch(()=>{});}}
+function srvDeleteSavedClient(m,i){
+  const e=S[m].saved[i];if(!e)return;
+  showCustomConfirm(`'${e.client}' 내역을 삭제하시겠습니까?`,()=>{api('delete',{m,id:e.id}).then(j=>{srvApply(j);showToast('삭제했습니다');}).catch(x=>showToast('❌ 삭제 실패: '+x.message));});
+}
+function srvClearAll(m){
+  if(!S[m].saved.length)return;
+  showCustomConfirm(`저장된 모든 ${LB[m].act} 내역을 삭제하시겠습니까?`,()=>{api('clear',{m}).then(j=>{srvApply(j);showToast('모두 삭제했습니다');}).catch(x=>showToast('❌ 삭제 실패: '+x.message));});
+}
+function srvRestore(data){
+  const body={};
+  if(Array.isArray(data.outOrders))body.out=data.outOrders;
+  if(Array.isArray(data.inOrders))body.in=data.inOrders;
+  if(Array.isArray(data.vehicles))body.vehicles=data.vehicles;
+  api('restore',body).then(j=>{
+    if(data.autoClientCount)autoClientCount=parseInt(data.autoClientCount,10)||1;
+    srvApply(j);saveToStorage();closeBackupModal();showToast('서버에 복원했습니다');
+  }).catch(x=>showToast('❌ 복원 실패: '+x.message));
 }
 
 initApp();initAuth();
