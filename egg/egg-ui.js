@@ -32,6 +32,25 @@
     '.egg-swipe-hint{position:fixed;top:50%;z-index:99999;transform:translateY(-50%);padding:12px 16px;border-radius:999px;background:rgba(15,23,42,.88);color:#fff;font:900 15px/1 Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .1s;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}',
     '.egg-swipe-hint.l{left:10px}.egg-swipe-hint.r{right:10px}',
     '.egg-swipe-hint.go{background:#2563eb}',
+    /* ---- 알림(토스트)이 직원 관리 등 창 뒤에 숨지 않게 ---- */
+    '#toast{z-index:6000!important}',
+    /* ---- 직원·권한 관리: 저장 상태·직원 정보 ---- */
+    '.um-status{flex:none;margin:0 12px 8px;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:900;line-height:1.4;text-align:center}',
+    '.um-status.info{background:#eef2f9;color:#334155}',
+    '.um-status.warn{background:#fff4e5;color:#b45309;border:1.5px solid #f59e0b}',
+    '.um-status.ok{background:#e7f6ec;color:#166534;border:1.5px solid #22c55e}',
+    '.um-status.err{background:#fdecec;color:#b91c1c;border:1.5px solid #ef4444}',
+    '.um-info{margin:6px 0 2px;font-size:12px;font-weight:800;color:#475569;line-height:1.5}',
+    '.um-info small{font-weight:700;color:#94a3b8}',
+    '.um-new{color:#b45309}',
+    '.um-eye{flex:none;width:42px;height:42px;min-height:42px;padding:0;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;font-size:18px;line-height:1;cursor:pointer}',
+    '.um-eye.on{background:#e8f0fe;border-color:#8ab4f8}',
+    '@keyframes umSaved{0%{box-shadow:0 0 0 3px #22c55e}100%{box-shadow:0 0 0 0 transparent}}',
+    '.um-card.um-saved{animation:umSaved 1.6s ease}',
+    '#umSave.dirty{background:#f59e0b!important;color:#fff!important}',
+    'body.dark .um-status.info{background:#262a33;color:#e8eaed}body.dark .um-info{color:#9aa0a6}body.dark .um-eye{background:#262a33;border-color:#3c4250}',
+    /* ---- 차량: 관리자만 등록·삭제 안내 ---- */
+    '.veh-note{font-size:12px;font-weight:800;color:#94a3b8;align-self:center}',
     /* ---- 어두운 화면 보충 (원래 파일에 빠져 있던 부분) ---- */
     /* 차량·입고농장·산란예측: 바깥 배경과 제목 */
     'html[data-theme="dark"],html[data-theme="dark"] body{background:#0f1115!important}',
@@ -135,13 +154,14 @@
       hint.textContent = dx < 0 ? target[1] + ' →' : '← ' + target[1];
       hint.style.opacity = String(Math.min(1, Math.abs(dx) / GO));
     }, { passive: true });
-    document.addEventListener('touchend', function (e) {
+    // 원래 파일에도 '빈 곳 밀기' 기능이 있어서, 이쪽이 넘길 때는 그쪽이 같이 움직이지 않게 먼저 받음
+    window.addEventListener('touchend', function (e) {
       if (!active) return; active = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (target && Math.abs(dx) >= GO && Math.abs(dx) > Math.abs(dy) * 1.8 && Date.now() - t0 < 900) {
-        hint.style.opacity = '1'; location.href = target[0];
+        e.stopPropagation(); hint.style.opacity = '1'; location.href = target[0];
       } else hint.style.opacity = '0';
-    }, { passive: true });
+    }, { passive: true, capture: true });
     document.addEventListener('touchcancel', function () { active = false; hint.style.opacity = '0'; }, { passive: true });
   }
 

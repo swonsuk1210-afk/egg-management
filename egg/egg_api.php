@@ -78,7 +78,12 @@ $PERMS = null; $ME = null; $role = '';
 function can($k) { global $role, $PERMS; return $role === 'admin' || !empty($PERMS['act'][$k]); }
 function can_view($k) { global $role, $PERMS; return $role === 'admin' || !empty($PERMS['view'][$k]); }
 function need($k, $msg = '') { if (!can($k)) fail($msg !== '' ? $msg : '권한이 없습니다. 관리자에게 요청해 주세요'); }
-function users_public($db) { $o = array(); foreach ((isset($db['users']) ? $db['users'] : array()) as $u) $o[] = array('id' => $u['id'], 'name' => $u['name'], 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null)); return $o; }
+function users_public($db) { $o = array(); foreach ((isset($db['users']) ? $db['users'] : array()) as $u) {
+    $last = ''; $dev = 0;   // 그 직원의 로그인 기기 수와 마지막 사용 시각
+    foreach ((isset($db['sessions']) ? $db['sessions'] : array()) as $se) if (!empty($se['uid']) && $se['uid'] === $u['id']) { $dev++; $l = isset($se['last']) ? $se['last'] : ''; if ($l > $last) $last = $l; }
+    $o[] = array('id' => $u['id'], 'name' => $u['name'], 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null),
+      'created' => isset($u['created']) ? $u['created'] : '', 'pinAt' => isset($u['pinAt']) ? $u['pinAt'] : '', 'last' => $last, 'devices' => $dev); }
+  return $o; }
 function data_of($db, $extra = array()) {
   global $ME;
   $out = $db['out']; $in = $db['in'];
@@ -391,11 +396,11 @@ switch ($action) {
     logit($db, ($m === 'out' ? '출고' : '입고') . ' 일괄 삭제', "$day 승인 전 {$nRem}건"); changed($db);
     send(data_of($db, array('removed' => $nRem)));
 
-  case 'vehicles': // 차량 목록 저장 (등록 권한)
-    need('save', '등록 권한이 없습니다');
+  case 'vehicles': // 차량 목록 저장 (관리자만: 차량 등록·삭제)
+    need_admin($role);
     $list = array();
     if (isset($req['list']) && is_array($req['list'])) foreach ($req['list'] as $v) { $v = cut($v, 20); if ($v !== '' && !in_array($v, $list, true)) $list[] = $v; }
-    $db['vehicles'] = array_slice($list, 0, 100); changed($db);
+    $db['vehicles'] = array_slice($list, 0, 100); logit($db, '차량 목록 변경', implode(', ', $db['vehicles'])); changed($db);
     send(data_of($db));
 
   case 'restore':  // 백업 복원 (관리자)
@@ -404,7 +409,7 @@ switch ($action) {
     if (isset($req['in']) && is_array($req['in'])) $db['in'] = clean_list($req['in'], $role);
     if (array_key_exists('menu', $req)) $db['menu'] = clean_menu($req['menu']);
     if (isset($req['users']) && is_array($req['users'])) { $us = array(); foreach ($req['users'] as $u) { if (!is_array($u) || empty($u['name']) || empty($u['pin']) || strpos((string)$u['pin'], '$2') !== 0) continue;
-        $us[] = array('id' => (isset($u['id']) && preg_match('/^u[0-9a-f]{4,40}$/', $u['id'])) ? $u['id'] : new_id('u'), 'name' => cut($u['name'], 20), 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null), 'pin' => (string)$u['pin']); }
+        $us[] = array('id' => (isset($u['id']) && preg_match('/^u[0-9a-f]{4,40}$/', $u['id'])) ? $u['id'] : new_id('u'), 'name' => cut($u['name'], 20), 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null), 'pin' => (string)$u['pin'], 'created' => isset($u['created']) ? cut($u['created'], 20) : '', 'pinAt' => isset($u['pinAt']) ? cut($u['pinAt'], 20) : ''); }
       $db['users'] = $us; }
     if (isset($req['farm']) && is_array($req['farm'])) { $cf = clean_farm($req['farm'], $ME['name']); if ($cf) $db['farm'] = $cf; }
     logit($db, '백업 복원');
@@ -491,7 +496,9 @@ switch ($action) {
       if ($pin !== '' && (strlen($pin) < 4 || strlen($pin) > 20)) fail("'$name' 비밀번호는 4~20자리로 해 주세요");
       if ($pin === '' && !isset($old[$id])) fail("새 직원 '$name' 의 비밀번호를 넣어 주세요");
       $row = array('id' => $id, 'name' => $name, 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null),
-        'pin' => $pin !== '' ? password_hash($pin, PASSWORD_DEFAULT) : $old[$id]['pin']);
+        'pin' => $pin !== '' ? password_hash($pin, PASSWORD_DEFAULT) : $old[$id]['pin'],
+        'created' => isset($old[$id]['created']) ? $old[$id]['created'] : (isset($old[$id]) ? '' : date('Y-m-d H:i')),       // 처음 등록한 날
+        'pinAt' => $pin !== '' ? date('Y-m-d H:i') : (isset($old[$id]['pinAt']) ? $old[$id]['pinAt'] : ''));                  // 비밀번호 정한 날
       if ($pin !== '' || !$row['active']) $kill[$id] = 1;     // 비밀번호를 바꾸거나 막으면 그 사람은 다시 로그인
       $new[] = $row;
       if (count($new) >= 100) break;
