@@ -196,6 +196,23 @@
       .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   }
 
+  /* ---------- 4) 더보기 메뉴에 '직원' 바로가기 ---------- */
+  var STAFF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6.3 4.4 2.4 5 5.3"/></svg>';
+  function addStaffLink() {
+    var grid = document.querySelector('.more-grid');
+    if (!grid || grid.querySelector('a[href="staff.html"]')) return !!grid;
+    var a = document.createElement('a'); a.href = 'staff.html'; a.setAttribute('role', 'menuitem');
+    if (curFile() === 'staff.html') a.className = 'on';
+    a.innerHTML = STAFF_IC + '<span>직원</span><small>직원 카드·활동 기록</small>';
+    grid.appendChild(a); return true;
+  }
+  function watchMore() {
+    if (addStaffLink()) return;
+    var mo = new MutationObserver(function () { if (addStaffLink()) mo.disconnect(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, 15000);
+  }
+
   function init() {
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     var f = curFile(); if (f === 'egg-out.html' || f === 'egg-in.html') document.body.classList.add('egg-io');
@@ -203,6 +220,7 @@
     applyAll();
     setupSwipe();
     setupPress();
+    watchMore();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // 뒤로가기로 돌아왔을 때(휴대폰이 예전 화면을 기억해 둔 경우)에도 최신 낮/밤 상태로

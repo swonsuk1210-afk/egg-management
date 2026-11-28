@@ -82,7 +82,8 @@ function users_public($db) { $o = array(); foreach ((isset($db['users']) ? $db['
     $last = ''; $dev = 0;   // 그 직원의 로그인 기기 수와 마지막 사용 시각
     foreach ((isset($db['sessions']) ? $db['sessions'] : array()) as $se) if (!empty($se['uid']) && $se['uid'] === $u['id']) { $dev++; $l = isset($se['last']) ? $se['last'] : ''; if ($l > $last) $last = $l; }
     $o[] = array('id' => $u['id'], 'name' => $u['name'], 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null),
-      'created' => isset($u['created']) ? $u['created'] : '', 'pinAt' => isset($u['pinAt']) ? $u['pinAt'] : '', 'last' => $last, 'devices' => $dev); }
+      'created' => isset($u['created']) ? $u['created'] : '', 'pinAt' => isset($u['pinAt']) ? $u['pinAt'] : '', 'last' => $last, 'devices' => $dev,
+      'rank' => isset($u['rank']) ? $u['rank'] : '', 'phone' => isset($u['phone']) ? $u['phone'] : ''); }
   return $o; }
 function data_of($db, $extra = array()) {
   global $ME;
@@ -106,11 +107,27 @@ function daily_backup($db) {     // 그날 처음 바뀔 때, 바뀌기 전 상�
   @file_put_contents($f, GUARD . json_encode($db, JSON_UNESCAPED_UNICODE));
   $all = glob($dir . '/db-*.php'); if ($all && count($all) > 14) { sort($all); foreach (array_slice($all, 0, count($all) - 14) as $o) @unlink($o); }
 }
+function ranks_of($db) { return (isset($db['ranks']) && is_array($db['ranks'])) ? $db['ranks'] : array('대표', '실장', '반장', '직원', '기사'); }
+function clean_ranks($in) { $o = array(); foreach ((array)$in as $r) { $r = cut($r, 20); if ($r !== '' && !in_array($r, $o, true)) $o[] = $r; if (count($o) >= 30) break; } return $o; }
 function logit(&$db, $act, $detail = '') {
   global $ME;
   if (!isset($db['log']) || !is_array($db['log'])) $db['log'] = array();
-  $db['log'][] = array('at' => date('Y-m-d H:i'), 'who' => $ME ? $ME['name'] : '-', 'act' => $act, 'detail' => cut($detail, 160));
+  $row = array('at' => date('Y-m-d H:i'), 'who' => $ME ? $ME['name'] : '-', 'uid' => ($ME && !empty($ME['uid'])) ? $ME['uid'] : ($ME && $ME['role'] === 'admin' ? 'admin' : ''), 'act' => $act, 'detail' => cut($detail, 160));
+  $db['log'][] = $row;
   if (count($db['log']) > 1500) $db['log'] = array_slice($db['log'], -1500);
+  // 월별 활동 기록 파일 (egg_data/log/2026-11.php) — 직원 현황 화면에서 오래된 기록도 볼 수 있게
+  $dir = DATA_DIR . '/log'; if (!is_dir($dir)) @mkdir($dir, 0755, true);
+  if (is_dir($dir)) { if (!file_exists($dir . '/index.html')) @file_put_contents($dir . '/index.html', '');
+    $f = $dir . '/' . date('Y-m') . '.php'; $line = json_encode($row, JSON_UNESCAPED_UNICODE) . "\n";
+    @file_put_contents($f, (file_exists($f) ? '' : GUARD) . $line, FILE_APPEND | LOCK_EX); }
+}
+function log_month($db, $ym) {   // 그 달 활동 기록 (월별 파일 + 아직 파일이 없던 때의 기록)
+  $rows = array(); $seen = array();
+  $f = DATA_DIR . '/log/' . $ym . '.php';
+  if (is_file($f)) foreach (explode("\n", (string)file_get_contents($f)) as $ln) { $r = json_decode($ln, true); if (is_array($r) && isset($r['at'])) { $rows[] = $r; $seen[$r['at'] . '|' . $r['act'] . '|' . $r['who'] . '|' . $r['detail']] = 1; } }
+  foreach ((isset($db['log']) ? $db['log'] : array()) as $r) if (substr($r['at'], 0, 7) === $ym && !isset($seen[$r['at'] . '|' . $r['act'] . '|' . $r['who'] . '|' . (isset($r['detail']) ? $r['detail'] : '')])) $rows[] = $r;
+  usort($rows, function ($a, $b) { return strcmp($b['at'], $a['at']); });
+  return $rows;
 }
 function changed(&$db) { daily_backup($db); $db['rev'] = (int)$db['rev'] + 1; db_save($db); }
 function clean_farm($fm, $by) {
@@ -138,7 +155,7 @@ function me_of($db, $role, $uid) {
   global $PERMS, $ME;
   if ($role === 'admin') { $PERMS = perm_all(true); $ME = array('role' => 'admin', 'name' => '관리자'); }
   elseif ($role === 'guest') { $PERMS = perm_all(false); foreach ($PERMS['view'] as $k => $v) $PERMS['view'][$k] = true; $ME = array('role' => 'guest', 'name' => '보기 모드'); }
-  elseif ($uid) { $PERMS = null; foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if ($u['id'] === $uid && !empty($u['active'])) { $PERMS = clean_perms($u['perms']); $ME = array('role' => 'staff', 'name' => $u['name']); }
+  elseif ($uid) { $PERMS = null; foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if ($u['id'] === $uid && !empty($u['active'])) { $PERMS = clean_perms($u['perms']); $ME = array('role' => 'staff', 'name' => $u['name'], 'uid' => $u['id'], 'rank' => isset($u['rank']) ? $u['rank'] : ''); }
     if ($PERMS === null) return false; }
   else { if (!empty($db['users'])) return false; $PERMS = perm_default(); $ME = array('role' => 'staff', 'name' => '공용 직원'); }
   $ME['perms'] = $PERMS; return true;
@@ -165,6 +182,7 @@ function clean_entry($e, $role, $keepOk = false) {
   if (!empty($e['vehicle'])) $r['vehicle'] = cut($e['vehicle'], 20);
   $r['at'] = isset($e['at']) ? cut($e['at'], 20) : date('Y-m-d H:i');
   $r['by'] = isset($e['by']) ? cut($e['by'], 10) : $role;
+  foreach (array('byName', 'editedByName', 'editedAt', 'editedBy') as $k) if (isset($e[$k]) && $e[$k] !== '') $r[$k] = cut($e[$k], 20);
   if ($keepOk && isset($e['chk']) && is_array($e['chk'])) { $c = clean_chk($e['chk'], $items, $role); if ($c) $r['chk'] = $c; }
   $r['ok'] = $keepOk && !empty($e['ok']);
   if ($r['ok']) { $r['okAt'] = isset($e['okAt']) ? cut($e['okAt'], 20) : date('Y-m-d H:i'); $r['okBy'] = 'admin'; }
@@ -316,7 +334,7 @@ switch ($action) {
     need_admin($role);
     send(array('ok' => true, 'data' => array('app' => 'egg-erp', 'version' => 5, 'date' => date('Y-m-d H:i'), 'outOrders' => $db['out'], 'inOrders' => $db['in'], 'vehicles' => $db['vehicles'],
       'menu' => isset($db['menu']) ? $db['menu'] : null, 'adjust' => isset($db['adjust']) ? $db['adjust'] : array(), 'settings' => isset($db['settings']) ? $db['settings'] : null,
-      'users' => isset($db['users']) ? $db['users'] : array(), 'farm' => isset($db['farm']) ? $db['farm'] : null)));
+      'users' => isset($db['users']) ? $db['users'] : array(), 'farm' => isset($db['farm']) ? $db['farm'] : null, 'ranks' => ranks_of($db))));
 
   case 'setviewcode': // 회사 코드 변경 (관리자) → 보기 모드 기기는 다시 코드 입력
     need_admin($role);
@@ -352,7 +370,7 @@ switch ($action) {
   case 'add':      // 새 내역 저장 (등록 권한)
     $m = mode_of($req); need('save', '등록 권한이 없습니다'); if (!can_view($m)) fail('이 장부를 볼 권한이 없습니다');
     $e = clean_entry(isset($req['entry']) ? $req['entry'] : null, $role);
-    $e['id'] = new_id('e'); $e['ok'] = false;
+    $e['id'] = new_id('e'); $e['ok'] = false; $e['byName'] = $ME['name'];
     if (!empty($req['autoName'])) {   // 이름 없이 저장: 오늘 번호를 서버에서 매김 (폰마다 겹치지 않게)
       $pre = cut(isset($req['entry']['client']) ? $req['entry']['client'] : '거래처', 10); $mx = 0; $today = date('Y-m-d');
       foreach ($db[$m] as $x) if (substr($x['at'], 0, 10) === $today && preg_match('/^' . preg_quote($pre, '/') . ' (\d+)$/u', $x['client'], $mm)) $mx = max($mx, (int)$mm[1]);
@@ -368,13 +386,14 @@ switch ($action) {
     $found = false;
     foreach ($db[$m] as $i => $old) {
       if ($old['id'] === $id) {
-        $e['id'] = $id; $e['at'] = $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role;
+        $e['id'] = $id; $e['at'] = $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role; $e['editedByName'] = $ME['name'];
+        if (isset($old['byName'])) $e['byName'] = $old['byName'];
         // 직원이 고치면 다시 승인 대기, 관리자가 고치면 승인 상태 유지
         if ($role === 'admin' && !empty($old['ok'])) { $e['ok'] = true; $e['okAt'] = $old['okAt']; $e['okBy'] = $old['okBy']; } else { $e['ok'] = false; unset($e['okAt'], $e['okBy']); }
         $db[$m][$i] = $e; $found = true; break;
       }
     }
-    if (!$found) { $e['id'] = new_id('e'); $e['ok'] = false; unset($e['okAt'], $e['okBy']); $db[$m][] = $e; }   // 그사이 지워졌으면 새로 추가
+    if (!$found) { $e['id'] = new_id('e'); $e['ok'] = false; unset($e['okAt'], $e['okBy']); $e['byName'] = $ME['name']; $db[$m][] = $e; }   // 그사이 지워졌으면 새로 추가
     logit($db, ($m === 'out' ? '출고' : '입고') . ' 수정', $e['client']); changed($db);
     send(data_of($db, array('saved' => $e)));
 
@@ -409,9 +428,10 @@ switch ($action) {
     if (isset($req['in']) && is_array($req['in'])) $db['in'] = clean_list($req['in'], $role);
     if (array_key_exists('menu', $req)) $db['menu'] = clean_menu($req['menu']);
     if (isset($req['users']) && is_array($req['users'])) { $us = array(); foreach ($req['users'] as $u) { if (!is_array($u) || empty($u['name']) || empty($u['pin']) || strpos((string)$u['pin'], '$2') !== 0) continue;
-        $us[] = array('id' => (isset($u['id']) && preg_match('/^u[0-9a-f]{4,40}$/', $u['id'])) ? $u['id'] : new_id('u'), 'name' => cut($u['name'], 20), 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null), 'pin' => (string)$u['pin'], 'created' => isset($u['created']) ? cut($u['created'], 20) : '', 'pinAt' => isset($u['pinAt']) ? cut($u['pinAt'], 20) : ''); }
+        $us[] = array('id' => (isset($u['id']) && preg_match('/^u[0-9a-f]{4,40}$/', $u['id'])) ? $u['id'] : new_id('u'), 'name' => cut($u['name'], 20), 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null), 'pin' => (string)$u['pin'], 'created' => isset($u['created']) ? cut($u['created'], 20) : '', 'pinAt' => isset($u['pinAt']) ? cut($u['pinAt'], 20) : '', 'rank' => isset($u['rank']) ? cut($u['rank'], 20) : '', 'phone' => isset($u['phone']) ? cut($u['phone'], 20) : ''); }
       $db['users'] = $us; }
     if (isset($req['farm']) && is_array($req['farm'])) { $cf = clean_farm($req['farm'], $ME['name']); if ($cf) $db['farm'] = $cf; }
+    if (isset($req['ranks']) && is_array($req['ranks'])) $db['ranks'] = clean_ranks($req['ranks']);
     logit($db, '백업 복원');
     if (isset($req['settings']) && is_array($req['settings'])) $db['settings'] = clean_settings($req['settings']);
     if (isset($req['adjust']) && is_array($req['adjust'])) $db['adjust'] = clean_adjust($req['adjust']);
@@ -439,7 +459,7 @@ switch ($action) {
       if (!empty($req['cancel'])) { need_admin($role); unset($db['out'][$i]['chk']); logit($db, '검수 취소', $x['client']); break; }
       $c = clean_chk(isset($req['chk']) ? $req['chk'] : null, $x['items'], $role);
       if (!$c) fail('검수 내용이 올바르지 않습니다');
-      unset($c['at'], $c['by']); $c['at'] = date('Y-m-d H:i'); $c['by'] = $role;
+      unset($c['at'], $c['by']); $c['at'] = date('Y-m-d H:i'); $c['by'] = $role; $c['byName'] = $ME['name'];
       $db['out'][$i]['chk'] = $c;
       // 승인된 뒤 검수에서 수량이 다르게 나오면 다시 승인 받도록
       if ($c['diff'] && !empty($x['ok'])) { $db['out'][$i]['ok'] = false; unset($db['out'][$i]['okAt'], $db['out'][$i]['okBy']); }
@@ -498,7 +518,9 @@ switch ($action) {
       $row = array('id' => $id, 'name' => $name, 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null),
         'pin' => $pin !== '' ? password_hash($pin, PASSWORD_DEFAULT) : $old[$id]['pin'],
         'created' => isset($old[$id]['created']) ? $old[$id]['created'] : (isset($old[$id]) ? '' : date('Y-m-d H:i')),       // 처음 등록한 날
-        'pinAt' => $pin !== '' ? date('Y-m-d H:i') : (isset($old[$id]['pinAt']) ? $old[$id]['pinAt'] : ''));                  // 비밀번호 정한 날
+        'pinAt' => $pin !== '' ? date('Y-m-d H:i') : (isset($old[$id]['pinAt']) ? $old[$id]['pinAt'] : ''),                   // 비밀번호 정한 날
+        'rank' => array_key_exists('rank', $u) ? cut($u['rank'], 20) : (isset($old[$id]['rank']) ? $old[$id]['rank'] : ''),      // 직급
+        'phone' => array_key_exists('phone', $u) ? preg_replace('/[^0-9\-]/', '', cut($u['phone'], 20)) : (isset($old[$id]['phone']) ? $old[$id]['phone'] : ''));   // 연락처
       if ($pin !== '' || !$row['active']) $kill[$id] = 1;     // 비밀번호를 바꾸거나 막으면 그 사람은 다시 로그인
       $new[] = $row;
       if (count($new) >= 100) break;
@@ -520,6 +542,34 @@ switch ($action) {
     $cf['at'] = date('Y-m-d H:i'); $cf['by'] = $ME['name']; $db['farm'] = $cf;
     db_save($db);
     send(array('ok' => true, 'farm' => $db['farm']));
+
+  case 'ranks':    // 직급 목록 (누구나 보기)
+    send(array('ok' => true, 'ranks' => ranks_of($db)));
+
+  case 'setranks': // 직급 목록 추가·이름 바꾸기·삭제 (관리자)
+    need_admin($role);
+    $new = clean_ranks(isset($req['ranks']) ? $req['ranks'] : array());
+    $ren = (isset($req['rename']) && is_array($req['rename'])) ? $req['rename'] : array();   // {예전이름: 새이름}
+    if (isset($db['users'])) foreach ($db['users'] as $i => $u) { $r = isset($u['rank']) ? $u['rank'] : '';
+      if ($r !== '' && isset($ren[$r])) $db['users'][$i]['rank'] = cut($ren[$r], 20);
+      elseif ($r !== '' && !in_array($r, $new, true)) $db['users'][$i]['rank'] = ''; }   // 지운 직급을 쓰던 직원은 '직급 없음'
+    $db['ranks'] = $new; logit($db, '직급 목록 변경', implode(', ', $new)); db_save($db);
+    send(array('ok' => true, 'ranks' => $new, 'users' => users_public($db)));
+
+  case 'activity': // 활동 기록: 관리자는 모든 직원, 직원은 본인 것만
+    if ($role === 'guest') fail('로그인한 직원만 볼 수 있어요');
+    $ym = (isset($req['month']) && preg_match('/^\d{4}-\d{2}$/', $req['month'])) ? $req['month'] : date('Y-m');
+    $rows = log_month($db, $ym);
+    if ($role !== 'admin') { $myId = $ME['uid'] ?? ''; $myName = $ME['name'];
+      $rows = array_values(array_filter($rows, function ($r) use ($myId, $myName) { return ($myId !== '' && isset($r['uid']) && $r['uid'] === $myId) || (empty($r['uid']) && $r['who'] === $myName); })); }
+    elseif (!empty($req['uid'])) { $want = (string)$req['uid']; $wantName = '';
+      foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if ($u['id'] === $want) $wantName = $u['name'];
+      if ($want === 'admin') $wantName = '관리자';
+      $rows = array_values(array_filter($rows, function ($r) use ($want, $wantName) { return (isset($r['uid']) && $r['uid'] === $want) || (empty($r['uid']) && $r['who'] === $wantName); })); }
+    $months = array(); $g = glob(DATA_DIR . '/log/*.php'); if ($g) foreach ($g as $x) $months[] = basename($x, '.php');
+    if (!in_array(date('Y-m'), $months, true)) $months[] = date('Y-m'); rsort($months);
+    send(array('ok' => true, 'today' => date('Y-m-d'), 'month' => $ym, 'months' => $months, 'rows' => array_slice($rows, 0, 2000), 'me' => $ME,
+      'users' => $role === 'admin' ? users_public($db) : array(), 'ranks' => ranks_of($db)));
 
   case 'setpw':    // 비밀번호 변경 (관리자)
     need_admin($role);
