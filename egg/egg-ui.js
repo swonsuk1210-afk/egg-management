@@ -196,6 +196,63 @@
       .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   }
 
+  /* ---------- 5) 화면 디자인 (관리자 설정 페이지에서 정한 값) ---------- */
+  var FONTS = {
+    pretendard: { css: '', fam: 'Pretendard,"Pretendard Variable",system-ui,sans-serif' },
+    system: { css: '', fam: 'system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif' },
+    noto: { css: 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap', fam: '"Noto Sans KR",sans-serif' },
+    nanum: { css: 'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap', fam: '"Nanum Gothic",sans-serif' },
+    gowun: { css: 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap', fam: '"Gowun Dodum",sans-serif' }
+  };
+  function hexOk(v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); }
+  function designCss(d) {
+    if (!d) return '';
+    var c = [], f = FONTS[d.font] || FONTS.pretendard;
+    if (d.font && d.font !== 'pretendard') c.push('body,body *:not(svg):not(path){font-family:' + f.fam + '!important}');
+    if (d.size && d.size !== 100) c.push('html{zoom:' + (d.size / 100) + '}');
+    if (hexOk(d.accent)) c.push(':root,body{--ac:' + d.accent + ';--pri:' + d.accent + ';--acdk:' + d.accent + '}');
+    if (hexOk(d.header)) c.push('body:not(.dark) .nv{background:' + d.header + '!important}');
+    if (hexOk(d.thBg)) c.push('table th,.pr-table th,.modern-table th{background:' + d.thBg + '!important}');
+    if (hexOk(d.thFg)) c.push('table th,.pr-table th,.modern-table th{color:' + d.thFg + '!important}');
+    if (d.stripe) c.push('table tbody tr:nth-child(even) td{background:rgba(100,116,139,.08)}');
+    return c.join('\n');
+  }
+  function applyDesign(d) {
+    var st = document.getElementById('eggDesign');
+    if (!st) { st = document.createElement('style'); st.id = 'eggDesign'; (document.head || document.documentElement).appendChild(st); }
+    st.textContent = designCss(d);
+    var f = d && FONTS[d.font]; var lk = document.getElementById('eggDesignFont');
+    if (f && f.css) { if (!lk) { lk = document.createElement('link'); lk.id = 'eggDesignFont'; lk.rel = 'stylesheet'; document.head.appendChild(lk); } if (lk.href !== f.css) lk.href = f.css; }
+    else if (lk) lk.remove();
+    if (d && d.title && !/^직원|^관리자/.test(document.title)) document.title = d.title + ' · ' + document.title.replace(/^.* · /, '');
+    addLinks(d);
+  }
+  window.eggApplyDesign = applyDesign;           // 관리자 설정 페이지의 '미리보기'용
+  function cachedDesign() { try { return JSON.parse(localStorage.getItem('egg_design') || 'null'); } catch (e) { return null; } }
+  applyDesign(cachedDesign());                    // 저장해 둔 값으로 먼저 (빠르게)
+  function refreshDesign() {                      // 서버의 최신 값으로 다시
+    try {
+      fetch('egg_api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'design' }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok) return; lsSet('egg_design', JSON.stringify(j.design || null)); applyDesign(j.design);
+        }).catch(function () {});
+    } catch (e) {}
+  }
+  /* 더보기 메뉴: 관리자가 만든 바로가기 링크 */
+  function addLinks(d) {
+    var grid = document.querySelector('.more-grid'); if (!grid) return;
+    [].slice.call(grid.querySelectorAll('a.egg-link')).forEach(function (a) { a.remove(); });
+    ((d && d.links) || []).forEach(function (l) {
+      if (!/^(https?:\/\/|tel:|mailto:|sms:)/i.test(l.url || '')) return;
+      var a = document.createElement('a'); a.className = 'egg-link'; a.href = l.url; a.setAttribute('role', 'menuitem');
+      if (/^https?:/i.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+      var i = document.createElement('b'); i.style.cssText = 'font-size:24px;line-height:26px'; i.textContent = l.icon || '🔗';
+      var t = document.createElement('span'); t.textContent = l.name || '링크';
+      var sm = document.createElement('small'); sm.textContent = '바로가기';
+      a.appendChild(i); a.appendChild(t); a.appendChild(sm); grid.appendChild(a);
+    });
+  }
+
   /* ---------- 4) 더보기 메뉴에 '직원' 바로가기 ---------- */
   var STAFF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6.3 4.4 2.4 5 5.3"/></svg>';
   function addStaffLink() {
@@ -204,7 +261,14 @@
     var a = document.createElement('a'); a.href = 'staff.html'; a.setAttribute('role', 'menuitem');
     if (curFile() === 'staff.html') a.className = 'on';
     a.innerHTML = STAFF_IC + '<span>직원</span><small>직원 카드·활동 기록</small>';
-    grid.appendChild(a); return true;
+    grid.appendChild(a);
+    if (lsGet('egg_role', '') === 'admin' && !grid.querySelector('a[href="admin.html"]')) {   // 관리자에게만 보임
+      var g = document.createElement('a'); g.href = 'admin.html'; g.setAttribute('role', 'menuitem'); if (curFile() === 'admin.html') g.className = 'on';
+      g.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>관리자 설정</span><small>기록·재고·품목·디자인</small>';
+      grid.appendChild(g);
+    }
+    addLinks(cachedDesign());
+    return true;
   }
   function watchMore() {
     if (addStaffLink()) return;
@@ -221,6 +285,7 @@
     setupSwipe();
     setupPress();
     watchMore();
+    refreshDesign();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // 뒤로가기로 돌아왔을 때(휴대폰이 예전 화면을 기억해 둔 경우)에도 최신 낮/밤 상태로

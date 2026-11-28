@@ -261,6 +261,25 @@ foreach ($db['sessions'] as $t => $s) if ($s['exp'] < $now) unset($db['sessions'
 
 $DAYS = isset($req['days']) ? max(0, min(400, (int)$req['days'])) : 0;
 
+/* ---------- 화면 디자인 (글꼴·색·바로가기 링크) — 로그인 없이 읽기 ---------- */
+function clean_design($d) {
+  if (!is_array($d)) return null;
+  $col = function ($v) { return (is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/', $v)) ? strtolower($v) : ''; };
+  $o = array('font' => in_array(isset($d['font']) ? $d['font'] : '', array('pretendard', 'system', 'noto', 'nanum', 'gowun'), true) ? $d['font'] : 'pretendard',
+    'size' => max(85, min(130, (int)(isset($d['size']) ? $d['size'] : 100))),
+    'accent' => $col(isset($d['accent']) ? $d['accent'] : ''), 'header' => $col(isset($d['header']) ? $d['header'] : ''),
+    'thBg' => $col(isset($d['thBg']) ? $d['thBg'] : ''), 'thFg' => $col(isset($d['thFg']) ? $d['thFg'] : ''), 'stripe' => !empty($d['stripe']),
+    'title' => cut(isset($d['title']) ? $d['title'] : '', 30), 'links' => array());
+  foreach ((isset($d['links']) && is_array($d['links'])) ? $d['links'] : array() as $l) {
+    if (!is_array($l)) continue; $u = trim((string)(isset($l['url']) ? $l['url'] : ''));
+    if (!preg_match('#^(https?://|tel:|mailto:|sms:)#i', $u)) continue;              // 안전한 주소만
+    $o['links'][] = array('name' => cut(isset($l['name']) ? $l['name'] : '링크', 12), 'icon' => cut(isset($l['icon']) ? $l['icon'] : '🔗', 4), 'url' => substr($u, 0, 500));
+    if (count($o['links']) >= 12) break;
+  }
+  return $o;
+}
+if ($action === 'design') send(array('ok' => true, 'design' => isset($db['design']) ? $db['design'] : null));
+
 /* ---------- 회사 코드 → 이 기기는 계속 '보기 모드' ---------- */
 if ($action === 'guest') {
   $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '-';
@@ -570,6 +589,11 @@ switch ($action) {
     if (!in_array(date('Y-m'), $months, true)) $months[] = date('Y-m'); rsort($months);
     send(array('ok' => true, 'today' => date('Y-m-d'), 'month' => $ym, 'months' => $months, 'rows' => array_slice($rows, 0, 2000), 'me' => $ME,
       'users' => $role === 'admin' ? users_public($db) : array(), 'ranks' => ranks_of($db)));
+
+  case 'setdesign': // 화면 디자인 저장 (관리자)
+    need_admin($role);
+    $db['design'] = clean_design(isset($req['design']) ? $req['design'] : null); logit($db, '화면 디자인 변경'); db_save($db);
+    send(array('ok' => true, 'design' => $db['design']));
 
   case 'setpw':    // 비밀번호 변경 (관리자)
     need_admin($role);
