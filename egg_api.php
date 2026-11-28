@@ -54,6 +54,7 @@ function db_load() {
     'rev' => 0, 'out' => array(), 'in' => array(), 'vehicles' => array(),
     'pw' => array('staff' => password_hash('1111', PASSWORD_DEFAULT), 'admin' => password_hash('0000', PASSWORD_DEFAULT)),
     'pwDefault' => true, 'sessions' => array(), 'fails' => array(),
+    'menu' => null, 'adjust' => array(),
   );
 }
 function db_save(&$db) {
@@ -61,12 +62,13 @@ function db_save(&$db) {
   if (file_put_contents($tmp, GUARD . json_encode($db, JSON_UNESCAPED_UNICODE)) === false || !rename($tmp, DB_FILE)) fail('저장하지 못했습니다. 호스팅 용량·권한을 확인해 주세요');
 }
 function data_of($db, $extra = array()) {
-  return array_merge(array('ok' => true, 'rev' => $db['rev'], 'out' => $db['out'], 'in' => $db['in'], 'vehicles' => $db['vehicles']), $extra);
+  return array_merge(array('ok' => true, 'rev' => $db['rev'], 'out' => $db['out'], 'in' => $db['in'], 'vehicles' => $db['vehicles'],
+    'menu' => isset($db['menu']) ? $db['menu'] : null, 'adjust' => isset($db['adjust']) ? $db['adjust'] : array()), $extra);
 }
 function changed(&$db) { $db['rev'] = (int)$db['rev'] + 1; db_save($db); }
 
 /* ---------- 내역 정리 (이상한 값이 저장되지 않게) ---------- */
-function clean_entry($e, $role) {
+function clean_entry($e, $role, $keepOk = false) {
   if (!is_array($e)) fail('내역 형식이 올바르지 않습니다');
   $client = cut(isset($e['client']) ? $e['client'] : '', 60);
   if ($client === '') fail('이름이 비어 있습니다');
@@ -86,12 +88,46 @@ function clean_entry($e, $role) {
   if (!empty($e['vehicle'])) $r['vehicle'] = cut($e['vehicle'], 20);
   $r['at'] = isset($e['at']) ? cut($e['at'], 20) : date('Y-m-d H:i');
   $r['by'] = isset($e['by']) ? cut($e['by'], 10) : $role;
+  $r['ok'] = $keepOk && !empty($e['ok']);
+  if ($r['ok']) { $r['okAt'] = isset($e['okAt']) ? cut($e['okAt'], 20) : date('Y-m-d H:i'); $r['okBy'] = 'admin'; }
   return $r;
 }
 function clean_list($list, $role) {
   $out = array();
-  if (is_array($list)) foreach ($list as $e) { if (is_array($e) && !empty($e['items'])) $out[] = clean_entry($e, $role); }
+  if (is_array($list)) foreach ($list as $e) { if (is_array($e) && !empty($e['items'])) $out[] = clean_entry($e, $role, true); }
   return $out;
+}
+function clean_menu($menu) {
+  if (!is_array($menu)) return null;
+  $res = array();
+  foreach (array('out', 'in') as $m) {
+    if (!isset($menu[$m]) || !is_array($menu[$m])) continue;
+    $list = array(); $seen = array();
+    foreach ($menu[$m] as $it) {
+      if (!is_array($it)) continue;
+      $name = cut(isset($it['name']) ? $it['name'] : '', 40);
+      if ($name === '' || isset($seen[$name])) continue;
+      $seen[$name] = 1;
+      $row = array('name' => $name, 'eggs' => max(0, min(100000, (int)(isset($it['eggs']) ? $it['eggs'] : 0))), 'group' => cut(isset($it['group']) ? $it['group'] : '', 20));
+      $btns = array();
+      if (isset($it['btns']) && is_array($it['btns'])) foreach ($it['btns'] as $b) { $b = (int)$b; if ($b > 0 && $b < 1000000 && count($btns) < 6) $btns[] = $b; }
+      if ($btns) $row['btns'] = $btns;
+      $list[] = $row;
+      if (count($list) >= 80) break;
+    }
+    if ($list) $res[$m] = $list;
+  }
+  return $res ? $res : null;
+}
+function clean_adjust($list) {
+  $out = array();
+  if (is_array($list)) foreach ($list as $a) {
+    if (!is_array($a)) continue;
+    $g = cut(isset($a['group']) ? $a['group'] : '', 20); if ($g === '') continue;
+    $out[] = array('id' => (isset($a['id']) && preg_match('/^[a-z0-9]{4,40}$/i', (string)$a['id'])) ? (string)$a['id'] : new_id('a'), 'group' => $g,
+      'delta' => (int)(isset($a['delta']) ? $a['delta'] : 0), 'note' => cut(isset($a['note']) ? $a['note'] : '', 100), 'at' => isset($a['at']) ? cut($a['at'], 20) : date('Y-m-d H:i'));
+  }
+  return array_slice($out, -500);
 }
 function mode_of($req) {
   $m = isset($req['m']) ? $req['m'] : '';
@@ -128,6 +164,9 @@ if ($action === 'login') {
 $token = isset($req['token']) ? (string)$req['token'] : '';
 if ($token === '' || !isset($db['sessions'][$token])) fail('login');
 $role = $db['sessions'][$token]['role'];
+if ($db['sessions'][$token]['exp'] - $now < (SESSION_HOURS - 1) * 3600) {   // 켜 두는 동안은 자동 연장 (모니터용)
+  $db['sessions'][$token]['exp'] = $now + SESSION_HOURS * 3600; db_save($db);
+}
 function need_admin($role) { if ($role !== 'admin') fail('관리자만 할 수 있습니다'); }
 
 switch ($action) {
@@ -141,7 +180,7 @@ switch ($action) {
   case 'add':      // 새 내역 저장 (직원·관리자)
     $m = mode_of($req);
     $e = clean_entry(isset($req['entry']) ? $req['entry'] : null, $role);
-    $e['id'] = new_id('e');
+    $e['id'] = new_id('e'); $e['ok'] = false;
     $db[$m][] = $e; changed($db);
     send(data_of($db));
 
@@ -151,9 +190,14 @@ switch ($action) {
     $e = clean_entry(isset($req['entry']) ? $req['entry'] : null, $role);
     $found = false;
     foreach ($db[$m] as $i => $old) {
-      if ($old['id'] === $id) { $e['id'] = $id; $e['at'] = $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role; $db[$m][$i] = $e; $found = true; break; }
+      if ($old['id'] === $id) {
+        $e['id'] = $id; $e['at'] = $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role;
+        // 직원이 고치면 다시 승인 대기, 관리자가 고치면 승인 상태 유지
+        if ($role === 'admin' && !empty($old['ok'])) { $e['ok'] = true; $e['okAt'] = $old['okAt']; $e['okBy'] = $old['okBy']; } else { $e['ok'] = false; unset($e['okAt'], $e['okBy']); }
+        $db[$m][$i] = $e; $found = true; break;
+      }
     }
-    if (!$found) { $e['id'] = new_id('e'); $db[$m][] = $e; }   // 그사이 지워졌으면 새로 추가
+    if (!$found) { $e['id'] = new_id('e'); $e['ok'] = false; unset($e['okAt'], $e['okBy']); $db[$m][] = $e; }   // 그사이 지워졌으면 새로 추가
     changed($db);
     send(data_of($db));
 
@@ -180,7 +224,45 @@ switch ($action) {
     need_admin($role);
     if (isset($req['out']) && is_array($req['out'])) $db['out'] = clean_list($req['out'], $role);
     if (isset($req['in']) && is_array($req['in'])) $db['in'] = clean_list($req['in'], $role);
+    if (array_key_exists('menu', $req)) $db['menu'] = clean_menu($req['menu']);
+    if (isset($req['adjust']) && is_array($req['adjust'])) $db['adjust'] = clean_adjust($req['adjust']);
     if (isset($req['vehicles']) && is_array($req['vehicles'])) { $vs = array(); foreach ($req['vehicles'] as $v) { $v = cut($v, 20); if ($v !== '' && !in_array($v, $vs, true)) $vs[] = $v; } $db['vehicles'] = $vs; }
+    changed($db);
+    send(data_of($db));
+
+  case 'approve':  // 승인 / 승인 취소 (관리자)
+    need_admin($role);
+    $m = mode_of($req); $id = isset($req['id']) ? (string)$req['id'] : ''; $ok = !empty($req['ok']);
+    foreach ($db[$m] as $i => $x) if ($x['id'] === $id) {
+      $db[$m][$i]['ok'] = $ok;
+      if ($ok) { $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = 'admin'; } else unset($db[$m][$i]['okAt'], $db[$m][$i]['okBy']);
+    }
+    changed($db);
+    send(data_of($db));
+
+  case 'approveall': // 대기 중인 것 모두 승인 (관리자)
+    need_admin($role);
+    foreach (array('out', 'in') as $m) foreach ($db[$m] as $i => $x) if (empty($x['ok'])) { $db[$m][$i]['ok'] = true; $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = 'admin'; }
+    changed($db);
+    send(data_of($db));
+
+  case 'setmenu':  // 품목 설정 저장 (관리자)
+    need_admin($role);
+    $db['menu'] = clean_menu(isset($req['menu']) ? $req['menu'] : null); changed($db);
+    send(data_of($db));
+
+  case 'adjust':   // 재고 조정 추가 (관리자)
+    need_admin($role);
+    if (!isset($db['adjust'])) $db['adjust'] = array();
+    $a = clean_adjust(array(array('group' => isset($req['group']) ? $req['group'] : '', 'delta' => isset($req['delta']) ? $req['delta'] : 0, 'note' => isset($req['note']) ? $req['note'] : '')));
+    if (!$a) fail('재고 묶음을 선택해 주세요');
+    $db['adjust'][] = $a[0]; $db['adjust'] = array_slice($db['adjust'], -500); changed($db);
+    send(data_of($db));
+
+  case 'deladjust': // 재고 조정 삭제 (관리자)
+    need_admin($role);
+    $id = isset($req['id']) ? (string)$req['id'] : '';
+    $db['adjust'] = array_values(array_filter(isset($db['adjust']) ? $db['adjust'] : array(), function ($x) use ($id) { return $x['id'] !== $id; }));
     changed($db);
     send(data_of($db));
 

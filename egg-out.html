@@ -400,6 +400,15 @@ a.nv-m{text-decoration:none;display:inline-block}
 .nv-m{padding:8px 11px;font-size:14px}
 /* 직원·관리자: 관리자 전용 버튼은 직원에게 숨김 */
 body:not(.role-admin) .admin-only{display:none!important}
+/* ===== 승인 표시 · 품목 관리 (추가) ===== */
+.ok-badge{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.ok-badge.ok{background:#c4eed0;color:#0b4a1f}
+.ok-badge.wait{background:#fdefc3;color:#6b4e00}
+.saved-client-card.is-wait{border-left:6px solid #f9ab00}
+.saved-client-card.is-ok{border-left:6px solid #1e8e3e}
+.med-row{background:#f8fafd;border-radius:16px;padding:8px}
+.med-grid{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;margin-top:5px}
+.med-grid input{width:100%;padding:7px 9px;font-size:13px}
 </style>
 </head>
 <body>
@@ -435,6 +444,7 @@ body:not(.role-admin) .admin-only{display:none!important}
   <nav class="nv-menu" aria-label="현재 위치">
     <button type="button" id="menuOut" class="nv-m active-out" onclick="goSection('out')">🚚 출고</button>
     <a class="nv-m" href="egg-in.html">📥 입고</a>
+    <a class="nv-m" href="egg-stock.html">📦 재고</a>
   </nav>
   <div class="nv-info" id="searchInfo" hidden></div>
 </header>
@@ -614,6 +624,21 @@ body:not(.role-admin) .admin-only{display:none!important}
     </div>
   </div>
 </div>
+<!-- 관리자: 품목 관리 -->
+<div id="menuEditModal" class="modal">
+  <div class="modal-content" style="max-width:540px">
+    <div class="qty-modal-title" id="medTitle">🧺 품목 관리</div>
+    <p style="font-size:11.5px;color:#64748b;margin:0 0 8px;line-height:1.6">• <b>1개당 알 수</b>: 30구=30, 1판=30, kg처럼 알로 못 세는 건 0<br>• <b>재고 묶음</b>: 이름이 같은 것끼리 재고가 합쳐져요 (예: 왕란30구·왕란(포장) → 왕란). 비우면 재고 계산에서 빠지고 출고량만 보여요<br>• <b>빠른 버튼</b>: 수량 창의 +/− 버튼, 쉼표로 구분 (예: 1,10,100,240). 비우면 기본값<br>• 이름을 바꾸면 이미 저장된 내역은 예전 이름으로 남아요</p>
+    <datalist id="medGroups"></datalist>
+    <div id="medRows" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button type="button" class="select-tool-btn" style="margin-top:8px;padding:10px" onclick="medAdd()">➕ 품목 추가</button>
+    <div class="modal-btn-group">
+      <button class="modal-confirm-btn" style="background:#64748b;flex:.7" onclick="medReset()">기본값</button>
+      <button class="modal-confirm-btn" style="background:#64748b;flex:.7" onclick="closeMenuEditor()">취소</button>
+      <button class="modal-confirm-btn" onclick="medSave()">저장</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -719,6 +744,7 @@ function initApp(){
   S.out.saved=loadJSON('egg_saved_out_orders',[]);
   vehicles=loadJSON('egg_vehicles',[]);if(!Array.isArray(vehicles))vehicles=[];
   autoClientCount=parseInt(lsGet('egg_auto_client_count','1'),10)||1;
+  applyMenuCfg(loadJSON('egg_menu',null));
   $('sections').innerHTML=MODES.map(buildSection).join('');
   const dO=loadJSON('egg_out_draft',null);
   if(dO){S.out.cur=Array.isArray(dO.items)?dO.items:[];if(dO.clientName)$('name_out').value=dO.clientName;currentVehicle=dO.vehicle||'';}
@@ -873,6 +899,7 @@ function buildModalQtyButtons(){
   const std=["왕란","특란","대란"].some(k=>selectedMenu.name.includes(k))&&["30구","60구","90구"].some(k=>selectedMenu.name.includes(k));
   units=std?[1,10,100,240]:[1,10,100];
   if(selectedMenu.name.includes("90구"))units=[1,10,100,252];
+  if(Array.isArray(selectedMenu.btns)&&selectedMenu.btns.length)units=selectedMenu.btns;
   units.forEach(u=>{const l=(qtyMode==='out'&&(u===240||u===252))?`${u}(1P)`:u;a+=`<button type="button" class="btn btn-add" onclick="modalChangeQty(${u})">+${l}</button>`;s+=`<button type="button" class="btn btn-sub" onclick="modalChangeQty(-${u})">-${l}</button>`;});
   $('btnGroupAdd').innerHTML=a;$('btnGroupSub').innerHTML=s;
 }
@@ -952,7 +979,7 @@ function saveClientOrder(m){
   if(!orders.length){showToast('선택된 품목이 없습니다');return;}
   let title=nameOf(m);
   if(!title){title=`${L.auto} ${autoClientCount}`;autoClientCount++;}
-  const entry={client:title,items:sortItems(JSON.parse(JSON.stringify(orders)),m),checked:true};
+  const entry={client:title,items:sortItems(JSON.parse(JSON.stringify(orders)),m),checked:true,at:nowStr(),ok:false};
   if(m==='out')entry.vehicle=currentVehicle;
   S[m].saved.push(entry);
   $('name_'+m).value="";
@@ -969,7 +996,7 @@ function renderSavedClients(m){
     let lines=[],sum=0;
     sortItems(entry.items,m).forEach((it,k)=>{lines.push(`${k+1}. ${esc(it.name)}${(!o&&it.layDate)?` [산란일: ${esc(it.layDate)}]`:''}: ${it.qty.toLocaleString()}${palletText(it)?` [${palletText(it)}]`:''}${it.note?` (${esc(it.note)})`:''}`);sum+=it.qty;});
     const veh=(o&&entry.vehicle)?` <span style="font-size:11.5px;background:#eff6ff;color:#0066ff;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px">🚛 ${esc(entry.vehicle)}</span>`:'';
-    return `<div class="saved-client-card ${entry.checked?'checked':''}"><div class="card-header-tools"><label class="checkbox-container"><input type="checkbox" class="client-checkbox" ${entry.checked?'checked':''} onchange="toggleClientCheck('${m}',${idx})"><strong>[${idx+1}] ${icon} ${esc(entry.client)}</strong>${veh} (총 ${sum.toLocaleString()})</label><div class="card-btn-group"><button class="card-tool-btn view-btn" onclick="openSingleClientZoom('${m}',${idx})">🔍</button><button class="card-tool-btn edit-btn" onclick="editSavedClient('${m}',${idx})">✏️ 수정</button><button class="card-tool-btn delete-btn admin-only" onclick="deleteSavedClient('${m}',${idx})">🗑️</button></div></div><div>${lines.join('\n')}</div></div>`;
+    return `<div class="saved-client-card ${entry.checked?'checked':''} ${entry.ok?'is-ok':'is-wait'}"><div class="card-header-tools"><label class="checkbox-container"><input type="checkbox" class="client-checkbox" ${entry.checked?'checked':''} onchange="toggleClientCheck('${m}',${idx})"><strong>[${idx+1}] ${icon} ${esc(entry.client)}</strong>${okBadge(entry)}${veh} (총 ${sum.toLocaleString()})</label><div class="card-btn-group"><button class="card-tool-btn view-btn" onclick="openSingleClientZoom('${m}',${idx})">🔍</button><button class="card-tool-btn edit-btn" onclick="editSavedClient('${m}',${idx})">✏️ 수정</button><button class="card-tool-btn delete-btn admin-only" onclick="deleteSavedClient('${m}',${idx})">🗑️</button></div></div><div>${lines.join('\n')}</div></div>`;
   }).join('');
 }
 function editSavedClient(m,idx){
@@ -1196,7 +1223,7 @@ function showCustomConfirm(msg,onOk){
 function openBackupModal(){if(!needAdmin())return;$('backupText').value='';$('backupFile').value='';$('backupModal').style.display='flex';}
 function closeBackupModal(){$('backupModal').style.display='none';}
 function makeBackupText(){
-  const txt=JSON.stringify({app:'egg-erp',version:4,date:nowStr(),outOrders:S.out.saved,inOrders:loadJSON('egg_saved_in_orders',[]),vehicles,autoClientCount});
+  const txt=JSON.stringify({app:'egg-erp',version:4,date:nowStr(),outOrders:S.out.saved,inOrders:loadJSON('egg_saved_in_orders',[]),vehicles,autoClientCount,menu:loadJSON('egg_menu',null),adjust:loadJSON('egg_adjust',[])});
   $('backupText').value=txt;copyText(txt,'백업 내용을 복사했습니다. 메모장이나 카톡 "나에게 보내기"에 붙여넣어 보관하세요.');
 }
 function restoreFromText(){
@@ -1210,6 +1237,8 @@ function restoreFromText(){
     if(Array.isArray(data.inOrders))saveJSON('egg_saved_in_orders',data.inOrders);
     if(Array.isArray(data.vehicles)){vehicles=data.vehicles;saveVehicles();}
     if(data.autoClientCount)autoClientCount=parseInt(data.autoClientCount,10)||1;
+    if(data.menu!==undefined){saveJSON('egg_menu',data.menu);applyMenuCfg(data.menu);}
+    if(Array.isArray(data.adjust))saveJSON('egg_adjust',data.adjust);
     saveToStorage();refreshUI();closeBackupModal();showToast('복원했습니다');
   });
 }
@@ -1247,7 +1276,7 @@ function doLogin(){
 function logout(){if(SERVER){if(srvToken)api('logout').catch(()=>{});srvToken=null;try{sessionStorage.removeItem('egg_token');}catch(e){}}role=null;try{sessionStorage.removeItem('egg_role');}catch(e){}applyRoleUI();showLogin();}
 function openAccountMenu(){
   const btns=[{t:'닫기',bg:'#64748b'},{t:'로그아웃',bg:'#dc2626',fn:logout}];
-  if(isAdmin())btns.push({t:'🔑 비밀번호 변경',bg:'#0b57d0',fn:openPwChange});
+  if(isAdmin()){btns.push({t:'🔑 비밀번호 변경',bg:'#0b57d0',fn:openPwChange});btns.push({t:'🧺 품목 관리',bg:'#146c2e',fn:()=>openMenuEditor(MODES[0])});}
   showHtmlDialog(`<div style="font-size:16px;font-weight:900">${isAdmin()?'👑 관리자':'👷 직원'}로 로그인 중</div>`,btns);
 }
 function openPwChange(){
@@ -1289,6 +1318,8 @@ function srvApply(j){
   saveJSON('egg_saved_out_orders',j.out||[]);saveJSON('egg_saved_in_orders',j.in||[]);saveJSON('egg_vehicles',j.vehicles||[]);
   MODES.forEach(m=>{const chk=loadJSON('egg_checked_'+m,{}),ed=srvEditId(m);S[m].saved=(j[m]||[]).filter(e=>e.id!==ed).map(e=>Object.assign({},e,{checked:chk[e.id]!==false}));});
   if(MODES.includes('out')&&Array.isArray(j.vehicles))vehicles=j.vehicles.slice();
+  if(j.menu!==undefined){saveJSON('egg_menu',j.menu);applyMenuCfg(j.menu);}
+  if(Array.isArray(j.adjust))saveJSON('egg_adjust',j.adjust);
   srvRev=j.rev;refreshUI();
 }
 function srvSync(){if(!srvToken)return Promise.resolve();return api('load').then(j=>{if(j.rev!==srvRev)srvApply(j);});}
@@ -1356,10 +1387,56 @@ function srvRestore(data){
   if(Array.isArray(data.outOrders))body.out=data.outOrders;
   if(Array.isArray(data.inOrders))body.in=data.inOrders;
   if(Array.isArray(data.vehicles))body.vehicles=data.vehicles;
+  if(data.menu!==undefined)body.menu=data.menu;
+  if(Array.isArray(data.adjust))body.adjust=data.adjust;
   api('restore',body).then(j=>{
     if(data.autoClientCount)autoClientCount=parseInt(data.autoClientCount,10)||1;
     srvApply(j);saveToStorage();closeBackupModal();showToast('서버에 복원했습니다');
   }).catch(x=>showToast('❌ 복원 실패: '+x.message));
+}
+
+/* ===== 품목 설정 (관리자 🧺 품목 관리) · 승인 표시 ===== */
+const MENU_DEFAULT=JSON.parse(JSON.stringify(MENU));
+const MODE_LABEL={out:'🚚 출고',in:'📥 입고'};
+function defEggs(m,name){if(m==='in')return 30;const r=/(\d+)구/.exec(name);return r?parseInt(r[1],10):0;}
+function defGroup(m,name){if(m==='out'){const g=/^(왕란|특란|대란)/.exec(name);return g?g[1]:'';}return String(name).replace(/\(포장\)$/,'');}
+function itemInfo(m,name){const it=(MENU[m]||[]).find(x=>x.name===name);return{eggs:it&&it.eggs!=null?+it.eggs:defEggs(m,name),group:it&&it.group!=null?it.group:defGroup(m,name)};}
+function applyMenuCfg(cfg){Object.keys(MENU).forEach(k=>{const src=(cfg&&Array.isArray(cfg[k])&&cfg[k].length)?cfg[k]:MENU_DEFAULT[k];MENU[k].splice(0,MENU[k].length,...src.map(x=>Object.assign({},x)));});}
+function okBadge(e){return e&&e.ok?'<span class="ok-badge ok">✅ 승인</span>':'<span class="ok-badge wait">⏳ 승인대기</span>';}
+let medM='out',medList=[];
+function openMenuEditor(m){
+  if(!needAdmin())return;
+  medM=m;medList=MENU[m].map(x=>{const f=itemInfo(m,x.name);return{name:x.name,eggs:f.eggs,group:f.group,btns:(x.btns||[]).join(',')};});
+  $('medTitle').innerText=`🧺 ${MODE_LABEL[m]} 품목 관리`;medRender();$('menuEditModal').style.display='flex';
+}
+function closeMenuEditor(){$('menuEditModal').style.display='none';}
+function medRead(){document.querySelectorAll('#medRows .med-row').forEach((r,i)=>{const g=f=>r.querySelector(`[data-f="${f}"]`).value;medList[i]={name:g('name').trim(),eggs:g('eggs'),group:g('group').trim(),btns:g('btns')};});}
+function medRender(){
+  const groups=new Set();Object.keys(MENU).forEach(k=>MENU[k].forEach(x=>{const g=itemInfo(k,x.name).group;if(g)groups.add(g);}));medList.forEach(x=>{if(x.group)groups.add(x.group);});
+  $('medGroups').innerHTML=[...groups].map(g=>`<option value="${esc(g)}">`).join('');
+  $('medRows').innerHTML=medList.map((x,i)=>`<div class="med-row"><div style="display:flex;gap:4px;align-items:center"><span style="font-size:11px;color:#64748b;font-weight:900;width:20px;text-align:center">${i+1}</span><input class="client-input" data-f="name" value="${esc(x.name)}" placeholder="품목명" style="flex:1;padding:8px 12px;font-size:14px"><button type="button" class="select-tool-btn" onclick="medMove(${i},-1)">▲</button><button type="button" class="select-tool-btn" onclick="medMove(${i},1)">▼</button><button type="button" class="delete-row-btn" onclick="medDel(${i})">❌</button></div><div class="med-grid"><label><span class="field-label">1개당 알 수</span><input class="client-input" type="number" inputmode="numeric" min="0" data-f="eggs" value="${esc(x.eggs)}"></label><label><span class="field-label">재고 묶음</span><input class="client-input" data-f="group" list="medGroups" value="${esc(x.group)}" placeholder="비우면 재고 제외"></label><label><span class="field-label">빠른 버튼</span><input class="client-input" data-f="btns" value="${esc(x.btns)}" placeholder="기본값"></label></div></div>`).join('')||'<div style="color:#94a3b8;text-align:center;padding:12px">품목이 없습니다</div>';
+}
+function medMove(i,d){medRead();const j=i+d;if(j<0||j>=medList.length)return;[medList[i],medList[j]]=[medList[j],medList[i]];medRender();}
+function medDel(i){medRead();medList.splice(i,1);medRender();}
+function medAdd(){medRead();medList.push({name:'',eggs:medM==='in'?30:0,group:'',btns:''});medRender();const r=document.querySelectorAll('#medRows .med-row');if(r.length){const inp=r[r.length-1].querySelector('[data-f="name"]');inp.focus();inp.scrollIntoView({block:'center'});}}
+function medReset(){showCustomConfirm(`${MODE_LABEL[medM]} 품목을 처음 기본값으로 되돌릴까요?\n(저장을 눌러야 적용됩니다)`,()=>{medList=MENU_DEFAULT[medM].map(x=>({name:x.name,eggs:defEggs(medM,x.name),group:defGroup(medM,x.name),btns:''}));medRender();});}
+async function medSave(){
+  medRead();
+  const seen=new Set(),list=[];
+  for(const x of medList){
+    if(!x.name)continue;
+    if(seen.has(x.name)){showToast(`'${x.name}' 품목이 두 번 있습니다`);return;}seen.add(x.name);
+    const it={name:x.name.slice(0,40),eggs:Math.max(0,parseInt(x.eggs,10)||0),group:x.group.slice(0,20)};
+    const b=String(x.btns||'').split(/[,\s]+/).map(v=>parseInt(v,10)).filter(v=>v>0).slice(0,6);if(b.length)it.btns=b;
+    list.push(it);
+  }
+  if(!list.length){showToast('품목을 1개 이상 남겨 주세요');return;}
+  const cfg=Object.assign({},loadJSON('egg_menu',null)||{});cfg[medM]=list;
+  try{
+    if(SERVER){const j=await api('setmenu',{menu:cfg});srvApply(j);}
+    else{saveJSON('egg_menu',cfg);applyMenuCfg(cfg);refreshUI();}
+    closeMenuEditor();showToast('품목을 저장했습니다');
+  }catch(e){showToast('❌ 저장 실패: '+e.message);}
 }
 
 initApp();initAuth();
