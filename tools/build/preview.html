@@ -1,0 +1,19 @@
+<!-- 출고 현황 크게 보기 -->
+<div id="rpModal" class="modal">
+  <div class="modal-content">
+    <div class="rp-bar">
+      <h3>출고 현황 보고서</h3>
+      <div class="rp-ctrl"><input type="date" id="rpFrom" onchange="rpRender()"><span>~</span><input type="date" id="rpTo" onchange="rpRender()">
+      <button type="button" class="chipb" onclick="rpRange(0)">오늘</button><button type="button" class="chipb" onclick="rpRange(1)">어제</button><button type="button" class="chipb" onclick="rpRange(6)">7일</button><button type="button" class="chipb" onclick="rpRange('m')">이번 달</button>
+      <label><input type="checkbox" id="rpOk" onchange="rpRender()">승인된 것만</label></div>
+    </div>
+    <div class="rp-body" id="rpBody"></div>
+    <div class="modal-btn-group rp-btns">
+      <button type="button" class="b-xls admin-only" onclick="rpExcel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l4 5m0-5-4 5M14 8h2M14 12h2M8 17h8"/></svg> 엑셀 저장</button>
+      <button type="button" class="b-pdf admin-only" onclick="rpPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/></svg> PDF 저장</button>
+      <button type="button" class="b-share admin-only" onclick="rpShareMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg> 보내기</button>
+      <button type="button" class="b-print admin-only" onclick="rpPrint()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg> 인쇄</button>
+      <button type="button" class="b-close" onclick="closeRpt()">닫기</button>
+    </div>
+  </div>
+</div>

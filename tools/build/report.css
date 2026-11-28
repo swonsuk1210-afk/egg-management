@@ -1,0 +1,57 @@
+/* ===== 🖨️ 인쇄 · PDF ===== */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:11mm}
+  html,body{background:#fff!important;color:#000!important;padding:0!important;overflow:visible!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.pr-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #000;padding-bottom:6px;margin-bottom:10px;gap:10px}
+.pr-title{font-size:18pt;font-weight:900}
+.pr-meta{font-size:9pt;text-align:right;line-height:1.5}
+.pr-h2{font-size:12pt;font-weight:900;margin:14px 0 6px;border-left:5px solid #000;padding-left:7px}
+.pr-table{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:6px}
+.pr-table th{background:#e8e8e8;border:1px solid #777;padding:4px 5px;font-weight:900;white-space:nowrap}
+.pr-table td{border:1px solid #999;padding:4px 5px;vertical-align:top}
+.pr-table td.n{text-align:right;white-space:nowrap;font-weight:700}
+.pr-table thead{display:table-header-group}
+.pr-table tr{page-break-inside:avoid}
+.pr-table tr.tot td{background:#f2f2f2;font-weight:900}
+.pr-table .diff{color:#c00;font-weight:900}
+.pr-note{font-size:8.5pt;color:#333;margin:4px 0}
+.pr-sign{border-collapse:collapse;margin:16px 0 0 auto;font-size:9pt;page-break-inside:avoid}
+.pr-sign td{border:1px solid #777;width:70px;text-align:center;padding:3px}
+.pr-sign tr:last-child td{height:46px}
+/* ===== 팝업(미리보기) 빠르게 닫기: ✕ 항상 보이게 + 버튼 줄 아래 고정 ===== */
+.mx-close{position:sticky;top:-6px;align-self:flex-end;flex:none;z-index:6;width:42px;height:42px;margin:-8px -6px -34px 0;border:none;border-radius:50%;background:rgba(238,242,249,.96);color:#3c4043;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);font-family:inherit;line-height:42px;padding:0}
+body.dark .mx-close{background:rgba(38,42,51,.96);color:#e8eaed}
+.modal-content>.modal-btn-group:last-child,.modal-content>.zoom-btn-grid:last-child{position:sticky;bottom:-16px;z-index:5;background:inherit;margin-bottom:-16px;padding-top:10px;padding-bottom:16px;box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
+.modal-content>.modal-confirm-btn:last-child{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 14px rgba(0,0,0,.12)}
+.zoom-modal-content .zoom-body{min-height:0}
+/* ===== 헤더: 차분한 업무용 디자인 ===== */
+.nv{background:#fff;box-shadow:0 1px 0 #e5e7eb}
+.nv-top{gap:4px;padding-top:8px;padding-bottom:8px}
+.nv-logo{width:36px;height:36px;border-radius:10px;background:#1e293b;box-shadow:none}
+.nv-logo svg{width:22px;height:22px}
+.nv-logo svg path:first-child{fill:#fff}
+.nv-logo svg path:nth-child(2){stroke:#1e293b;stroke-opacity:.45}
+.nv-search{height:40px;border-radius:10px;background:#f3f4f6;border:1px solid #e5e7eb;box-shadow:none;padding:0 3px 0 12px;margin:0 2px}
+.nv-search input{font-weight:600;font-size:14px;color:#111827}
+.nv-search input::placeholder{font-weight:500;color:#9aa0a6}
+.nv-go{width:34px;height:34px;border-radius:8px;background:transparent;color:#4b5563;display:flex;align-items:center;justify-content:center;padding:0}
+.nv-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#374151;padding:0}
+.nv-ico:active,.nv-go:active{background:#e5e7eb}
+@media (hover:hover){.nv-ico:hover,.nv-go:hover{background:#f3f4f6}}
+.nv-ico svg,.nv-go svg{width:21px;height:21px}
+.stk-clock{font-weight:700;color:#374151;font-size:13.5px}
+body.dark .nv{background:#16181d;box-shadow:0 1px 0 #2d323c}
+body.dark .nv-search{background:#22252c;border-color:#2d323c}
+body.dark .nv-ico,body.dark .nv-go{color:#c4c7cc}
+body.dark .nv-logo{background:#e8eaed}
+body.dark .nv-logo svg path:first-child{fill:#16181d}
+body.dark .stk-clock{color:#c4c7cc}
+.fab-truck svg{width:30px;height:30px;display:block}
+.nv-search input{font-size:13.5px}
+.nv-search input::placeholder{font-size:13px}
+body.dark .nv-ico:active,body.dark .nv-go:active{background:#2d323c}
+@media (hover:hover){body.dark .nv-ico:hover,body.dark .nv-go:hover{background:#262a33}}

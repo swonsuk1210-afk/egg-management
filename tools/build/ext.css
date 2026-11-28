@@ -1,0 +1,71 @@
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Medium.woff2') format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700 900;font-display:swap}
+
+:root{--font:'Pretendard',-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif}
+html,body,button,input,select,textarea{font-family:var(--font)!important}
+body{letter-spacing:-.01em;font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
+body *:not(svg):not(path):not(circle):not(rect):not(line):not(polyline){font-weight:500!important}
+b,strong,th,h1,h2,h3,h4,.sec-banner span,.tile b,.fact b,.vcard .no,.dhead .no,.log .t,.gr .v{font-weight:700!important}
+button,.btn,.nv-m,.pill,.chip,label,.status,.tile small,.fact small,.role-chip,summary{font-weight:600!important}
+/* ===== 차량 · 입고농장 · 산란 예측: 입출고와 같은 업무용 디자인 ===== */
+:root{--bg:#F4F5F7;--surface:#fff;--fg:#101828;--sub:#475467;--line:#E4E7EC;--field:#F2F4F7}
+body{background:#F4F5F7!important;color:#101828}
+.page{padding-top:12px}
+.wrap{background:transparent!important;border:none!important;padding:0!important;border-radius:0!important;box-shadow:none!important}
+.sec-banner{margin:4px 2px 2px!important;padding:0 0 0 10px!important;border-left:4px solid var(--pri)}
+.sec-banner span{background:none!important;color:#101828!important;padding:0!important;font-size:19px!important;border-radius:0!important}
+.sec-banner small{color:#475467!important}
+.card,.house{background:#fff!important;border:1px solid #E4E7EC!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(16,24,40,.05)!important}
+.btn{border-radius:10px!important;box-shadow:none!important}
+.btn.soft{background:#fff!important;border:1px solid #D0D5DD!important;color:#344054!important}
+.btn.del{background:#fff!important;border:1px solid #FDA29B!important;color:#B42318!important}
+input,textarea,select{border-radius:10px!important;border:1px solid #D0D5DD!important;background:#fff!important;color:#101828!important}
+input:focus,textarea:focus{border-color:var(--pri)!important;box-shadow:0 0 0 3px var(--pri-soft)!important}
+.nv-search input{border:none!important;background:transparent!important;box-shadow:none!important}
+.status{border-radius:10px!important}
+.tile,.fact{border-radius:12px!important}
+.vcard,.shot,.hero-main,.hero-plate{border-radius:12px!important}
+.vcard{border:1px solid #E4E7EC!important;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.pill,.chip{border-radius:6px!important}
+.note{border-radius:10px!important}
+th:first-child{border-radius:8px 0 0 8px!important}th:last-child{border-radius:0 8px 8px 0!important}
+/* 위쪽 메뉴: 입출고 화면과 같은 모양 */
+.nv-menu{display:flex!important;gap:4px!important;overflow-x:auto!important;padding:2px max(12px,env(safe-area-inset-left,0px)) 10px!important}
+.nv-m,.nv-m.nv-farm,.nv-m.nv-car{flex:none!important;width:auto!important;background:none!important;color:#5f6368!important;padding:8px 11px!important;font-size:14px!important;border-radius:99px!important}
+.nv-m.on{background:var(--pri-soft)!important;color:var(--pri-dk)!important}
+/* 아래 버튼(저장·로그인): 폰에서는 탭바 바로 위 */
+.dock{border-radius:16px 16px 0 0!important;box-shadow:0 -2px 12px rgba(16,24,40,.08)!important}
+.dock a,.dock button{border-radius:10px!important;height:46px!important}
+.dock a{background:#fff!important;border:1px solid #D0D5DD!important;color:#344054!important}
+@media (max-width:767px){
+  body.has-tab .dock{bottom:calc(64px + env(safe-area-inset-bottom,0px));left:8px;right:8px;grid-template-columns:1fr!important;padding:8px!important;border:1px solid #E4E7EC;border-radius:16px!important}
+  body.has-tab #dockHome{display:none!important}
+}
+/* ===== 헤더: 차분한 업무용 디자인 ===== */
+.nv{background:#fff;box-shadow:0 1px 0 #e5e7eb}
+.nv-top{gap:4px;padding-top:8px;padding-bottom:8px}
+.nv-logo{width:36px;height:36px;border-radius:10px;background:#1e293b;box-shadow:none}
+.nv-logo svg{width:22px;height:22px}
+.nv-logo svg path:first-child{fill:#fff}
+.nv-logo svg path:nth-child(2){stroke:#1e293b;stroke-opacity:.45}
+.nv-search{height:40px;border-radius:10px;background:#f3f4f6;border:1px solid #e5e7eb;box-shadow:none;padding:0 3px 0 12px;margin:0 2px}
+.nv-search input{font-weight:600;font-size:14px;color:#111827}
+.nv-search input::placeholder{font-weight:500;color:#9aa0a6}
+.nv-go{width:34px;height:34px;border-radius:8px;background:transparent;color:#4b5563;display:flex;align-items:center;justify-content:center;padding:0}
+.nv-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#374151;padding:0}
+.nv-ico:active,.nv-go:active{background:#e5e7eb}
+@media (hover:hover){.nv-ico:hover,.nv-go:hover{background:#f3f4f6}}
+.nv-ico svg,.nv-go svg{width:21px;height:21px}
+.stk-clock{font-weight:700;color:#374151;font-size:13.5px}
+body.dark .nv{background:#16181d;box-shadow:0 1px 0 #2d323c}
+body.dark .nv-search{background:#22252c;border-color:#2d323c}
+body.dark .nv-ico,body.dark .nv-go{color:#c4c7cc}
+body.dark .nv-logo{background:#e8eaed}
+body.dark .nv-logo svg path:first-child{fill:#16181d}
+body.dark .stk-clock{color:#c4c7cc}
+.fab-truck svg{width:30px;height:30px;display:block}
+.nv-search input{font-size:13.5px}
+.nv-search input::placeholder{font-size:13px}
+body.dark .nv-ico:active,body.dark .nv-go:active{background:#2d323c}
+@media (hover:hover){body.dark .nv-ico:hover,body.dark .nv-go:hover{background:#262a33}}

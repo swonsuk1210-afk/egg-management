@@ -1,0 +1,12 @@
+/* ===== 승인 표시 · 품목 관리 (추가) ===== */
+.ok-badge{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.ok-badge.ok{background:#c4eed0;color:#0b4a1f}
+.ok-badge.wait{background:#fdefc3;color:#6b4e00}
+.saved-client-card.is-wait{border-left:6px solid #f9ab00}
+.saved-client-card.is-ok{border-left:6px solid #1e8e3e}
+.med-row{background:#f8fafd;border-radius:16px;padding:8px}
+.med-grid{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;margin-top:5px}
+.med-grid input{width:100%;padding:7px 9px;font-size:13px}
+.ok-badge.chk-no{background:#eef2f9;color:#5f6368}
+.ok-badge.chk-ok{background:#d3e3fd;color:#0842a0}
+.ok-badge.chk-diff{background:#f9d2d2;color:#8c1d18}
