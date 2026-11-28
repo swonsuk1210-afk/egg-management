@@ -5,7 +5,8 @@
    ▶ 올리는 방법: 이 파일을 egg-out.html, egg-in.html 과 "같은 폴더"에 올리세요.
    ▶ 데이터는 같은 폴더에 자동으로 생기는 egg_data/db.php 에 저장됩니다.
      (파일 앞에 <?php exit; ?> 가 붙어 있어서 주소로 열어도 내용이 안 보입니다)
-   ▶ 처음 비밀번호: 직원 1111 / 관리자 0000 → 관리자로 로그인해서 꼭 바꾸세요.
+   ▶ 처음 값: 회사 코드 1234 / 관리자 0000 (직원은 관리자가 등록) → 관리자로 로그인해서 꼭 바꾸세요.
+   ▶ 매일 자동 백업: egg_data/backup/ (최근 14일)
    ▶ 비밀번호를 잊어버리면: FTP로 egg_data/db.php 를 지우면 처음 상태로 돌아갑니다.
      (저장 내역도 같이 지워지니, 먼저 관리자 💾 백업을 받아 두세요)
    ===================================================================== */
@@ -17,9 +18,9 @@ date_default_timezone_set('Asia/Seoul');
 define('DATA_DIR', __DIR__ . '/egg_data');
 define('DB_FILE', DATA_DIR . '/db.php');
 define('GUARD', "<?php exit; ?>\n");
-define('SESSION_HOURS', 12);       // 로그인 유지 시간
+define('SESSION_HOURS', 24 * 90);  // 로그인 유지: 마지막 사용 후 90일 (쓸 때마다 연장)
 define('MAX_FAILS', 10);           // 비밀번호 10번 틀리면
-define('LOCK_MINUTES', 10);        // 10분 동안 로그인 막기
+define('LOCK_MINUTES', 10);        // 10분 동안 그 사람(계정)만 로그인 막기
 
 function send($a) { echo json_encode($a, JSON_UNESCAPED_UNICODE); exit; }
 function fail($msg, $code = 200) { http_response_code($code); send(array('ok' => false, 'error' => $msg)); }
@@ -47,7 +48,11 @@ function db_load() {
     $txt = file_get_contents(DB_FILE);
     if (strpos($txt, GUARD) === 0) $txt = substr($txt, strlen(GUARD));
     $db = json_decode($txt, true);
-    if (is_array($db)) return $db;
+    if (is_array($db)) {
+      if (empty($db['viewcode'])) { $db['viewcode'] = password_hash('1234', PASSWORD_DEFAULT); $db['viewDefault'] = true; }   // 예전 파일: 회사 코드 기본값
+      if (!isset($db['log'])) $db['log'] = array();
+      return $db;
+    }
     fail('저장 파일이 손상되었습니다. egg_data/db.php 를 확인해 주세요');
   }
   return array(
@@ -55,6 +60,7 @@ function db_load() {
     'pw' => array('staff' => password_hash('1111', PASSWORD_DEFAULT), 'admin' => password_hash('0000', PASSWORD_DEFAULT)),
     'pwDefault' => true, 'sessions' => array(), 'fails' => array(),
     'menu' => null, 'adjust' => array(), 'settings' => null,
+    'viewcode' => password_hash('1234', PASSWORD_DEFAULT), 'viewDefault' => true, 'log' => array(),
   );
 }
 function db_save(&$db) {
@@ -81,11 +87,57 @@ function data_of($db, $extra = array()) {
     if (!can_view('in') && !can_view('stock')) $in = array();
   }
   if ($ME) $extra['me'] = $ME;
+  if (!empty($GLOBALS['DAYS'])) { $from = date('Y-m-d', time() - (int)$GLOBALS['DAYS'] * 86400); $keep = function ($e) use ($from) { return substr(isset($e['at']) ? $e['at'] : '', 0, 10) >= $from; };
+    $out = array_values(array_filter($out, $keep)); $in = array_values(array_filter($in, $keep)); }
   return array_merge(array('ok' => true, 'rev' => $db['rev'], 'out' => $out, 'in' => $in, 'vehicles' => $db['vehicles'],
     'menu' => isset($db['menu']) ? $db['menu'] : null, 'adjust' => isset($db['adjust']) ? $db['adjust'] : array(),
     'settings' => isset($db['settings']) ? $db['settings'] : null), $extra);
 }
-function changed(&$db) { $db['rev'] = (int)$db['rev'] + 1; db_save($db); }
+function daily_backup($db) {     // 그날 처음 바뀔 때, 바뀌기 전 상태를 하루 1개 보관 (최근 14일)
+  $dir = DATA_DIR . '/backup'; if (!is_dir($dir)) @mkdir($dir, 0755, true); if (!is_dir($dir)) return;
+  if (!file_exists($dir . '/index.html')) @file_put_contents($dir . '/index.html', '');
+  $f = $dir . '/db-' . date('Ymd') . '.php'; if (file_exists($f)) return;
+  unset($db['sessions'], $db['fails']);
+  @file_put_contents($f, GUARD . json_encode($db, JSON_UNESCAPED_UNICODE));
+  $all = glob($dir . '/db-*.php'); if ($all && count($all) > 14) { sort($all); foreach (array_slice($all, 0, count($all) - 14) as $o) @unlink($o); }
+}
+function logit(&$db, $act, $detail = '') {
+  global $ME;
+  if (!isset($db['log']) || !is_array($db['log'])) $db['log'] = array();
+  $db['log'][] = array('at' => date('Y-m-d H:i'), 'who' => $ME ? $ME['name'] : '-', 'act' => $act, 'detail' => cut($detail, 160));
+  if (count($db['log']) > 1500) $db['log'] = array_slice($db['log'], -1500);
+}
+function changed(&$db) { daily_backup($db); $db['rev'] = (int)$db['rev'] + 1; db_save($db); }
+function clean_farm($fm, $by) {
+  if (!is_array($fm) || !isset($fm['houses']) || !is_array($fm['houses'])) return null;
+  $hs = array();
+  foreach ($fm['houses'] as $h) { if (!is_array($h)) continue; $hs[] = array('name' => cut(isset($h['name']) ? $h['name'] : '', 30), 'hatch' => cut(isset($h['hatch']) ? $h['hatch'] : '', 10), 'hens' => max(0, (int)(isset($h['hens']) ? $h['hens'] : 0))); if (count($hs) >= 60) break; }
+  $num = function ($k, $d) use ($fm) { return isset($fm[$k]) && is_numeric($fm[$k]) ? (float)$fm[$k] : $d; };
+  return array('sample' => false, 'crack' => $num('crack', 2), 'other' => $num('other', 1), 'mort' => $num('mort', 0.1), 'calib' => $num('calib', 1), 'houses' => $hs, 'at' => isset($fm['at']) ? cut($fm['at'], 20) : date('Y-m-d H:i'), 'by' => isset($fm['by']) ? cut($fm['by'], 20) : $by);
+}
+function fail_key_check(&$db, $key, $max, $mins) {   // 잠금: 같은 와이파이 전체가 아니라 그 사람(계정)만
+  global $now; $f = isset($db['fails'][$key]) ? $db['fails'][$key] : array('n' => 0, 't' => 0);
+  if ($f['n'] >= $max && $now - $f['t'] < $mins * 60) fail('여러 번 틀려서 ' . $mins . '분 동안 막혔습니다. 잠시 후 다시 해 주세요');
+  return $f;
+}
+function fail_key_add(&$db, $key, $f, $mins) { global $now; $db['fails'][$key] = array('n' => ($now - $f['t'] < $mins * 60 ? $f['n'] : 0) + 1, 't' => $now); db_save($db); sleep(1); }
+function new_session(&$db, $role, $uid) {
+  global $now, $req;
+  if (!empty($req['oldToken']) && isset($db['sessions'][(string)$req['oldToken']])) unset($db['sessions'][(string)$req['oldToken']]);   // 보기 모드 → 로그인으로 바꿈
+  $t = new_id('t');
+  $db['sessions'][$t] = array('role' => $role, 'uid' => $uid, 'exp' => $now + SESSION_HOURS * 3600, 'at' => date('Y-m-d H:i'), 'last' => date('Y-m-d H:i'),
+    'ua' => cut(isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '', 160));
+  return $t;
+}
+function me_of($db, $role, $uid) {
+  global $PERMS, $ME;
+  if ($role === 'admin') { $PERMS = perm_all(true); $ME = array('role' => 'admin', 'name' => '관리자'); }
+  elseif ($role === 'guest') { $PERMS = perm_all(false); foreach ($PERMS['view'] as $k => $v) $PERMS['view'][$k] = true; $ME = array('role' => 'guest', 'name' => '보기 모드'); }
+  elseif ($uid) { $PERMS = null; foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if ($u['id'] === $uid && !empty($u['active'])) { $PERMS = clean_perms($u['perms']); $ME = array('role' => 'staff', 'name' => $u['name']); }
+    if ($PERMS === null) return false; }
+  else { if (!empty($db['users'])) return false; $PERMS = perm_default(); $ME = array('role' => 'staff', 'name' => '공용 직원'); }
+  $ME['perms'] = $PERMS; return true;
+}
 
 /* ---------- 내역 정리 (이상한 값이 저장되지 않게) ---------- */
 function clean_entry($e, $role, $keepOk = false) {
@@ -184,39 +236,33 @@ $db = db_load();
 $now = time();
 foreach ($db['sessions'] as $t => $s) if ($s['exp'] < $now) unset($db['sessions'][$t]);
 
-/* ---------- 로그인 화면용: 등록된 직원 이름 ---------- */
-if ($action === 'staffnames') {
-  $n = array(); foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if (!empty($u['active'])) $n[] = $u['name'];
-  send(array('ok' => true, 'names' => $n));
-}
-/* ---------- 로그인 ---------- */
-if ($action === 'login') {
+$DAYS = isset($req['days']) ? max(0, min(400, (int)$req['days'])) : 0;
+
+/* ---------- 회사 코드 → 이 기기는 계속 '보기 모드' ---------- */
+if ($action === 'guest') {
   $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '-';
-  $f = isset($db['fails'][$ip]) ? $db['fails'][$ip] : array('n' => 0, 't' => 0);
-  if ($f['n'] >= MAX_FAILS && $now - $f['t'] < LOCK_MINUTES * 60) fail('비밀번호를 여러 번 틀려서 ' . LOCK_MINUTES . '분 동안 막혔습니다. 잠시 후 다시 해 주세요');
+  $f = fail_key_check($db, 'g:' . $ip, 30, 5);
+  if (!password_verify((string)(isset($req['code']) ? $req['code'] : ''), $db['viewcode'])) { fail_key_add($db, 'g:' . $ip, $f, 5); fail('회사 코드가 맞지 않습니다'); }
+  unset($db['fails']['g:' . $ip]);
+  $token = new_session($db, 'guest', null); db_save($db); me_of($db, 'guest', null);
+  send(data_of($db, array('token' => $token, 'role' => 'guest')));
+}
+/* ---------- 직원·관리자 로그인 (이 기기는 90일 동안 유지) ---------- */
+if ($action === 'login') {
   $role = isset($req['role']) ? $req['role'] : '';
   if ($role !== 'staff' && $role !== 'admin') fail('직원/관리자를 선택해 주세요');
   $pw = (string)(isset($req['pw']) ? $req['pw'] : ''); $uid = null; $okLogin = false; $users = isset($db['users']) ? $db['users'] : array();
+  $name = cut(isset($req['name']) ? $req['name'] : '', 20);
+  if ($role === 'staff' && $users && $name === '') fail('이름을 넣어 주세요');
+  $key = $role === 'admin' ? 'a:admin' : ($users ? 'a:s:' . $name : 'a:staff');
+  $f = fail_key_check($db, $key, MAX_FAILS, LOCK_MINUTES);
   if ($role === 'admin') $okLogin = password_verify($pw, $db['pw']['admin']);
-  elseif ($users) {      // 등록된 직원: 이름 + 본인 비밀번호
-    $name = cut(isset($req['name']) ? $req['name'] : '', 20);
-    if ($name === '') fail('이름을 골라 주세요');
-    foreach ($users as $u) if (!empty($u['active']) && $u['name'] === $name && password_verify($pw, $u['pin'])) { $okLogin = true; $uid = $u['id']; break; }
-  } else $okLogin = password_verify($pw, $db['pw']['staff']);   // 직원 등록 전: 공용 직원 비밀번호
-  if (!$okLogin) {
-    $db['fails'][$ip] = array('n' => ($now - $f['t'] < LOCK_MINUTES * 60 ? $f['n'] : 0) + 1, 't' => $now);
-    db_save($db); sleep(1);
-    fail($role === 'staff' && $users ? '이름 또는 비밀번호가 맞지 않습니다' : '비밀번호가 맞지 않습니다');
-  }
-  unset($db['fails'][$ip]);
-  $token = new_id('t');
-  $db['sessions'][$token] = array('role' => $role, 'uid' => $uid, 'exp' => $now + SESSION_HOURS * 3600);
-  db_save($db);
-  if ($role === 'admin') { $PERMS = perm_all(true); $ME = array('role' => 'admin', 'name' => '관리자'); }
-  elseif ($uid) { foreach ($users as $u) if ($u['id'] === $uid) { $PERMS = clean_perms($u['perms']); $ME = array('role' => 'staff', 'name' => $u['name']); } }
-  else { $PERMS = perm_default(); $ME = array('role' => 'staff', 'name' => '공용 직원'); }
-  $ME['perms'] = $PERMS;
-  send(data_of($db, array('token' => $token, 'role' => $role, 'defaultPw' => !empty($db['pwDefault']))));
+  elseif ($users) { foreach ($users as $u) if (!empty($u['active']) && $u['name'] === $name && password_verify($pw, $u['pin'])) { $okLogin = true; $uid = $u['id']; break; } }
+  else $okLogin = password_verify($pw, $db['pw']['staff']);
+  if (!$okLogin) { fail_key_add($db, $key, $f, LOCK_MINUTES); fail($role === 'staff' && $users ? '이름 또는 비밀번호가 맞지 않습니다' : '비밀번호가 맞지 않습니다'); }
+  unset($db['fails'][$key]);
+  $token = new_session($db, $role, $uid); me_of($db, $role, $uid); logit($db, '로그인', $ME['name']); db_save($db);
+  send(data_of($db, array('token' => $token, 'role' => $role, 'defaultPw' => !empty($db['pwDefault']), 'viewDefault' => !empty($db['viewDefault']))));
 }
 
 /* ---------- 여기부터는 로그인한 사람만 ---------- */
@@ -224,25 +270,68 @@ $token = isset($req['token']) ? (string)$req['token'] : '';
 if ($token === '' || !isset($db['sessions'][$token])) fail('login');
 $role = $db['sessions'][$token]['role'];
 $suid = isset($db['sessions'][$token]['uid']) ? $db['sessions'][$token]['uid'] : null;
-if ($role === 'admin') { $PERMS = perm_all(true); $ME = array('role' => 'admin', 'name' => '관리자'); }
-elseif ($suid) {
-  $fu = null; foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if ($u['id'] === $suid) $fu = $u;
-  if (!$fu || empty($fu['active'])) { unset($db['sessions'][$token]); db_save($db); fail('login'); }
-  $PERMS = clean_perms($fu['perms']); $ME = array('role' => 'staff', 'name' => $fu['name']);
-} else {
-  if (!empty($db['users'])) { unset($db['sessions'][$token]); db_save($db); fail('login'); }   // 직원 등록 후엔 공용 직원 로그인 끝
-  $PERMS = perm_default(); $ME = array('role' => 'staff', 'name' => '공용 직원');
+if (!me_of($db, $role, $suid)) {   // 공용 직원(직원 등록 후)·꺼진 직원 → 이 기기는 보기 모드로 (회사 코드 다시 안 넣음)
+  $db['sessions'][$token]['role'] = 'guest'; $db['sessions'][$token]['uid'] = null; db_save($db); $role = 'guest'; $suid = null; me_of($db, 'guest', null);
 }
-$ME['perms'] = $PERMS;
-if ($db['sessions'][$token]['exp'] - $now < (SESSION_HOURS - 1) * 3600) {   // 켜 두는 동안은 자동 연장 (모니터용)
-  $db['sessions'][$token]['exp'] = $now + SESSION_HOURS * 3600; db_save($db);
+if ($db['sessions'][$token]['exp'] - $now < (SESSION_HOURS - 1) * 3600) {   // 쓸 때마다 90일 연장 (한 시간에 한 번 기록)
+  $db['sessions'][$token]['exp'] = $now + SESSION_HOURS * 3600; $db['sessions'][$token]['last'] = date('Y-m-d H:i'); db_save($db);
 }
 function need_admin($role) { if ($role !== 'admin') fail('관리자만 할 수 있습니다'); }
 
 switch ($action) {
-  case 'logout':
+  case 'logout':   // 로그아웃 → 이 기기는 보기 모드로 (회사 코드 다시 안 넣음)
+    if (!empty($req['toGuest']) && $role !== 'guest') { logit($db, '로그아웃', $ME['name']); $db['sessions'][$token]['role'] = 'guest'; $db['sessions'][$token]['uid'] = null; db_save($db); me_of($db, 'guest', null); send(array('ok' => true, 'me' => $ME, 'role' => 'guest')); }
     unset($db['sessions'][$token]); db_save($db);
     send(array('ok' => true));
+
+  case 'staffnames':  // 로그인 창의 이름 목록 (회사 코드를 넣은 기기만)
+    $n = array(); foreach ((isset($db['users']) ? $db['users'] : array()) as $u) if (!empty($u['active'])) $n[] = $u['name'];
+    send(array('ok' => true, 'names' => $n));
+
+  case 'devices':  // 로그인된 기기 목록 (관리자)
+    need_admin($role);
+    $list = array(); $un = array(); foreach ((isset($db['users']) ? $db['users'] : array()) as $u) $un[$u['id']] = $u['name'];
+    foreach ($db['sessions'] as $t => $se) $list[] = array('key' => substr(sha1($t), 0, 12), 'role' => $se['role'], 'name' => $se['role'] === 'admin' ? '관리자' : ($se['role'] === 'guest' ? '보기 모드' : (!empty($se['uid']) ? (isset($un[$se['uid']]) ? $un[$se['uid']] : '(삭제된 직원)') : '공용 직원')),
+      'ua' => isset($se['ua']) ? $se['ua'] : '', 'at' => isset($se['at']) ? $se['at'] : '', 'last' => isset($se['last']) ? $se['last'] : '', 'me' => $t === $token);
+    usort($list, function ($a, $b) { return strcmp($b['last'], $a['last']); });
+    send(array('ok' => true, 'devices' => $list));
+
+  case 'devicekill': // 기기 원격 로그아웃 (관리자)
+    need_admin($role);
+    $k = isset($req['key']) ? (string)$req['key'] : '';
+    foreach ($db['sessions'] as $t => $se) if (substr(sha1($t), 0, 12) === $k) { unset($db['sessions'][$t]); logit($db, '기기 로그아웃', isset($se['ua']) ? $se['ua'] : ''); }
+    db_save($db);
+    send(array('ok' => true));
+
+  case 'log':      // 변경 기록 (관리자)
+    need_admin($role);
+    send(array('ok' => true, 'log' => array_reverse(array_slice(isset($db['log']) ? $db['log'] : array(), -400))));
+
+  case 'backup':   // 전체 백업 (관리자): 직원 명단·산란 예측까지
+    need_admin($role);
+    send(array('ok' => true, 'data' => array('app' => 'egg-erp', 'version' => 5, 'date' => date('Y-m-d H:i'), 'outOrders' => $db['out'], 'inOrders' => $db['in'], 'vehicles' => $db['vehicles'],
+      'menu' => isset($db['menu']) ? $db['menu'] : null, 'adjust' => isset($db['adjust']) ? $db['adjust'] : array(), 'settings' => isset($db['settings']) ? $db['settings'] : null,
+      'users' => isset($db['users']) ? $db['users'] : array(), 'farm' => isset($db['farm']) ? $db['farm'] : null)));
+
+  case 'setviewcode': // 회사 코드 변경 (관리자) → 보기 모드 기기는 다시 코드 입력
+    need_admin($role);
+    $c = trim((string)(isset($req['code']) ? $req['code'] : ''));
+    if (strlen($c) < 4 || strlen($c) > 20) fail('회사 코드는 4~20자리로 해 주세요');
+    $db['viewcode'] = password_hash($c, PASSWORD_DEFAULT); $db['viewDefault'] = false;
+    foreach ($db['sessions'] as $t => $se) if ($se['role'] === 'guest') unset($db['sessions'][$t]);
+    logit($db, '회사 코드 변경'); db_save($db);
+    send(array('ok' => true));
+
+  case 'renameitem': // 품목 이름 바꾸기 → 예전 기록도 같이 (관리자)
+    need_admin($role);
+    $m = mode_of($req); $n = 0;
+    foreach ((isset($req['pairs']) && is_array($req['pairs'])) ? $req['pairs'] : array() as $pr) {
+      if (!is_array($pr) || count($pr) < 2) continue; $from = cut($pr[0], 60); $to = cut($pr[1], 60); if ($from === '' || $to === '' || $from === $to) continue;
+      foreach ($db[$m] as $i => $e) foreach ($e['items'] as $k => $it) if ($it['name'] === $from) { $db[$m][$i]['items'][$k]['name'] = $to; $n++; }
+      logit($db, '품목 이름 변경', "$from → $to");
+    }
+    changed($db);
+    send(data_of($db, array('renamed' => $n)));
 
   case 'load':
     send(data_of($db, array('role' => $role)));
@@ -252,15 +341,20 @@ switch ($action) {
 
   case 'setsettings': // 안전재고·선입선출 기준 (관리자)
     need_admin($role);
-    $db['settings'] = clean_settings(isset($req['settings']) ? $req['settings'] : null); changed($db);
+    $db['settings'] = clean_settings(isset($req['settings']) ? $req['settings'] : null); logit($db, '안전재고·선입선출 설정'); changed($db);
     send(data_of($db));
 
   case 'add':      // 새 내역 저장 (등록 권한)
     $m = mode_of($req); need('save', '등록 권한이 없습니다'); if (!can_view($m)) fail('이 장부를 볼 권한이 없습니다');
     $e = clean_entry(isset($req['entry']) ? $req['entry'] : null, $role);
     $e['id'] = new_id('e'); $e['ok'] = false;
-    $db[$m][] = $e; changed($db);
-    send(data_of($db));
+    if (!empty($req['autoName'])) {   // 이름 없이 저장: 오늘 번호를 서버에서 매김 (폰마다 겹치지 않게)
+      $pre = cut(isset($req['entry']['client']) ? $req['entry']['client'] : '거래처', 10); $mx = 0; $today = date('Y-m-d');
+      foreach ($db[$m] as $x) if (substr($x['at'], 0, 10) === $today && preg_match('/^' . preg_quote($pre, '/') . ' (\d+)$/u', $x['client'], $mm)) $mx = max($mx, (int)$mm[1]);
+      $e['client'] = $pre . ' ' . ($mx + 1);
+    }
+    $db[$m][] = $e; logit($db, ($m === 'out' ? '출고' : '입고') . ' 등록', $e['client'] . ' · ' . count($e['items']) . '품목'); changed($db);
+    send(data_of($db, array('saved' => $e)));
 
   case 'update':   // 저장된 내역 수정 (수정 권한)
     $m = mode_of($req); need('edit', '수정 권한이 없습니다');
@@ -276,12 +370,13 @@ switch ($action) {
       }
     }
     if (!$found) { $e['id'] = new_id('e'); $e['ok'] = false; unset($e['okAt'], $e['okBy']); $db[$m][] = $e; }   // 그사이 지워졌으면 새로 추가
-    changed($db);
-    send(data_of($db));
+    logit($db, ($m === 'out' ? '출고' : '입고') . ' 수정', $e['client']); changed($db);
+    send(data_of($db, array('saved' => $e)));
 
   case 'delete':   // 내역 1건 삭제 (삭제 권한)
     need('delete', '삭제 권한이 없습니다');
     $m = mode_of($req); $id = isset($req['id']) ? (string)$req['id'] : '';
+    foreach ($db[$m] as $x) if ($x['id'] === $id) logit($db, ($m === 'out' ? '출고' : '입고') . ' 삭제', $x['client'] . (!empty($x['ok']) ? ' (승인됐던 내역)' : ''));
     $db[$m] = array_values(array_filter($db[$m], function ($x) use ($id) { return $x['id'] !== $id; }));
     changed($db);
     send(data_of($db));
@@ -289,8 +384,12 @@ switch ($action) {
   case 'clear':    // 전체 삭제 (삭제 권한)
     need('delete', '삭제 권한이 없습니다');
     $m = mode_of($req);
-    $db[$m] = array(); changed($db);
-    send(data_of($db));
+    $day = (isset($req['day']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $req['day'])) ? $req['day'] : date('Y-m-d');
+    $before = count($db[$m]);   // 지난 기록·승인된 기록은 지키고, 그날 승인 전 것만 지움
+    $db[$m] = array_values(array_filter($db[$m], function ($x) use ($day) { return !(substr($x['at'], 0, 10) === $day && empty($x['ok'])); }));
+    $nRem = $before - count($db[$m]);
+    logit($db, ($m === 'out' ? '출고' : '입고') . ' 일괄 삭제', "$day 승인 전 {$nRem}건"); changed($db);
+    send(data_of($db, array('removed' => $nRem)));
 
   case 'vehicles': // 차량 목록 저장 (등록 권한)
     need('save', '등록 권한이 없습니다');
@@ -304,6 +403,11 @@ switch ($action) {
     if (isset($req['out']) && is_array($req['out'])) $db['out'] = clean_list($req['out'], $role);
     if (isset($req['in']) && is_array($req['in'])) $db['in'] = clean_list($req['in'], $role);
     if (array_key_exists('menu', $req)) $db['menu'] = clean_menu($req['menu']);
+    if (isset($req['users']) && is_array($req['users'])) { $us = array(); foreach ($req['users'] as $u) { if (!is_array($u) || empty($u['name']) || empty($u['pin']) || strpos((string)$u['pin'], '$2') !== 0) continue;
+        $us[] = array('id' => (isset($u['id']) && preg_match('/^u[0-9a-f]{4,40}$/', $u['id'])) ? $u['id'] : new_id('u'), 'name' => cut($u['name'], 20), 'active' => !empty($u['active']), 'perms' => clean_perms(isset($u['perms']) ? $u['perms'] : null), 'pin' => (string)$u['pin']); }
+      $db['users'] = $us; }
+    if (isset($req['farm']) && is_array($req['farm'])) { $cf = clean_farm($req['farm'], $ME['name']); if ($cf) $db['farm'] = $cf; }
+    logit($db, '백업 복원');
     if (isset($req['settings']) && is_array($req['settings'])) $db['settings'] = clean_settings($req['settings']);
     if (isset($req['adjust']) && is_array($req['adjust'])) $db['adjust'] = clean_adjust($req['adjust']);
     if (isset($req['vehicles']) && is_array($req['vehicles'])) { $vs = array(); foreach ($req['vehicles'] as $v) { $v = cut($v, 20); if ($v !== '' && !in_array($v, $vs, true)) $vs[] = $v; } $db['vehicles'] = $vs; }
@@ -315,7 +419,8 @@ switch ($action) {
     $m = mode_of($req); $id = isset($req['id']) ? (string)$req['id'] : ''; $ok = !empty($req['ok']);
     foreach ($db[$m] as $i => $x) if ($x['id'] === $id) {
       $db[$m][$i]['ok'] = $ok;
-      if ($ok) { $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = 'admin'; } else unset($db[$m][$i]['okAt'], $db[$m][$i]['okBy']);
+      if ($ok) { $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = $ME['name']; } else unset($db[$m][$i]['okAt'], $db[$m][$i]['okBy']);
+      logit($db, $ok ? '승인' : '승인 취소', ($m === 'out' ? '출고 ' : '입고 ') . $x['client']);
     }
     changed($db);
     send(data_of($db));
@@ -326,13 +431,14 @@ switch ($action) {
     $found = false;
     foreach ($db['out'] as $i => $x) if ($x['id'] === $id) {
       $found = true;
-      if (!empty($req['cancel'])) { need_admin($role); unset($db['out'][$i]['chk']); break; }
+      if (!empty($req['cancel'])) { need_admin($role); unset($db['out'][$i]['chk']); logit($db, '검수 취소', $x['client']); break; }
       $c = clean_chk(isset($req['chk']) ? $req['chk'] : null, $x['items'], $role);
       if (!$c) fail('검수 내용이 올바르지 않습니다');
       unset($c['at'], $c['by']); $c['at'] = date('Y-m-d H:i'); $c['by'] = $role;
       $db['out'][$i]['chk'] = $c;
       // 승인된 뒤 검수에서 수량이 다르게 나오면 다시 승인 받도록
       if ($c['diff'] && !empty($x['ok'])) { $db['out'][$i]['ok'] = false; unset($db['out'][$i]['okAt'], $db['out'][$i]['okBy']); }
+      logit($db, '검수', $x['client'] . ($c['diff'] ? ' (수량 차이)' : '') . ' · ' . $c['who']);
       break;
     }
     if (!$found) fail('출고 내역을 찾을 수 없습니다 (그사이 수정·삭제되었을 수 있어요)');
@@ -341,13 +447,13 @@ switch ($action) {
 
   case 'approveall': // 대기 중인 것 모두 승인 (승인 권한)
     need('approve', '승인 권한이 없습니다');
-    foreach (array('out', 'in') as $m) foreach ($db[$m] as $i => $x) if (empty($x['ok'])) { $db[$m][$i]['ok'] = true; $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = 'admin'; }
-    changed($db);
+    $nOk = 0; foreach (array('out', 'in') as $m) foreach ($db[$m] as $i => $x) if (empty($x['ok'])) { $db[$m][$i]['ok'] = true; $db[$m][$i]['okAt'] = date('Y-m-d H:i'); $db[$m][$i]['okBy'] = $ME['name']; $nOk++; }
+    logit($db, '모두 승인', $nOk . '건'); changed($db);
     send(data_of($db));
 
   case 'setmenu':  // 품목 설정 저장 (관리자)
     need_admin($role);
-    $db['menu'] = clean_menu(isset($req['menu']) ? $req['menu'] : null); changed($db);
+    $db['menu'] = clean_menu(isset($req['menu']) ? $req['menu'] : null); logit($db, '품목 설정 변경'); changed($db);
     send(data_of($db));
 
   case 'adjust':   // 재고 조정 추가 (관리자)
@@ -355,7 +461,7 @@ switch ($action) {
     if (!isset($db['adjust'])) $db['adjust'] = array();
     $a = clean_adjust(array(array('group' => isset($req['group']) ? $req['group'] : '', 'delta' => isset($req['delta']) ? $req['delta'] : 0, 'note' => isset($req['note']) ? $req['note'] : '')));
     if (!$a) fail('재고 묶음을 선택해 주세요');
-    $db['adjust'][] = $a[0]; $db['adjust'] = array_slice($db['adjust'], -500); changed($db);
+    $db['adjust'][] = $a[0]; $db['adjust'] = array_slice($db['adjust'], -500); logit($db, '재고 맞추기', $a[0]['group'] . ' ' . $a[0]['delta'] . '알'); changed($db);
     send(data_of($db));
 
   case 'deladjust': // 재고 조정 삭제 (관리자)
@@ -391,9 +497,9 @@ switch ($action) {
       if (count($new) >= 100) break;
     }
     foreach ($old as $id => $u) if (!isset($names[$u['name']])) { $still = false; foreach ($new as $r) if ($r['id'] === $id) $still = true; if (!$still) $kill[$id] = 1; }
-    foreach ($db['sessions'] as $t => $se) if (!empty($se['uid']) && isset($kill[$se['uid']])) unset($db['sessions'][$t]);
-    if ($new && empty($db['users'])) foreach ($db['sessions'] as $t => $se) if ($se['role'] === 'staff' && empty($se['uid'])) unset($db['sessions'][$t]);   // 공용 직원 로그인 끝
-    $db['users'] = $new; db_save($db);
+    foreach ($db['sessions'] as $t => $se) if (!empty($se['uid']) && isset($kill[$se['uid']])) { $db['sessions'][$t]['role'] = 'guest'; $db['sessions'][$t]['uid'] = null; }   // 그 직원 기기는 보기 모드로
+    if ($new && empty($db['users'])) foreach ($db['sessions'] as $t => $se) if ($se['role'] === 'staff' && empty($se['uid'])) $db['sessions'][$t]['role'] = 'guest';   // 공용 직원 로그인 끝 → 보기 모드
+    $db['users'] = $new; logit($db, '직원·권한 저장', count($new) . '명'); db_save($db);
     send(array('ok' => true, 'users' => users_public($db)));
 
   case 'farmload': // 산란 예측 불러오기 (산란 예측 보기)
@@ -402,12 +508,9 @@ switch ($action) {
 
   case 'farmsave': // 산란 예측 저장 (산란 예측 수정)
     need('farmedit', '산란 예측 수정 권한이 없습니다');
-    $fm = isset($req['farm']) ? $req['farm'] : null;
-    if (!is_array($fm) || !isset($fm['houses']) || !is_array($fm['houses'])) fail('형식이 올바르지 않습니다');
-    $hs = array();
-    foreach ($fm['houses'] as $h) { if (!is_array($h)) continue; $hs[] = array('name' => cut(isset($h['name']) ? $h['name'] : '', 30), 'hatch' => cut(isset($h['hatch']) ? $h['hatch'] : '', 10), 'hens' => max(0, (int)(isset($h['hens']) ? $h['hens'] : 0))); if (count($hs) >= 60) break; }
-    $num = function ($k, $d) use ($fm) { return isset($fm[$k]) && is_numeric($fm[$k]) ? (float)$fm[$k] : $d; };
-    $db['farm'] = array('sample' => false, 'crack' => $num('crack', 2), 'other' => $num('other', 1), 'mort' => $num('mort', 0.1), 'calib' => $num('calib', 1), 'houses' => $hs, 'at' => date('Y-m-d H:i'), 'by' => $ME['name']);
+    $cf = clean_farm(isset($req['farm']) ? $req['farm'] : null, $ME['name']);
+    if (!$cf) fail('형식이 올바르지 않습니다');
+    $cf['at'] = date('Y-m-d H:i'); $cf['by'] = $ME['name']; $db['farm'] = $cf;
     db_save($db);
     send(array('ok' => true, 'farm' => $db['farm']));
 
@@ -424,8 +527,9 @@ switch ($action) {
     if ($a !== '') $db['pw']['staff'] = password_hash($a, PASSWORD_DEFAULT);
     if ($b !== '') $db['pw']['admin'] = password_hash($b, PASSWORD_DEFAULT);
     $db['pwDefault'] = false;
-    // 비밀번호를 바꾸면 나 말고 다른 기기는 모두 다시 로그인
-    foreach ($db['sessions'] as $t => $s) if ($t !== $token) unset($db['sessions'][$t]);
+    // 바꾼 비밀번호를 쓰던 기기만 다시 로그인 (직원 개인 로그인·보기 모드는 그대로)
+    foreach ($db['sessions'] as $t => $se) if ($t !== $token && (($b !== '' && $se['role'] === 'admin') || ($a !== '' && $se['role'] === 'staff' && empty($se['uid'])))) unset($db['sessions'][$t]);
+    logit($db, '비밀번호 변경', ($b !== '' ? '관리자 ' : '') . ($a !== '' ? '공용 직원' : ''));
     db_save($db);
     send(array('ok' => true));
 }

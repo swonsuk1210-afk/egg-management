@@ -971,6 +971,33 @@ body.no-print .need-print{display:none!important}
 @media (max-width:600px){.um-row{grid-template-columns:1fr 1fr}.um-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .acct-btn{width:38px;height:38px;border-radius:10px;border:0;background:transparent;color:#374151;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
 .acct-btn svg{width:21px;height:21px}
+/* ===== 회사 코드 · 로그인 창 ===== */
+.egg-gate{position:fixed;inset:0;z-index:4600;background:#F4F5F7;display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--font)}
+body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
+.eg-card{background:#fff;border:1px solid #E4E7EC;border-radius:18px;padding:26px 22px;max-width:360px;width:100%;text-align:center;box-shadow:0 6px 24px rgba(16,24,40,.08)}
+.eg-card .eg-logo{width:52px;height:52px;border-radius:14px;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.eg-card .eg-logo svg{width:30px;height:30px;fill:#fff;stroke:none}
+.eg-card>b{display:block;font-size:20px;margin-bottom:6px;color:#101828}
+.eg-card p{color:#475467;font-size:14px;line-height:1.55;margin:0 0 14px}
+.eg-card input,.el-in{width:100%;padding:13px 14px;border:1px solid #D0D5DD;border-radius:10px;font-size:17px;font-family:var(--font);text-align:center;letter-spacing:2px;margin-bottom:8px;background:#fff;color:#101828}
+.el-in{text-align:left;letter-spacing:0;font-size:15.5px}
+.eg-err{color:#B42318;font-size:13px;min-height:18px;margin:2px 0 6px;font-weight:600}
+.eg-ok{width:100%;min-height:50px;border:0;border-radius:10px;background:#1D4ED8;color:#fff;font-size:16px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.eg-link{margin-top:12px;border:0;background:none;color:#475467;font-size:13.5px;text-decoration:underline;cursor:pointer;font-family:var(--font)}
+.el-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 10px}
+.el-tabs button{min-height:44px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font);color:#344054}
+.el-tabs button.on{background:#101828;border-color:#101828;color:#fff}
+.el-hint{font-size:12px;color:#667085;margin:4px 0 0}
+.el-lb{display:block;font-size:12.5px;font-weight:600;color:#475467;margin:8px 0 4px}.el-lb small{font-weight:500;color:#667085}
+.am-it{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border-style:solid!important}
+.am-it small{font-size:11.5px;color:#667085;font-weight:500;margin-top:2px}
+.dv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #E4E7EC;font-size:14px}
+.dv small{color:#667085;font-size:12px}.dv-me{font-size:11px;background:#ECFDF3;color:#027A48;border-radius:6px;padding:1px 6px}
+.lg{display:grid;grid-template-columns:auto auto auto 1fr;gap:8px;padding:7px 2px;border-bottom:1px solid #F2F4F7;font-size:13px;align-items:baseline}
+.lg-t{color:#667085;font-size:12px;white-space:nowrap}.lg-a{color:#1D4ED8;font-weight:600;white-space:nowrap}
+.egg-toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1D2939;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:5000;max-width:90vw;text-align:center}
+@media (max-width:600px){.lg{grid-template-columns:auto 1fr;}.lg span:last-child{grid-column:1/-1}}
+.view-date{padding:6px 10px;border:1px solid #D0D5DD;border-radius:8px;font-family:var(--font);font-size:13px;margin-left:8px;background:#fff;color:#101828}
 </style>
 </head>
 <body>
@@ -1112,6 +1139,7 @@ function loadStaffNames(){
   api('staffnames').then(j=>{const ln=$('loginName');if(!ln)return;ln.innerHTML=j.names&&j.names.length?'<option value="">이름을 고르세요</option>'+j.names.map(n=>`<option>${esc(n)}</option>`).join(''):'';const last=lsGet('egg_last_name','');if(last&&(j.names||[]).includes(last))ln.value=last;pickRole(loginRole);}).catch(()=>{});
 }
 function showLogin(){
+  if(SERVER){$('loginModal').style.display='none';if(window.eggAuthGate)eggAuthGate();return;}
   $('loginPw').value='';pickRole('staff');if(SERVER)loadStaffNames();
   $('loginHint').style.display=(SERVER?lsGet('egg_srv_pwset','0')==='1':(lsGet('egg_pw_staff','')&&lsGet('egg_pw_admin','')))?'none':'block';
   $('loginModal').style.display='flex';
@@ -1119,12 +1147,12 @@ function showLogin(){
 function doLogin(){
   if(SERVER)return srvLogin();
   if(pwHash($('loginPw').value)!==pwGet(loginRole)){const e=$('loginError');e.innerText='비밀번호가 맞지 않습니다';e.style.display='block';$('loginPw').value='';return;}
-  role=loginRole;try{sessionStorage.setItem('egg_role',role);}catch(e){}
+  role=loginRole;try{localStorage.setItem('egg_role',role);}catch(e){}
   applyRoleUI();$('loginModal').style.display='none';
   showToast(`${window.eggWho?eggWho():(isAdmin()?'관리자':'직원')}님 로그인했습니다`);
 }
-function logout(){if(SERVER){if(srvToken)api('logout').catch(()=>{});srvToken=null;try{sessionStorage.removeItem('egg_token');}catch(e){}}role=null;try{['egg_role','egg_perms','egg_name'].forEach(k=>sessionStorage.removeItem(k));}catch(e){}applyRoleUI();if(window.EGG_applyPerms)EGG_applyPerms();showLogin();}
-function openAccountMenu(){
+function logout(){if(SERVER&&window.eggLogoutToGuest){eggLogoutToGuest();return;}if(SERVER){if(srvToken)api('logout').catch(()=>{});srvToken=null;try{localStorage.removeItem('egg_token');}catch(e){}}role=null;try{['egg_role','egg_perms','egg_name'].forEach(k=>localStorage.removeItem(k));}catch(e){}applyRoleUI();if(window.EGG_applyPerms)EGG_applyPerms();showLogin();}
+function __pageAccountMenu(){
   const btns=[{t:'닫기',bg:'#64748b'},{t:'로그아웃',bg:'#dc2626',fn:logout}];
   if(isAdmin()){btns.push({t:'🔑 비밀번호 변경',bg:'#0b57d0',fn:openPwChange},{t:'직원·권한 관리',bg:'#6941C6',fn:()=>window.openUsers&&openUsers()});btns.push({t:'🧺 품목 관리',bg:'#146c2e',fn:()=>openMenuEditor(MODES[0])});}
   showHtmlDialog(`<div style="font-size:16px;font-weight:900">${esc(window.eggWho?eggWho():(isAdmin()?'관리자':'직원'))}님 로그인 중</div>`,btns);
@@ -1143,8 +1171,8 @@ function openPwChange(){
    }}]);
 }
 function initAuth(){
-  if(SERVER)return srvInitAuth();
-  let r=null;try{r=sessionStorage.getItem('egg_role');}catch(e){}
+  if(SERVER){$('loginModal').style.display='none';return srvInitAuth();}
+  let r=null;try{r=localStorage.getItem('egg_role');}catch(e){}
   if(r==='staff'||r==='admin'){role=r;applyRoleUI();$('loginModal').style.display='none';}else showLogin();
 }
 
@@ -1158,13 +1186,14 @@ async function api(action,body){
   try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:srvToken}))});}
   catch(e){throw new Error('인터넷 연결을 확인해 주세요');}
   let j;try{j=await r.json();}catch(e){throw new Error('서버 응답 오류('+r.status+') · egg_api.php 가 같은 폴더에 있는지 확인해 주세요');}
-  if(j&&j.error==='login'){srvToken=null;try{['egg_token','egg_role','egg_perms','egg_name'].forEach(k=>sessionStorage.removeItem(k));}catch(e){}if(window.EGG_applyPerms)EGG_applyPerms();role=null;applyRoleUI();showLogin();throw new Error('로그인이 끝났습니다. 다시 로그인해 주세요');}
+  if(j&&j.error==='login'){srvToken=null;try{['egg_token','egg_role','egg_perms','egg_name'].forEach(k=>localStorage.removeItem(k));}catch(e){}if(window.EGG_applyPerms)EGG_applyPerms();role=null;applyRoleUI();showLogin();throw new Error('로그인이 끝났습니다. 다시 로그인해 주세요');}
   if(!j||!j.ok)throw new Error((j&&j.error)||'서버 오류');
-  if(j.me){try{sessionStorage.setItem('egg_perms',JSON.stringify(j.me.perms));sessionStorage.setItem('egg_name',j.me.name);}catch(x){}if(window.EGG_applyPerms)EGG_applyPerms();}
+  if(j.me){try{localStorage.setItem('egg_perms',JSON.stringify(j.me.perms));localStorage.setItem('egg_name',j.me.name);localStorage.setItem('egg_role',j.me.role);}catch(x){}if(j.me.role&&typeof role!=='undefined'&&role!==j.me.role){role=j.me.role;applyRoleUI();}if(window.EGG_applyPerms)EGG_applyPerms();}
   return j;
 }
 function srvEditId(m){return lsGet('egg_edit_'+m,'');}
 function srvSetEditId(m,id){lsSet('egg_edit_'+m,id||'');}
+window.onEggAuth=function(){let t=null,r=null;try{t=localStorage.getItem('egg_token');r=localStorage.getItem('egg_role');}catch(e){}srvToken=t;role=r;applyRoleUI();srvRev=-1;srvSync().catch(()=>{});};
 function srvSaveChecked(){MODES.forEach(m=>{const map={};S[m].saved.forEach(e=>{if(e.id&&!e.checked)map[e.id]=false;});saveJSON('egg_checked_'+m,map);});}
 function srvApply(j){
   saveJSON('egg_saved_out_orders',j.out||[]);saveJSON('egg_saved_in_orders',j.in||[]);saveJSON('egg_vehicles',j.vehicles||[]);
@@ -1181,7 +1210,7 @@ async function srvLogin(){
   try{
     const j=await api('login',{role:loginRole,pw:$('loginPw').value,name:($('loginName')&&$('loginName').value)||''});
     if(loginRole==='staff'&&$('loginName')&&$('loginName').value)lsSet('egg_last_name',$('loginName').value);
-    srvToken=j.token;role=j.role;try{sessionStorage.setItem('egg_token',srvToken);sessionStorage.setItem('egg_role',role);}catch(x){}if(window.EGG_applyPerms)EGG_applyPerms();
+    srvToken=j.token;role=j.role;try{localStorage.setItem('egg_token',srvToken);localStorage.setItem('egg_role',role);}catch(x){}if(window.EGG_applyPerms)EGG_applyPerms();
     lsSet('egg_srv_pwset',j.defaultPw?'0':'1');
     applyRoleUI();$('loginModal').style.display='none';srvApply(j);
     showToast(`${window.eggWho?eggWho():(isAdmin()?'관리자':'직원')}님 로그인했습니다`);
@@ -1189,8 +1218,9 @@ async function srvLogin(){
   }catch(x){e.innerText=x.message;e.style.display='block';$('loginPw').value='';}
 }
 function srvInitAuth(){
-  let t=null,r=null;try{t=sessionStorage.getItem('egg_token');r=sessionStorage.getItem('egg_role');}catch(e){}
-  if(t&&(r==='staff'||r==='admin')){srvToken=t;role=r;applyRoleUI();$('loginModal').style.display='none';srvSync().catch(e=>showToast('❌ 불러오기 실패: '+e.message));}
+  let t=null,r=null;try{t=localStorage.getItem('egg_token');r=localStorage.getItem('egg_role');}catch(e){}
+  if(typeof cur==='function'&&typeof srvEditId==='function')MODES.forEach(m=>{try{if(srvEditId(m)&&!cur(m).length)srvSetEditId(m,'');}catch(e){}});   // 수정하다 그만둔 내역이 숨어 있지 않게
+  if(t&&(r==='staff'||r==='admin'||r==='guest')){srvToken=t;role=r;applyRoleUI();$('loginModal').style.display='none';srvSync().catch(e=>showToast('❌ 불러오기 실패: '+e.message));}
   else showLogin();
   setInterval(()=>{if(document.visibilityState==='visible')srvSync().catch(()=>{});},20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')srvSync().catch(()=>{});});
@@ -1265,11 +1295,11 @@ function okBadge(e,m){return chkBadge(e,m)+(e&&e.ok?'<span class="ok-badge ok">�
 let medM='out',medList=[];
 function openMenuEditor(m){
   if(!needAdmin())return;
-  medM=m;medList=MENU[m].map(x=>{const f=itemInfo(m,x.name);return{name:x.name,eggs:f.eggs,group:f.group,btns:(x.btns||[]).join(',')};});
+  medM=m;medList=MENU[m].map(x=>{const f=itemInfo(m,x.name);return{orig:x.name,name:x.name,eggs:f.eggs,group:f.group,btns:(x.btns||[]).join(',')};});
   $('medTitle').innerText=`🧺 ${MODE_LABEL[m]} 품목 관리`;medRender();$('menuEditModal').style.display='flex';
 }
 function closeMenuEditor(){$('menuEditModal').style.display='none';}
-function medRead(){document.querySelectorAll('#medRows .med-row').forEach((r,i)=>{const g=f=>r.querySelector(`[data-f="${f}"]`).value;medList[i]={name:g('name').trim(),eggs:g('eggs'),group:g('group').trim(),btns:g('btns')};});}
+function medRead(){document.querySelectorAll('#medRows .med-row').forEach((r,i)=>{const g=f=>r.querySelector(`[data-f="${f}"]`).value;medList[i]=Object.assign({},medList[i],{name:g('name').trim(),eggs:g('eggs'),group:g('group').trim(),btns:g('btns')});});}
 function medRender(){
   const groups=new Set();Object.keys(MENU).forEach(k=>MENU[k].forEach(x=>{const g=itemInfo(k,x.name).group;if(g)groups.add(g);}));medList.forEach(x=>{if(x.group)groups.add(x.group);});
   $('medGroups').innerHTML=[...groups].map(g=>`<option value="${esc(g)}">`).join('');
@@ -1295,6 +1325,8 @@ async function medSave(){
     if(SERVER){const j=await api('setmenu',{menu:cfg});srvApply(j);}
     else{saveJSON('egg_menu',cfg);applyMenuCfg(cfg);refreshUI();}
     closeMenuEditor();showToast('품목을 저장했습니다');
+    const pairs=medList.filter(x=>x.orig&&x.name&&x.orig!==x.name).map(x=>[x.orig,x.name]);
+    if(SERVER&&pairs.length)showCustomConfirm(`품목 이름을 바꿨어요.\n${pairs.map(p=>p[0]+' → '+p[1]).join('\n')}\n\n예전 기록의 품목 이름도 같이 바꿀까요?\n(안 바꾸면 예전 기록이 재고 계산에서 빠질 수 있어요)`,async()=>{try{const j=await api('renameitem',{m:medM,pairs});srvApply(j);showToast(`예전 기록 ${j.renamed}줄의 이름을 바꿨어요`);}catch(e){showToast('❌ '+e.message);}});
   }catch(e){showToast('❌ 저장 실패: '+e.message);}
 }
 
@@ -1316,7 +1348,7 @@ function rStock(D){
 function rOpts(){return{type:$('rType').value,from:$('rFrom').value,to:$('rTo').value,okOnly:$('rOk').checked};}
 function rRange(n){const d=new Date();$('rTo').value=fmtDate(d);if(n==='m')d.setDate(1);else d.setDate(d.getDate()-n);$('rFrom').value=fmtDate(d);}
 function openReport(defType){
-  if(!needPerm('print'))return;
+  if(!needPerm('print',()=>openReport(defType)))return;
   const t=todayStr();
   showHtmlDialog(`<div style="font-size:16px;font-weight:900;margin-bottom:10px">🖨️ 인쇄 · PDF · 엑셀</div><div style="text-align:left">
     <label class="field-label">무엇을</label><select id="rType" class="client-input" style="width:100%;margin-bottom:8px">${Object.keys(RPT_TYPES).map(k=>`<option value="${k}" ${k===defType?'selected':''}>${RPT_TYPES[k]}</option>`).join('')}</select>
@@ -1443,11 +1475,11 @@ function srvApply(j){
   if(j.settings!==undefined)saveJSON('egg_settings',j.settings);
   srvRev=j.rev;lastSync=new Date();refreshUI();
 }
-function srvSync(){if(!srvToken)return Promise.resolve();return api('rev').then(r=>{if(r.rev!==srvRev)return api('load').then(srvApply);});}
+function srvSync(){if(!srvToken)return Promise.resolve();return api('rev').then(r=>{if(r.rev!==srvRev)return api('load',{days:62}).then(srvApply);});}
 function loadLocal(){S.out.saved=loadJSON('egg_saved_out_orders',[]);S.in.saved=loadJSON('egg_saved_in_orders',[]);applyMenuCfg(loadJSON('egg_menu',null));}
 function saveLocalLists(){saveJSON('egg_saved_out_orders',S.out.saved);}
 function refreshUI(){renderCheck();}
-function openAccountMenu(){
+function __pageAccountMenu(){
   const btns=[{t:'닫기',bg:'#64748b'},{t:'로그아웃',bg:'#dc2626',fn:logout}];
   if(isAdmin())btns.push({t:'🔑 비밀번호 변경',bg:'#0b57d0',fn:openPwChange},{t:'직원·권한 관리',bg:'#6941C6',fn:()=>window.openUsers&&openUsers()});
   showHtmlDialog(`<div style="font-size:16px;font-weight:900">${esc(window.eggWho?eggWho():(isAdmin()?'관리자':'직원'))}님 로그인 중</div>`,btns);
@@ -1504,7 +1536,7 @@ function insStep(k,n){insQ[k]=Math.max(0,insQ[k]+n);insOk[k]=true;insRender();}
 function insAllOk(){const e=S.out.saved[insIdx];insQ=e.items.map(it=>it.qty);insOk=e.items.map(()=>true);insRender();}
 function closeInspect(){$('insModal').style.display='none';insIdx=-1;}
 function submitInspect(force){
-  if(!needPerm('inspect'))return;
+  if(!needPerm('inspect',()=>submitInspect(force)))return;
   const e=S.out.saved[insIdx];if(!e)return;
   if(insOk.some(v=>!v)){showToast('✔를 안 누른 품목이 있어요. 하나씩 확인해 주세요');return;}
   const who=$('insWho').value.trim();
@@ -1642,14 +1674,26 @@ initCheck();initAuth();
   const VIEW_L={out:'출고',check:'검수',in:'입고',stock:'재고',car:'차량',partner:'입고농장',farm:'산란 예측'};
   const ACT_L={save:'출고·입고 등록',edit:'저장 내역 수정',inspect:'출고 검수',approve:'승인 (재고 반영)',delete:'삭제',print:'인쇄·PDF·엑셀',carlog:'차량 주행·사진 기록',caredit:'차량 정보 수정',partnernews:'농장 소식 올리기',partneredit:'농장 정보 수정',farmedit:'산란 예측 수정'};
   const HREF={out:'egg-out.html',check:'egg-check.html',in:'egg-in.html',stock:'egg-stock.html',car:'car.html',partner:'partner.html',farm:'farm.html'};
-  const ss=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
+  const ss=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  const sset=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}};
+  // 예전(탭에만 기억) 로그인 정보 옮기기
+  try{const SSt=window['session'+'Storage'];if(!localStorage.getItem('egg_token')&&SSt.getItem('egg_token'))['egg_token','egg_role','egg_perms','egg_name'].forEach(k=>{const v=SSt.getItem(k);if(v)localStorage.setItem(k,v);SSt.removeItem(k);});}catch(e){}
   const who=()=>({role:ss('egg_role'),name:ss('egg_name')||'',perms:(()=>{try{return JSON.parse(ss('egg_perms')||'null')}catch(e){return null}})()});
   window.eggWho=()=>{const w=who();return w.role==='admin'?'관리자':(w.name||'직원');};
-  window.eggCan=k=>{const w=who();if(!w.role||w.role==='admin'||!w.perms)return true;return !!(w.perms.act&&w.perms.act[k]);};
+  window.eggCan=k=>{const w=who();if(w.role==='admin')return true;if(w.role==='guest')return false;if(!w.role||!w.perms)return true;return !!(w.perms.act&&w.perms.act[k]);};
   window.eggCanView=k=>{const w=who();if(!w.role||w.role==='admin'||!w.perms)return true;return !!(w.perms.view&&w.perms.view[k]);};
-  window.needPerm=k=>{if(window.eggCan(k))return true;(window.showToast||alert)('권한이 없습니다. 관리자에게 요청해 주세요');return false;};
+  window.needPerm=(k,retry)=>{
+    if(window.eggCan(k))return true;
+    const w=who();
+    if(w.role==='guest'||(!w.role&&isSrv()))askLogin(`'${ACT_L[k]||'이 기능'}'은(는) 로그인이 필요해요.\n로그인할까요?`,retry);
+    else toast(`${w.name||'직원'}님은 '${ACT_L[k]||k}' 권한이 없어요. 관리자에게 요청해 주세요`);
+    return false;};
+  window.needAdmin=(retry)=>{
+    const w=who();if(w.role==='admin'||(!isSrv()&&typeof window.isAdmin==='function'&&isAdmin()))return true;
+    if(w.role==='guest'||!w.role)askLogin('관리자만 할 수 있어요.\n관리자로 로그인할까요?',retry,'admin');else toast('관리자만 할 수 있습니다');
+    return false;};
   function applyPerms(){
-    const w=who(),lim=w.role&&w.role!=='admin'&&w.perms;
+    const w=who(),lim=w.role==='staff'&&w.perms;
     Object.keys(ACT_L).forEach(k=>document.body.classList.toggle('no-'+k,!!lim&&!(w.perms.act||{})[k]));
     const hideView=k=>!!lim&&!(w.perms.view||{})[k];
     document.querySelectorAll('.tabbar a[class*="tab-"]').forEach(a=>{const k=([...a.classList].find(c=>c.indexOf('tab-')===0)||'').slice(4);a.classList.toggle('perm-hide',hideView(k));});
@@ -1674,18 +1718,130 @@ initCheck();initAuth();
     return j;
   }
   function eggLogout(){
-    if(typeof window.logout==='function'&&document.getElementById('loginModal')){window.logout();return;}
-    const t=ss('egg_token');if(t)eggApi('logout').catch(()=>{});
-    try{['egg_token','egg_role','egg_perms','egg_name'].forEach(k=>sessionStorage.removeItem(k));}catch(e){}
-    location.href='egg-stock.html';
+    eggApi('logout',{toGuest:true}).then(j=>{setAuth(null,'guest',j.me);toast('로그아웃했어요 · 보기 모드');afterAuth();}).catch(()=>{['egg_token','egg_role','egg_perms','egg_name'].forEach(k=>sset(k,null));afterAuth();});
   }
+  window.eggLogoutToGuest=eggLogout;
+  const isSrv=()=>/^https?:$/.test(location.protocol);
+  const toast=m=>(window.showToast||((t)=>{const d=document.createElement('div');d.className='egg-toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}))(m);
+  function setAuth(token,role,me){
+    if(token)sset('egg_token',token);sset('egg_role',role);
+    if(me){sset('egg_perms',JSON.stringify(me.perms||null));sset('egg_name',me.name||'');}
+  }
+  function afterAuth(){applyPerms();if(typeof window.onEggAuth==='function')window.onEggAuth();else location.reload();}
+  /* ===== 처음 한 번: 회사 코드 → 이 기기는 계속 보기 모드 ===== */
+  function eggAuthGate(){
+    if(!isSrv()||document.getElementById('eggGate'))return;
+    const el=document.createElement('div');el.id='eggGate';el.className='egg-gate';
+    el.innerHTML=`<div class="eg-card"><div class="eg-logo">${S('<path d="M12 21c4 0 6.5-3.3 6.5-7.3C18.5 9 15.5 3 12 3S5.5 9 5.5 13.7C5.5 17.7 8 21 12 21z"/>')}</div><b>계란 입출고 관리</b><p>처음 한 번만 <b>회사 코드</b>를 넣어 주세요.<br>이 기기는 다음부터 바로 열려요.</p><input id="egCode" type="password" inputmode="numeric" autocomplete="off" placeholder="회사 코드"><div class="eg-err" id="egErr"></div><button type="button" class="eg-ok" id="egOk">확인</button><button type="button" class="eg-link" id="egLogin">직원·관리자로 바로 로그인</button></div>`;
+    document.body.appendChild(el);
+    const go=async()=>{const c=el.querySelector('#egCode').value.trim();if(!c)return;
+      try{const j=await eggApi('guest',{code:c});setAuth(j.token,'guest',j.me);el.remove();toast('이 기기를 등록했어요 · 보기 모드');afterAuth();}
+      catch(e){el.querySelector('#egErr').textContent=e.message;el.querySelector('#egCode').value='';}};
+    el.querySelector('#egOk').onclick=go;el.querySelector('#egCode').onkeydown=e=>{if(e.key==='Enter')go();};
+    el.querySelector('#egLogin').onclick=()=>eggLogin('직원·관리자 로그인',()=>{const g=document.getElementById('eggGate');if(g)g.remove();});
+    setTimeout(()=>{const i=el.querySelector('#egCode');if(i)i.focus();},50);
+  }
+  window.eggAuthGate=eggAuthGate;
+  /* ===== 로그인 창 (필요할 때만) ===== */
+  function askLogin(msg,cb,prefer){
+    const el=document.createElement('div');el.className='um-back';
+    el.innerHTML=`<div class="um" style="max-width:360px"><div class="um-body" style="padding:20px 18px 6px;text-align:center"><div style="font-size:15.5px;font-weight:600;line-height:1.55;white-space:pre-line">${esc(msg)}</div></div><div class="um-foot"><button type="button" data-n>취소</button><button type="button" class="ok" data-y>로그인</button></div></div>`;
+    document.body.appendChild(el);el.querySelector('[data-n]').onclick=()=>el.remove();el.onclick=e=>{if(e.target===el)el.remove();};
+    el.querySelector('[data-y]').onclick=()=>{el.remove();eggLogin('',cb,prefer);};
+  }
+  window.askLogin=askLogin;
+  async function eggLogin(title,cb,prefer){
+    const old=document.getElementById('eggLoginBox');if(old)old.remove();
+    let names=[];if(ss('egg_token'))try{names=(await eggApi('staffnames')).names||[];}catch(e){}
+    const last=(()=>{try{return localStorage.getItem('egg_last_name')||''}catch(e){return ''}})();
+    let roleSel=prefer==='admin'?'admin':'staff';
+    const el=document.createElement('div');el.className='um-back';el.id='eggLoginBox';el.style.zIndex='4700';
+    el.innerHTML=`<div class="um" style="max-width:380px"><div class="um-head"><b>${esc(title||'로그인')}</b><button class="um-x" type="button">✕</button></div><div class="um-body" style="padding-bottom:6px">
+      <div class="el-tabs"><button type="button" data-r="staff">직원</button><button type="button" data-r="admin">관리자</button></div>
+      <div id="elName">${names.length?`<select id="elNameIn" class="el-in"><option value="">이름을 고르세요</option>${names.map(n=>`<option ${n===last?'selected':''}>${esc(n)}</option>`).join('')}</select>`:`<input id="elNameIn" class="el-in" type="text" placeholder="이름 (직원 등록 전이면 비워 두세요)" value="${esc(last)}">`}</div>
+      <input id="elPw" class="el-in" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호">
+      <div class="eg-err" id="elErr"></div><p class="el-hint">이 기기는 로그인이 계속 유지돼요. (로그아웃은 오른쪽 위 사람 아이콘)</p></div>
+      <div class="um-foot"><button type="button" data-n>취소</button><button type="button" class="ok" data-y>로그인</button></div></div>`;
+    document.body.appendChild(el);
+    const setR=r=>{roleSel=r;el.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===r));el.querySelector('#elName').style.display=r==='staff'?'':'none';el.querySelector('#elPw').focus();};
+    el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>setR(b.dataset.r));setR(roleSel);
+    const close=()=>el.remove();el.querySelector('.um-x').onclick=close;el.querySelector('[data-n]').onclick=close;
+    const go=async()=>{
+      const name=roleSel==='staff'?(el.querySelector('#elNameIn').value||'').trim():'',pw=el.querySelector('#elPw').value;
+      if(!pw){el.querySelector('#elErr').textContent='비밀번호를 넣어 주세요';return;}
+      try{
+        const j=await eggApi('login',{role:roleSel,name,pw,oldToken:ss('egg_token')||''});
+        setAuth(j.token,j.role,j.me);if(name)try{localStorage.setItem('egg_last_name',name);}catch(e){}
+        close();toast(`${j.me?j.me.name:''}님 로그인했어요`);
+        if(j.role==='admin'&&(j.defaultPw||j.viewDefault))setTimeout(()=>toast('처음 값 그대로예요 · 사람 아이콘 → 비밀번호·회사 코드에서 바꿔 주세요'),2800);
+        applyPerms();if(typeof window.onEggAuth==='function')window.onEggAuth();
+        if(cb)setTimeout(cb,150);else if(typeof window.onEggAuth!=='function')location.reload();
+      }catch(e){el.querySelector('#elErr').textContent=e.message;el.querySelector('#elPw').value='';}
+    };
+    el.querySelector('[data-y]').onclick=go;el.querySelector('#elPw').onkeydown=e=>{if(e.key==='Enter')go();};
+  }
+  window.eggLogin=eggLogin;
+  /* ===== 계정 메뉴 (모든 화면 같음) ===== */
+  window.openAccountMenu=function(){
+    if(!isSrv()&&window.__pageAccountMenu)return window.__pageAccountMenu();
+    const w=who(),el=document.createElement('div');el.className='um-back';
+    const item=(k,t,sub)=>`<button type="button" class="um-add am-it" data-k="${k}">${t}${sub?`<small>${sub}</small>`:''}</button>`;
+    let body='';
+    if(!w.role)body+=`<p class="um-hint">회사 코드를 먼저 넣어 주세요.</p>`+item('gate','회사 코드 넣기');
+    else if(w.role==='guest')body+=`<p class="um-hint">지금은 <b>보기 모드</b>예요. 저장·수정 같은 기능은 로그인하면 쓸 수 있어요.</p>`+item('login','로그인','직원·관리자');
+    else{
+      body+=item('logout','로그아웃','이 기기는 보기 모드로');
+      if(w.role==='admin'){
+        body+=item('pw','비밀번호 · 회사 코드 변경')+item('users','직원·권한 관리')+item('devices','로그인된 기기','분실 폰 원격 로그아웃')+item('log','변경 기록','누가 · 언제 · 무엇을');
+        if(typeof window.openMenuEditor==='function'&&typeof MODES!=='undefined'&&MODES.length===1)body+=item('menu','품목 관리');
+      }
+    }
+    el.innerHTML=`<div class="um" style="max-width:380px"><div class="um-head"><b>${w.role==='admin'?'관리자':w.role==='staff'?esc(w.name)+'님':w.role==='guest'?'보기 모드':'계정'}</b><button class="um-x" type="button">✕</button></div><div class="um-body" style="display:flex;flex-direction:column;gap:8px;padding-bottom:16px">${body}</div></div>`;
+    document.body.appendChild(el);const close=()=>el.remove();el.querySelector('.um-x').onclick=close;el.onclick=e=>{if(e.target===el)close();};
+    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{close();({gate:eggAuthGate,login:()=>eggLogin(),logout:eggLogout,pw:pwDialog,users:openUsers,devices:openDevices,log:openLog,menu:()=>openMenuEditor(MODES[0])})[b.dataset.k]();});
+  };
+  function pwDialog(){
+    const el=document.createElement('div');el.className='um-back';
+    el.innerHTML=`<div class="um" style="max-width:400px"><div class="um-head"><b>비밀번호 · 회사 코드</b><button class="um-x" type="button">✕</button></div><div class="um-body">
+      <label class="el-lb">관리자 새 비밀번호 <small>(안 바꾸면 비워 두세요)</small></label><input id="pwA" class="el-in" type="password" inputmode="numeric" autocomplete="new-password">
+      <label class="el-lb">회사 코드 <small>(처음 1234 · 바꾸면 보기 모드 기기는 새 코드를 한 번 넣어야 해요)</small></label><input id="pwV" class="el-in" type="password" inputmode="numeric" autocomplete="new-password">
+      <p class="um-hint" style="margin-top:8px">직원 비밀번호는 <b>직원·권한 관리</b>에서 사람마다 정해요.</p></div>
+      <div class="um-foot"><button type="button" data-n>닫기</button><button type="button" class="ok" data-y>저장</button></div></div>`;
+    document.body.appendChild(el);const close=()=>el.remove();el.querySelector('.um-x').onclick=close;el.querySelector('[data-n]').onclick=close;
+    el.querySelector('[data-y]').onclick=async()=>{
+      const a=el.querySelector('#pwA').value.trim(),v=el.querySelector('#pwV').value.trim();
+      if(!a&&!v){toast('바뀐 내용이 없어요');return;}
+      try{if(a)await eggApi('setpw',{admin:a});if(v)await eggApi('setviewcode',{code:v});try{localStorage.setItem('egg_srv_pwset','1');}catch(e){}close();toast('저장했어요'+(a?' · 다른 관리자 기기는 다시 로그인':''));}
+      catch(e){toast(e.message);}
+    };
+  }
+  function uaName(u){u=u||'';const os=/iPhone/.test(u)?'아이폰':/iPad/.test(u)?'아이패드':/Android/.test(u)?'안드로이드':/Windows/.test(u)?'윈도우 PC':/Mac OS/.test(u)?'맥':/Smart-?TV|TV/i.test(u)?'TV':'기기';
+    const br=/SamsungBrowser/.test(u)?'삼성 인터넷':/Edg\//.test(u)?'엣지':/Chrome\//.test(u)?'크롬':/Safari\//.test(u)?'사파리':/Firefox/.test(u)?'파이어폭스':'';return os+(br?' · '+br:'');}
+  async function openDevices(){
+    let j;try{j=await eggApi('devices');}catch(e){toast(e.message);return;}
+    const el=document.createElement('div');el.className='um-back';
+    const render=list=>`<div class="um" style="max-width:520px"><div class="um-head"><b>로그인된 기기 (${list.length})</b><button class="um-x" type="button">✕</button></div><div class="um-body"><p class="um-hint">폰을 잃어버리거나 직원이 그만두면 그 기기만 <b>로그아웃</b>하세요. 그 기기는 회사 코드부터 다시 넣어야 해요.</p>${list.map(d=>`<div class="dv"><div><b>${esc(d.name)}</b>${d.me?' <span class="dv-me">이 기기</span>':''}<br><small>${esc(uaName(d.ua))} · 마지막 사용 ${esc(d.last||'-')} · 등록 ${esc(d.at||'-')}</small></div>${d.me?'':`<button type="button" class="um-del" data-k="${esc(d.key)}">로그아웃</button>`}</div>`).join('')||'<p class="um-hint">없음</p>'}</div></div>`;
+    el.innerHTML=render(j.devices);document.body.appendChild(el);
+    el.onclick=async e=>{if(e.target===el||e.target.classList.contains('um-x')){el.remove();return;}const k=e.target.dataset&&e.target.dataset.k;if(!k)return;
+      if(!confirm('이 기기를 로그아웃할까요?'))return;try{await eggApi('devicekill',{key:k});const r=await eggApi('devices');el.innerHTML=render(r.devices);toast('로그아웃했어요');}catch(x){toast(x.message);}};
+  }
+  async function openLog(){
+    let j;try{j=await eggApi('log');}catch(e){toast(e.message);return;}
+    const el=document.createElement('div');el.className='um-back';
+    el.innerHTML=`<div class="um" style="max-width:640px"><div class="um-head"><b>변경 기록 (최근 ${j.log.length}건)</b><button class="um-x" type="button">✕</button></div><div class="um-body"><input id="lgQ" class="el-in" type="search" placeholder="검색 (이름 · 거래처 · 승인 · 삭제 …)"><div id="lgList"></div></div></div>`;
+    document.body.appendChild(el);
+    const draw=()=>{const q=(el.querySelector('#lgQ').value||'').trim().toLowerCase();el.querySelector('#lgList').innerHTML=j.log.filter(r=>!q||(r.who+' '+r.act+' '+r.detail).toLowerCase().includes(q)).slice(0,300).map(r=>`<div class="lg"><span class="lg-t">${esc(r.at)}</span><b>${esc(r.who)}</b><span class="lg-a">${esc(r.act)}</span><span>${esc(r.detail||'')}</span></div>`).join('')||'<p class="um-hint">기록이 없어요</p>';};
+    el.querySelector('#lgQ').oninput=draw;draw();el.onclick=e=>{if(e.target===el||e.target.classList.contains('um-x'))el.remove();};
+  }
+  /* 계란 탭 아이콘 */
+  (function(){if(document.querySelector('link[rel="icon"]'))return;const l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1e293b"/><path d="M32 54c10 0 16-8 16-18C48 24 40 10 32 10S16 24 16 36c0 10 6 18 16 18z" fill="#fff"/></svg>');document.head.appendChild(l);})();
   /* 차량·입고농장·산란 예측 화면: 위쪽에 계정 버튼 */
   function acctButton(){
     if(document.querySelector('.nv-ico[aria-label="계정"]'))return;
     const top=document.querySelector('.nv-top');if(!top)return;
     const b=document.createElement('button');b.type='button';b.className='acct-btn';b.setAttribute('aria-label','계정');
     b.innerHTML=S('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>');
-    b.onclick=acctMenu;top.appendChild(b);
+    b.onclick=()=>window.openAccountMenu();top.appendChild(b);
   }
   function acctMenu(){
     const w=who(),el=document.createElement('div');el.className='um-back';
@@ -1736,6 +1892,8 @@ initCheck();initAuth();
   }
   window.openUsers=openUsers;
   init();acctButton();applyPerms();
+  // 회사 코드를 아직 안 넣은 기기 (입출고 화면은 각 화면이 직접 부름)
+  if(isSrv()&&!ss('egg_token'))eggAuthGate();
 })();
 
 </script>

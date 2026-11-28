@@ -50,8 +50,13 @@ if ($a === 'ping') out(['ok'=>true, 'ready'=>PASSWORD !== '여기를-바꾸세�
 if (!prepare($dir, $pdir)) out(['ok'=>false,'error'=>'car_data 폴더에 저장할 수 없습니다. FTP에서 car_data 폴더와 그 안에 photos 폴더를 만들고 권한을 707로 바꿔 주세요.'], 500);
 if (PASSWORD === '여기를-바꾸세요') out(['ok'=>false,'error'=>'car_api.php 안의 비밀번호(PASSWORD)를 먼저 바꿔 주세요.'], 403);
 
-/* ---- 보기: 비밀번호 없이 누구나 ---- */
-if ($a === 'load') out(['ok'=>true, 'data'=>readData($file, $old)]);
+/* ---- 입출고(egg_api.php) 로그인 상태 읽기 ---- */
+$edb = null; $eggSe = null; $eggOn = is_file(__DIR__ . '/egg_data/db.php');
+if ($eggOn) { $es = (string)@file_get_contents(__DIR__ . '/egg_data/db.php'); $es = substr($es, strpos($es, "\n") + 1); $edb = json_decode($es, true); }
+$eggTok = $_SERVER['HTTP_X_EGG_TOKEN'] ?? '';
+if (is_array($edb) && is_string($eggTok) && preg_match('/^t[0-9a-f]{8,64}$/', $eggTok) && isset($edb['sessions'][$eggTok]) && ($edb['sessions'][$eggTok]['exp'] ?? 0) > time()) $eggSe = $edb['sessions'][$eggTok];
+/* ---- 보기: 회사 코드를 넣은 기기(입출고 보기 모드 이상)만. 입출고가 아직 없으면 누구나 ---- */
+if ($a === 'load') { if ($eggOn && !$eggSe) out(['ok'=>false,'error'=>'회사 코드를 먼저 넣어 주세요 (입출고 화면에서)','auth'=>false], 401); out(['ok'=>true, 'data'=>readData($file, $old)]); }
 
 /* ---- 그 밖의 일: 직원 번호 또는 관리자 비밀번호 ---- */
 function fails($f) { if (!file_exists($f)) return []; $s = file_get_contents($f); $d = json_decode(substr($s, strpos($s, "\n") + 1), true); return is_array($d) ? $d : []; }
@@ -60,29 +65,27 @@ $fl = fails($failFile); $now = time();
 foreach ($fl as $k => $v) if (($v['t'] ?? 0) < $now - 900) unset($fl[$k]);
 if (($fl[$ip]['n'] ?? 0) >= 10) out(['ok'=>false,'error'=>'비밀번호를 여러 번 틀려서 15분 동안 잠겼습니다. 잠시 후 다시 해 주세요.','auth'=>false], 429);
 $pass = $_SERVER['HTTP_X_CAR_PASS'] ?? ($_POST['pass'] ?? '');
+if (is_array($edb) && !empty($edb['users'])) $pass = '';   // 직원을 등록한 뒤에는 예전 차량 번호는 쓰지 않음 (관리자가 정한 권한만)
 $role = null;
 if (is_string($pass) && $pass !== '') {
   if (hash_equals(PASSWORD, $pass)) $role = 'admin';
   elseif (STAFF_PIN !== '직원번호-바꾸세요' && hash_equals(STAFF_PIN, $pass)) $role = 'staff';
 }
 /* 입출고(egg_api.php)에 로그인한 상태면: 관리자가 정한 그 직원의 권한대로 */
-$eggTok = $_SERVER['HTTP_X_EGG_TOKEN'] ?? ''; $eggViewer = false;
-if (!$role && is_string($eggTok) && preg_match('/^t[0-9a-f]{8,64}$/', $eggTok) && is_file(__DIR__ . '/egg_data/db.php')) {
-  $es = (string)@file_get_contents(__DIR__ . '/egg_data/db.php'); $es = substr($es, strpos($es, "\n") + 1); $edb = json_decode($es, true);
-  $se = (is_array($edb) && isset($edb['sessions'][$eggTok]) && ($edb['sessions'][$eggTok]['exp'] ?? 0) > time()) ? $edb['sessions'][$eggTok] : null;
-  if ($se) {
-    if (($se['role'] ?? '') === 'admin') $role = 'admin';
-    else {
-      $perm = null;
-      if (!empty($se['uid'])) { foreach (($edb['users'] ?? []) as $u) if (($u['id'] ?? '') === $se['uid'] && !empty($u['active'])) $perm = $u['perms'] ?? []; }
-      elseif (empty($edb['users'])) $perm = ['act' => ['carlog' => true, 'partnernews' => true]];   // 직원 등록 전 공용 직원
-      if ($perm !== null) {
-        $edit = $store === 'partner' ? 'partneredit' : 'caredit'; $log = $store === 'partner' ? 'partnernews' : 'carlog';
-        if (!empty($perm['act'][$edit])) $role = 'admin'; elseif (!empty($perm['act'][$log])) $role = 'staff';
-      }
-      if (!$role) $eggViewer = true;      // 로그인은 했지만 기록 권한 없음 → 보기만
+$eggViewer = false;
+if (!$role && $eggSe) {
+  $se = $eggSe;
+  if (($se['role'] ?? '') === 'admin') $role = 'admin';
+  elseif (($se['role'] ?? '') === 'staff') {
+    $perm = null;
+    if (!empty($se['uid'])) { foreach (($edb['users'] ?? []) as $u) if (($u['id'] ?? '') === $se['uid'] && !empty($u['active'])) $perm = $u['perms'] ?? []; }
+    elseif (empty($edb['users'])) $perm = ['act' => ['carlog' => true, 'partnernews' => true]];   // 직원 등록 전 공용 직원
+    if ($perm !== null) {
+      $edit = $store === 'partner' ? 'partneredit' : 'caredit'; $log = $store === 'partner' ? 'partnernews' : 'carlog';
+      if (!empty($perm['act'][$edit])) $role = 'admin'; elseif (!empty($perm['act'][$log])) $role = 'staff';
     }
   }
+  if (!$role) $eggViewer = true;      // 보기 모드 또는 기록 권한 없음 → 보기만
 }
 if (!$role && $eggViewer) { if ($a === 'whoami') out(['ok'=>true, 'role'=>'viewer']); out(['ok'=>false,'error'=>'권한이 없습니다. 관리자에게 요청해 주세요.','forbidden'=>true], 403); }
 if (!$role) {
