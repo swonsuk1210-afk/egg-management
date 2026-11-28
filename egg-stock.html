@@ -769,6 +769,24 @@ body.dark .rp-body{background:#0f1115}
 }
 .rp-t td.it{font-size:12px;min-width:210px}
 
+/* 거래처별 표 줄맞춤 */
+.rp-t td.c,.rp-t th.c{text-align:center}
+.rp-cl{table-layout:fixed}
+.rp-cl td{vertical-align:middle}
+.rp-cl td:first-child,.rp-cl td b{white-space:normal}
+.rp-cl .sm{font-size:11px;color:#475467;margin-top:2px}
+.rp-t td.it{font-size:12px;min-width:200px}
+.it-row{display:flex;justify-content:space-between;gap:10px;padding:1px 0;border-bottom:1px dotted #E4E7EC}
+.it-row:last-child{border-bottom:none}
+.it-row b{font-weight:600;white-space:nowrap}
+.rp-cl tr.tot .it-row{border:none}
+/* PDF: 넘치지 않게 */
+.rp-pdf .rp-scroll{overflow:visible}
+.rp-pdf .rp-mx{table-layout:fixed}
+.rp-pdf .rp-mx th{white-space:normal;word-break:keep-all;font-size:11px;line-height:1.25}
+.rp-pdf .rp-mx td{font-size:11px}
+.rp-pdf .rp-h{margin:0}
+
 /* =====================================================================
    업무용 디자인 (Pretendard · 흰 카드 · 진한 단색 포인트 · 얇은 선 아이콘)
    ※ 겉모습만 바꿉니다. 기능·계산은 그대로입니다.
@@ -1886,9 +1904,9 @@ function rpHtml(D){
   h+=`<div class="rp-h"><span>파레트 (종류별 나간 개수)</span><small>총 ${P}개</small></div><div class="rp-grid2"><table class="rp-t"><thead><tr><th>품목</th><th class="n">3×4</th><th class="n">4×4</th><th class="n">합계</th></tr></thead><tbody>${pi.length?pi.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.p34||'-'}</td><td class="n">${x.p44||'-'}</td><td class="n">${x.p34+x.p44}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:#98A2B3">파레트 출고 없음</td></tr>'}</tbody></table>`
     +`<table class="rp-t"><thead><tr><th>파레트 종류</th><th class="n">개수</th></tr></thead><tbody><tr><td>3×4 파레트</td><td class="n">${t.p34}</td></tr><tr><td>4×4 파레트</td><td class="n">${t.p44}</td></tr><tr class="tot"><td>합계</td><td class="n">${P}</td></tr></tbody></table></div>`;
   // 거래처별
-  h+=`<div class="rp-h"><span>거래처별 전체 수량</span><small>${D.cl.length}곳 · 수량 많은 순</small></div><div class="rp-scroll"><table class="rp-t"><thead><tr><th class="n">No</th><th>거래처</th><th>차량</th><th>품목 내역</th><th class="n">총 수량</th><th class="n">판</th><th class="n">3×4</th><th class="n">4×4</th><th>승인</th></tr></thead><tbody>`;
-  D.cl.forEach((c,i)=>{h+=`<tr><td class="n">${i+1}</td><td><b>${esc(c.name)}</b>${c.n>1?` <small style="color:#475467">(${c.n}건)</small>`:''}</td><td>${esc([...c.veh].join(', ')||'-')}</td><td class="it">${Object.keys(c.items).map(k=>`${esc(k)} ${n(c.items[k])}`).join(' · ')}</td><td class="n">${n(c.q)}</td><td class="n">${pan(c.eg)}</td><td class="n">${c.p34||'-'}</td><td class="n">${c.p44||'-'}</td><td><span class="st ${c.ok===c.n?'ok':'wait'}">${c.ok}/${c.n}</span></td></tr>`;});
-  h+=`<tr class="tot"><td></td><td>합계</td><td></td><td></td><td class="n">${n(t.q)}</td><td class="n">${pan(t.eg)}</td><td class="n">${t.p34}</td><td class="n">${t.p44}</td><td>${t.ok}/${t.n}</td></tr></tbody></table></div>`;
+  h+=`<div class="rp-h"><span>거래처별 전체 수량</span><small>${D.cl.length}곳 · 수량 많은 순</small></div><div class="rp-scroll"><table class="rp-t rp-cl"><colgroup><col style="width:5%"><col style="width:17%"><col style="width:12%"><col style="width:30%"><col style="width:10%"><col style="width:9%"><col style="width:6%"><col style="width:6%"><col style="width:5%"></colgroup><thead><tr><th class="c">No</th><th>거래처</th><th>차량</th><th>품목 내역</th><th class="n">총 수량</th><th class="n">판</th><th class="n">3×4</th><th class="n">4×4</th><th class="c">승인</th></tr></thead><tbody>`;
+  D.cl.forEach((c,i)=>{h+=`<tr><td class="c">${i+1}</td><td><b>${esc(c.name)}</b>${c.n>1?`<div class="sm">${c.n}건 합침</div>`:''}</td><td>${[...c.veh].map(esc).join('<br>')||'-'}</td><td class="it">${Object.keys(c.items).map(k=>`<div class="it-row"><span>${esc(k)}</span><b>${n(c.items[k])}</b></div>`).join('')}</td><td class="n">${n(c.q)}</td><td class="n">${pan(c.eg)}</td><td class="n">${c.p34||'-'}</td><td class="n">${c.p44||'-'}</td><td class="c"><span class="st ${c.ok===c.n?'ok':'wait'}">${c.ok}/${c.n}</span></td></tr>`;});
+  h+=`<tr class="tot"><td></td><td>합계</td><td></td><td class="it"><div class="it-row"><span>${D.il.length}종</span><b>${n(t.q)}</b></div></td><td class="n">${n(t.q)}</td><td class="n">${pan(t.eg)}</td><td class="n">${t.p34}</td><td class="n">${t.p44}</td><td class="c">${t.ok}/${t.n}</td></tr></tbody></table></div>`;
   // 거래처 × 품목
   h+=`<div class="rp-h"><span>거래처 × 품목 수량표</span><small>칸 = 출고 수량</small></div><div class="rp-scroll"><table class="rp-t rp-mx"><thead><tr><th>거래처</th>${D.il.map(x=>`<th class="n">${esc(x.name)}</th>`).join('')}<th class="n">합계</th></tr></thead><tbody>`;
   D.cl.forEach(c=>{h+=`<tr><td><b>${esc(c.name)}</b></td>${D.il.map(x=>c.items[x.name]?`<td class="n">${n(c.items[x.name])}</td>`:'<td class="n z">·</td>').join('')}<td class="n"><b>${n(c.q)}</b></td></tr>`;});
@@ -1925,22 +1943,69 @@ async function rpPdfBlob(){
   const box=document.createElement('div');box.className='rp-pdf';box.style.cssText='position:fixed;left:-12000px;top:0;width:860px;background:#fff;padding:0';
   box.innerHTML=rpHtml(rpData());document.body.appendChild(box);
   try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(e){}
-  // 표 줄이 페이지 사이에서 잘리지 않도록 자를 위치 계산
-  const base=box.getBoundingClientRect().top,cuts=[...box.querySelectorAll('tr,.rp-h,.rp-kpis,.rp-head,.rp-sign')].map(el=>el.getBoundingClientRect().bottom-base);
-  const scale=2,canvas=await html2canvas(box,{scale,backgroundColor:'#ffffff',useCORS:true,windowWidth:900});
-  box.remove();
-  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-  const M=10,W=210-M*2,H=297-M*2,pxPerMm=canvas.width/W,pageH=H*pxPerMm;
-  let y=0,page=0;
-  while(y<canvas.height-2){
-    let end=Math.min(canvas.height,y+pageH);
-    if(end<canvas.height){const ok=cuts.map(v=>v*scale).filter(v=>v>y+pageH*0.5&&v<=end);if(ok.length)end=Math.max(...ok);}
-    const h=end-y,c=document.createElement('canvas');c.width=canvas.width;c.height=h;
-    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
-    if(page)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.93),'JPEG',M,M,W,h/pxPerMm);
-    pdf.setFontSize(8);pdf.setTextColor(150);pdf.text(`${page+1}`,210-M,297-4,{align:'right'});
-    y=end;page++;
+  const paper=box.querySelector('.rp-paper');
+  const M=10,W=210-M*2,H=297-M*2-6,GAP=10;                 // mm (아래 6mm는 쪽 번호 자리)
+  const pxmm=W/paper.clientWidth,pagePx=H/pxmm;              // 1px = pxmm mm
+  const hgt=el=>el.getBoundingClientRect().height;
+  // 1) 구역 나누기: [제목 + 내용] 단위
+  const blocks=[];let head=null;
+  [...paper.children].forEach(el=>{if(el.classList.contains('rp-h')){head=el;return;}blocks.push({head,el});head=null;});
+  // 2) 쪽 배치 (px 단위로 먼저 계산)
+  const pages=[[]];let y=0;
+  const newPage=()=>{pages.push([]);y=0;};
+  const place=(els,h)=>{if(y>0&&y+h>pagePx)newPage();pages[pages.length-1].push(...els);y+=h+GAP;};
+  for(const b of blocks){
+    const hh=b.head?hgt(b.head)+6:0,bh=hgt(b.el),table=b.el.querySelector&&b.el.querySelector('table.rp-t');
+    if(hh+bh<=pagePx-y||!table||hh+bh<=pagePx*0.98&&y===0){place(b.head?[b.head,b.el]:[b.el],hh+bh);continue;}
+    if(hh+bh<=pagePx){newPage();place(b.head?[b.head,b.el]:[b.el],hh+bh);continue;}
+    // 긴 표: 줄 단위로 나누고 머리줄 반복, 합계(끝의 tot·grp 줄)는 마지막 덩어리에
+    const rows=[...table.tBodies[0].rows];let tail=0;while(tail<rows.length&&/\b(tot|grp)\b/.test(rows[rows.length-1-tail].className))tail++;
+    const body=rows.slice(0,rows.length-tail),tailRows=rows.slice(rows.length-tail);
+    const thH=table.tHead?hgt(table.tHead):0,tailH=tailRows.reduce((s,r)=>s+hgt(r),0);
+    let k=0,part=0;
+    while(k<body.length){
+      let avail=pagePx-y-thH-hh;
+      if(avail<thH*3){newPage();continue;}
+      let used=0,end=k;
+      while(end<body.length&&used+hgt(body[end])<=avail){used+=hgt(body[end]);end++;}
+      if(end===k)end=k+1;
+      const last=end>=body.length;
+      if(last&&used+tailH>avail){ if(body.length-k>2){end=Math.max(k+1,end-2);} else {newPage();continue;} }
+      const isLast=end>=body.length;
+      // 덩어리 표 만들기
+      const wrap=document.createElement('div');wrap.className=b.el.className;
+      const t2=table.cloneNode(false);if(table.querySelector('colgroup'))t2.appendChild(table.querySelector('colgroup').cloneNode(true));
+      if(table.tHead)t2.appendChild(table.tHead.cloneNode(true));
+      const tb=document.createElement('tbody');body.slice(k,end).forEach(r=>tb.appendChild(r.cloneNode(true)));if(isLast)tailRows.forEach(r=>tb.appendChild(r.cloneNode(true)));
+      t2.appendChild(tb);wrap.appendChild(t2);paper.appendChild(wrap);
+      const els=[];
+      if(part===0&&b.head)els.push(b.head);
+      else if(b.head){const c=b.head.cloneNode(true);c.querySelector('span').textContent+=' (계속)';paper.appendChild(c);els.push(c);}
+      els.push(wrap);
+      const h=els.reduce((s,e)=>s+hgt(e),0)+(els.length>1?6:0);
+      if(y>0&&y+h>pagePx)newPage();
+      pages[pages.length-1].push(...els);y+=h+GAP;
+      k=end;part++;
+      if(k<body.length)newPage();
+    }
   }
+  // 3) 그리기
+  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  const scale=2,total=pages.filter(p=>p.length).length;let pn=0;
+  for(const pg of pages){
+    if(!pg.length)continue;
+    if(pn)pdf.addPage();
+    let yy=M;
+    for(let q=0;q<pg.length;q++){
+      const el=pg[q],cv=await html2canvas(el,{scale,backgroundColor:'#ffffff',useCORS:true,windowWidth:900});
+      const hmm=cv.height/scale*pxmm;
+      const wmm=cv.width/scale*pxmm,x=el.classList.contains('rp-sign')?M+W-wmm:M;
+      pdf.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',x,yy,wmm,hmm);
+      yy+=hmm+(el.classList.contains('rp-h')?2:GAP*pxmm);
+    }
+    pn++;pdf.setFontSize(8);pdf.setTextColor(150);pdf.text(`${pn} / ${total}`,210-M,297-5,{align:'right'});
+  }
+  box.remove();
   return pdf.output('blob');
 }
 async function rpPdf(){
