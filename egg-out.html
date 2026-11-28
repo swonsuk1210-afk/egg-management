@@ -398,9 +398,26 @@ a.nv-m{text-decoration:none;display:inline-block}
 .nv-m.nv-farm{background:#fdf0c4;color:#6b4e00}
 .nv-menu{gap:4px}
 .nv-m{padding:8px 11px;font-size:14px}
+/* 직원·관리자: 관리자 전용 버튼은 직원에게 숨김 */
+body:not(.role-admin) .admin-only{display:none!important}
 </style>
 </head>
 <body>
+
+<!-- 로그인 (직원·관리자) -->
+<div id="loginModal" class="modal" style="display:flex;z-index:5000;background:#f8fafd;backdrop-filter:none">
+  <div class="modal-content" style="max-width:360px">
+    <div class="qty-modal-title">🔒 로그인</div>
+    <div class="btn-group" style="margin-bottom:10px">
+      <button type="button" class="btn" id="roleStaffBtn" style="padding:12px 2px;font-size:14px" onclick="pickRole('staff')">👷 직원</button>
+      <button type="button" class="btn" id="roleAdminBtn" style="padding:12px 2px;font-size:14px" onclick="pickRole('admin')">👑 관리자</button>
+    </div>
+    <input type="password" id="loginPw" class="client-input" inputmode="numeric" autocomplete="current-password" style="width:100%;margin-bottom:8px;flex:none" placeholder="비밀번호" onkeydown="if(event.key==='Enter')doLogin()">
+    <div id="loginError" style="display:none;color:#dc2626;font-size:12.5px;font-weight:900;text-align:center;margin-bottom:6px"></div>
+    <button type="button" class="modal-confirm-btn" onclick="doLogin()">로그인</button>
+    <p id="loginHint" style="font-size:11.5px;color:#64748b;margin:10px 0 0;line-height:1.5;text-align:center">처음 비밀번호 · 직원 <b>1111</b> / 관리자 <b>0000</b><br>관리자로 로그인해서 👤 → 비밀번호 변경으로 꼭 바꿔 주세요.</p>
+  </div>
+</div>
 
 <!-- 헤더 (네이버 스타일) -->
 <header class="nv">
@@ -412,10 +429,12 @@ a.nv-m{text-decoration:none;display:inline-block}
       <button type="button" class="nv-go" onclick="searchGo()" aria-label="검색">🔍</button>
     </div>
     <button type="button" class="nv-ico" onclick="openOrderViewSettings()" aria-label="오더창 설정">⚙️</button>
-    <button type="button" class="nv-ico" onclick="openBackupModal()" aria-label="백업·복원">💾</button>
+    <button type="button" class="nv-ico admin-only" onclick="openBackupModal()" aria-label="백업·복원">💾</button>
+    <button type="button" class="nv-ico" onclick="openAccountMenu()" aria-label="계정">👤</button>
   </div>
   <nav class="nv-menu" aria-label="현재 위치">
     <button type="button" id="menuOut" class="nv-m active-out" onclick="goSection('out')">🚚 출고</button>
+    <a class="nv-m" href="egg-in.html">📥 입고</a>
   </nav>
   <div class="nv-info" id="searchInfo" hidden></div>
 </header>
@@ -643,7 +662,7 @@ function buildSection(m){
   <div id="menuGrid_${m}" class="menu-grid"></div>
   <div class="saved-clients-section" id="saved_${m}">
     <div class="saved-clients-header"><h4>📦 저장된 ${L.act} 목록</h4>
-      <div class="client-select-tools"><button class="select-tool-btn" onclick="selectAllClients('${m}',true)">☑️ 전체</button><button class="select-tool-btn" onclick="selectAllClients('${m}',false)">☐ 해제</button><button class="select-tool-btn danger-tool-btn" onclick="clearAllSavedOrders('${m}')">🧹 삭제</button></div></div>
+      <div class="client-select-tools"><button class="select-tool-btn" onclick="selectAllClients('${m}',true)">☑️ 전체</button><button class="select-tool-btn" onclick="selectAllClients('${m}',false)">☐ 해제</button><button class="select-tool-btn danger-tool-btn admin-only" onclick="clearAllSavedOrders('${m}')">🧹 삭제</button></div></div>
     <div class="report-btn-group"><button class="all-total-btn" onclick="showAllClientsTotalSummary('${m}')">📋 전체 ${L.unit} 종합 보고서</button><button class="sum-total-btn" onclick="showSelectedTotalSummary('${m}')">📊 선택 ${L.unit} 부분 보고서 보기</button></div>
     <div id="savedList_${m}" style="color:#64748b;font-size:13.5px">아직 저장된 내역이 없습니다.</div>
   </div>
@@ -949,7 +968,7 @@ function renderSavedClients(m){
     let lines=[],sum=0;
     sortItems(entry.items,m).forEach((it,k)=>{lines.push(`${k+1}. ${esc(it.name)}${(!o&&it.layDate)?` [산란일: ${esc(it.layDate)}]`:''}: ${it.qty.toLocaleString()}${palletText(it)?` [${palletText(it)}]`:''}${it.note?` (${esc(it.note)})`:''}`);sum+=it.qty;});
     const veh=(o&&entry.vehicle)?` <span style="font-size:11.5px;background:#eff6ff;color:#0066ff;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px">🚛 ${esc(entry.vehicle)}</span>`:'';
-    return `<div class="saved-client-card ${entry.checked?'checked':''}"><div class="card-header-tools"><label class="checkbox-container"><input type="checkbox" class="client-checkbox" ${entry.checked?'checked':''} onchange="toggleClientCheck('${m}',${idx})"><strong>[${idx+1}] ${icon} ${esc(entry.client)}</strong>${veh} (총 ${sum.toLocaleString()})</label><div class="card-btn-group"><button class="card-tool-btn view-btn" onclick="openSingleClientZoom('${m}',${idx})">🔍</button><button class="card-tool-btn edit-btn" onclick="editSavedClient('${m}',${idx})">✏️ 수정</button><button class="card-tool-btn delete-btn" onclick="deleteSavedClient('${m}',${idx})">🗑️</button></div></div><div>${lines.join('\n')}</div></div>`;
+    return `<div class="saved-client-card ${entry.checked?'checked':''}"><div class="card-header-tools"><label class="checkbox-container"><input type="checkbox" class="client-checkbox" ${entry.checked?'checked':''} onchange="toggleClientCheck('${m}',${idx})"><strong>[${idx+1}] ${icon} ${esc(entry.client)}</strong>${veh} (총 ${sum.toLocaleString()})</label><div class="card-btn-group"><button class="card-tool-btn view-btn" onclick="openSingleClientZoom('${m}',${idx})">🔍</button><button class="card-tool-btn edit-btn" onclick="editSavedClient('${m}',${idx})">✏️ 수정</button><button class="card-tool-btn delete-btn admin-only" onclick="deleteSavedClient('${m}',${idx})">🗑️</button></div></div><div>${lines.join('\n')}</div></div>`;
   }).join('');
 }
 function editSavedClient(m,idx){
@@ -967,11 +986,12 @@ function editSavedClient(m,idx){
 function toggleClientCheck(m,i){const l=S[m].saved;l[i].checked=!l[i].checked;renderSavedClients(m);saveToStorage();}
 function selectAllClients(m,st){S[m].saved.forEach(o=>o.checked=st);renderSavedClients(m);saveToStorage();}
 function clearAllSavedOrders(m){
+  if(!needAdmin())return;
   setMode(m);
   if(!S[m].saved.length)return;
   showCustomConfirm(`저장된 모든 ${LB[m].act} 내역을 삭제하시겠습니까?`,()=>{S[m].saved=[];refreshUI();saveToStorage();});
 }
-function deleteSavedClient(m,i){const l=S[m].saved;showCustomConfirm(`'${l[i].client}' 내역을 삭제하시겠습니까?`,()=>{l.splice(i,1);refreshUI();saveToStorage();});}
+function deleteSavedClient(m,i){if(!needAdmin())return;const l=S[m].saved;showCustomConfirm(`'${l[i].client}' 내역을 삭제하시겠습니까?`,()=>{l.splice(i,1);refreshUI();saveToStorage();});}
 function resetCurrentOrder(){showCustomConfirm(`현재 작성 중인 ${LB[mode].act} 내역을 삭제하시겠습니까?`,()=>{setCur(mode,[]);latestAddedKey=null;refreshUI();});}
 
 function updateSummaryDashboard(m){
@@ -1170,19 +1190,20 @@ function showCustomConfirm(msg,onOk){
 }
 
 /* ===== 백업/복원 ===== */
-function openBackupModal(){$('backupText').value='';$('backupFile').value='';$('backupModal').style.display='flex';}
+function openBackupModal(){if(!needAdmin())return;$('backupText').value='';$('backupFile').value='';$('backupModal').style.display='flex';}
 function closeBackupModal(){$('backupModal').style.display='none';}
 function makeBackupText(){
-  const txt=JSON.stringify({app:'egg-erp',version:4,date:nowStr(),outOrders:S.out.saved,vehicles,autoClientCount});
+  const txt=JSON.stringify({app:'egg-erp',version:4,date:nowStr(),outOrders:S.out.saved,inOrders:loadJSON('egg_saved_in_orders',[]),vehicles,autoClientCount});
   $('backupText').value=txt;copyText(txt,'백업 내용을 복사했습니다. 메모장이나 카톡 "나에게 보내기"에 붙여넣어 보관하세요.');
 }
 function restoreFromText(){
   const raw=$('backupText').value.trim();
   if(!raw){showToast('복원할 내용을 붙여넣어 주세요');return;}
   let data;try{data=JSON.parse(raw);}catch(e){showToast('올바른 백업 내용이 아닙니다');return;}
-  if(!data||typeof data!=='object'||!Array.isArray(data.outOrders)){showToast('백업 형식이 맞지 않습니다');return;}
+  if(!data||typeof data!=='object'||(!Array.isArray(data.outOrders)&&!Array.isArray(data.inOrders))){showToast('백업 형식이 맞지 않습니다');return;}
   showCustomConfirm('현재 저장된 데이터가 백업 내용으로 바뀝니다.\n계속할까요?',()=>{
     if(Array.isArray(data.outOrders))S.out.saved=data.outOrders;
+    if(Array.isArray(data.inOrders))saveJSON('egg_saved_in_orders',data.inOrders);
     if(Array.isArray(data.vehicles)){vehicles=data.vehicles;saveVehicles();}
     if(data.autoClientCount)autoClientCount=parseInt(data.autoClientCount,10)||1;
     saveToStorage();refreshUI();closeBackupModal();showToast('복원했습니다');
@@ -1193,6 +1214,54 @@ function restoreFromFile(ev){
   const r=new FileReader();r.onload=e=>{$('backupText').value=String(e.target.result||'');showToast('파일을 읽었습니다. "복원"을 누르세요');};r.readAsText(f);
 }
 
-initApp();
+/* ===== 로그인 (직원·관리자) ===== */
+const PW_DEFAULT={staff:'1111',admin:'0000'};
+function pwHash(s){let h=2166136261;s='egg-erp:'+s;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+function pwGet(r){return lsGet('egg_pw_'+r,'')||pwHash(PW_DEFAULT[r]);}
+let role=null,loginRole='staff';
+function isAdmin(){return role==='admin';}
+function needAdmin(){if(isAdmin())return true;showToast('관리자만 할 수 있습니다');return false;}
+function applyRoleUI(){document.body.classList.toggle('role-admin',isAdmin());}
+function pickRole(r){
+  loginRole=r;
+  const on={background:'var(--ac)',color:'#fff'},off={background:'#eef2f9',color:'#3c4043'};
+  Object.assign($('roleStaffBtn').style,r==='staff'?on:off);Object.assign($('roleAdminBtn').style,r==='admin'?on:off);
+  $('loginError').style.display='none';$('loginPw').focus();
+}
+function showLogin(){
+  $('loginPw').value='';pickRole('staff');
+  $('loginHint').style.display=(lsGet('egg_pw_staff','')&&lsGet('egg_pw_admin',''))?'none':'block';
+  $('loginModal').style.display='flex';
+}
+function doLogin(){
+  if(pwHash($('loginPw').value)!==pwGet(loginRole)){const e=$('loginError');e.innerText='비밀번호가 맞지 않습니다';e.style.display='block';$('loginPw').value='';return;}
+  role=loginRole;try{sessionStorage.setItem('egg_role',role);}catch(e){}
+  applyRoleUI();$('loginModal').style.display='none';
+  showToast(isAdmin()?'👑 관리자로 로그인했습니다':'👷 직원으로 로그인했습니다');
+}
+function logout(){role=null;try{sessionStorage.removeItem('egg_role');}catch(e){}applyRoleUI();showLogin();}
+function openAccountMenu(){
+  const btns=[{t:'닫기',bg:'#64748b'},{t:'로그아웃',bg:'#dc2626',fn:logout}];
+  if(isAdmin())btns.push({t:'🔑 비밀번호 변경',bg:'#0b57d0',fn:openPwChange});
+  showHtmlDialog(`<div style="font-size:16px;font-weight:900">${isAdmin()?'👑 관리자':'👷 직원'}로 로그인 중</div>`,btns);
+}
+function openPwChange(){
+  showHtmlDialog(`<div style="font-size:16px;font-weight:900;margin-bottom:10px">🔑 비밀번호 변경</div><div style="text-align:left"><label class="field-label">👷 직원 새 비밀번호 (안 바꾸면 비워 두세요)</label><input type="password" id="pwStaffNew" class="client-input" inputmode="numeric" style="width:100%;margin-bottom:8px"><label class="field-label">👑 관리자 새 비밀번호 (안 바꾸면 비워 두세요)</label><input type="password" id="pwAdminNew" class="client-input" inputmode="numeric" style="width:100%"></div>`,
+   [{t:'취소',bg:'#64748b'},{t:'저장',bg:'#0b57d0',fn:()=>{
+     const a=$('pwStaffNew').value.trim(),b=$('pwAdminNew').value.trim();
+     if(!a&&!b){showToast('바뀐 내용이 없습니다');return;}
+     if((a&&a.length<4)||(b&&b.length<4)){showToast('비밀번호는 4자리 이상으로 해 주세요');return;}
+     const sa=a?pwHash(a):pwGet('staff'),sb=b?pwHash(b):pwGet('admin');
+     if(sa===sb){showToast('직원과 관리자 비밀번호는 서로 달라야 합니다');return;}
+     if(a)lsSet('egg_pw_staff',sa);if(b)lsSet('egg_pw_admin',sb);
+     showToast('비밀번호를 바꿨습니다');
+   }}]);
+}
+function initAuth(){
+  let r=null;try{r=sessionStorage.getItem('egg_role');}catch(e){}
+  if(r==='staff'||r==='admin'){role=r;applyRoleUI();$('loginModal').style.display='none';}else showLogin();
+}
+
+initApp();initAuth();
 </script>
 </body></html>
