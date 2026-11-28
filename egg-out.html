@@ -475,6 +475,33 @@ body.dark .mx-close{background:rgba(38,42,51,.96);color:#e8eaed}
   body.tab-leave-r>*:not(.tabbar){transition:transform .14s,opacity .14s;transform:translateX(28px);opacity:.45}
 }
 body.tv .tabbar{display:none!important}
+/* ===== 헤더: 차분한 업무용 디자인 ===== */
+.nv{background:#fff;box-shadow:0 1px 0 #e5e7eb}
+.nv-top{gap:4px;padding-top:8px;padding-bottom:8px}
+.nv-logo{width:36px;height:36px;border-radius:10px;background:#1e293b;box-shadow:none}
+.nv-logo svg{width:22px;height:22px}
+.nv-logo svg path:first-child{fill:#fff}
+.nv-logo svg path:nth-child(2){stroke:#1e293b;stroke-opacity:.45}
+.nv-search{height:40px;border-radius:10px;background:#f3f4f6;border:1px solid #e5e7eb;box-shadow:none;padding:0 3px 0 12px;margin:0 2px}
+.nv-search input{font-weight:600;font-size:14px;color:#111827}
+.nv-search input::placeholder{font-weight:500;color:#9aa0a6}
+.nv-go{width:34px;height:34px;border-radius:8px;background:transparent;color:#4b5563;display:flex;align-items:center;justify-content:center;padding:0}
+.nv-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#374151;padding:0}
+.nv-ico:active,.nv-go:active{background:#e5e7eb}
+@media (hover:hover){.nv-ico:hover,.nv-go:hover{background:#f3f4f6}}
+.nv-ico svg,.nv-go svg{width:21px;height:21px}
+.stk-clock{font-weight:700;color:#374151;font-size:13.5px}
+body.dark .nv{background:#16181d;box-shadow:0 1px 0 #2d323c}
+body.dark .nv-search{background:#22252c;border-color:#2d323c}
+body.dark .nv-ico,body.dark .nv-go{color:#c4c7cc}
+body.dark .nv-logo{background:#e8eaed}
+body.dark .nv-logo svg path:first-child{fill:#16181d}
+body.dark .stk-clock{color:#c4c7cc}
+.fab-truck svg{width:30px;height:30px;display:block}
+.nv-search input{font-size:13.5px}
+.nv-search input::placeholder{font-size:13px}
+body.dark .nv-ico:active,body.dark .nv-go:active{background:#2d323c}
+@media (hover:hover){body.dark .nv-ico:hover,body.dark .nv-go:hover{background:#262a33}}
 </style>
 </head>
 <body>
@@ -499,14 +526,14 @@ body.tv .tabbar{display:none!important}
   <div class="nv-top">
     <div class="nv-logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 90C65 90 76 75 76 58C76 40 63 18 50 18C37 18 24 40 24 58C24 75 35 90 50 90Z" fill="#fff"/><path d="M41 42C38 48 38 55 41 61" stroke="#03C75A" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/></svg></div>
     <div class="nv-search">
-      <input id="searchInput" type="search" lang="ko" placeholder="이름·차량 검색" oninput="onSearch()" onkeydown="if(event.key==='Enter')searchGo()">
+      <input id="searchInput" type="search" lang="ko" placeholder="거래처·차량" oninput="onSearch()" onkeydown="if(event.key==='Enter')searchGo()">
       <button type="button" id="searchClear" class="nv-clear" onclick="clearSearch()" aria-label="검색어 지우기">✕</button>
-      <button type="button" class="nv-go" onclick="searchGo()" aria-label="검색">🔍</button>
+      <button type="button" class="nv-go" onclick="searchGo()" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     </div>
-    <button type="button" class="nv-ico" onclick="openOrderViewSettings()" aria-label="오더창 설정">⚙️</button>
-    <button type="button" class="nv-ico admin-only" onclick="openBackupModal()" aria-label="백업·복원">💾</button>
-    <button type="button" class="nv-ico admin-only" onclick="openReport('out')" aria-label="인쇄·PDF·엑셀">🖨️</button>
-    <button type="button" class="nv-ico" onclick="openAccountMenu()" aria-label="계정">👤</button>
+    <button type="button" class="nv-ico" onclick="openOrderViewSettings()" aria-label="오더창 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+    <button type="button" class="nv-ico admin-only" onclick="openBackupModal()" aria-label="백업·복원"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+    <button type="button" class="nv-ico admin-only" onclick="openReport('out')" aria-label="인쇄·PDF·엑셀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>
+    <button type="button" class="nv-ico" onclick="openAccountMenu()" aria-label="계정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
   </div>
   <nav class="nv-menu" aria-label="현재 위치">
     <button type="button" id="menuOut" class="nv-m active-out" onclick="goSection('out')">🚚 출고</button>
@@ -559,7 +586,7 @@ body.tv .tabbar{display:none!important}
   </div>
 </div>
 <button id="orderFabBtn" class="order-fab-btn" onclick="openFabOrderSheet()">
-  <span style="font-size:20px;line-height:1">🛒</span>
+  <span class="fab-truck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5h11.5v6.5H2z"/><path d="M13.5 7h4.2l3.8 4.6V16h-8z"/><path d="M15.3 8.6h2l2.3 2.9h-4.3z" stroke-width="1.6"/><circle cx="6.3" cy="17.6" r="2.1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="17.6" r="2.1" fill="currentColor" stroke="none"/></svg></span>
   <span style="font-size:10px;font-weight:900" id="fabTextQty">0</span>
   <span class="order-fab-badge" id="fabBadgeCount" style="display:none">0</span>
 </button>
@@ -898,7 +925,7 @@ function palletFinalCard(listData,title){
 /* ===== 오더창 ===== */
 function openOrderViewSettings(){
   const opt=(v,t,d)=>`<label style="background:${orderViewMode===v?'#f1f5f9':'#f8fafc'};border:2px solid ${orderViewMode===v?'#111827':'#cbd5e1'};padding:10px;border-radius:10px;cursor:pointer;display:flex;gap:8px;align-items:center"><input type="radio" name="orderModeRadio" value="${v}" ${orderViewMode===v?'checked':''}><div><strong style="font-size:13.5px">${t}</strong><div style="font-size:11.5px;color:#64748b;font-weight:700">${d}</div></div></label>`;
-  showHtmlDialog(`<div style="font-size:16px;font-weight:900;margin-bottom:6px">⚙️ 오더창 위치/형태</div><div style="display:flex;flex-direction:column;gap:8px;text-align:left;margin-top:10px">${opt('slim','1. 슬림 접이식 바 (추천)','하단에 얇게 붙고 터치하면 펼쳐짐')}${opt('fab','2. 우측 하단 장바구니 버튼','둥근 🛒 버튼만 표시')}${opt('inline','3. 일반 스크롤형','페이지 맨 아래에 자연스럽게 배치')}</div>`,
+  showHtmlDialog(`<div style="font-size:16px;font-weight:900;margin-bottom:6px">⚙️ 오더창 위치/형태</div><div style="display:flex;flex-direction:column;gap:8px;text-align:left;margin-top:10px">${opt('slim','1. 슬림 접이식 바 (추천)','하단에 얇게 붙고 터치하면 펼쳐짐')}${opt('fab','2. 우측 하단 트럭 버튼','둥근 1톤 트럭 버튼만 표시')}${opt('inline','3. 일반 스크롤형','페이지 맨 아래에 자연스럽게 배치')}</div>`,
    [{t:'취소',bg:'#64748b'},{t:'적용하기',bg:'#111827',fn:()=>{const v=document.querySelector('input[name="orderModeRadio"]:checked');applyOrderViewMode(v?v.value:'slim',true);}}]);
 }
 function applyOrderViewMode(m,notify){
@@ -1565,8 +1592,8 @@ function rInHtml(D,o){
   if(!list.length)return '<p class="pr-note">해당 기간 입고 내역이 없습니다.</p>';
   let rows='';
   list.forEach((e,n)=>{const span=e.items.length;e.items.forEach((it,i)=>{const eg=it.qty*rInfo('in',it.name).eggs;
-    rows+=`<tr>${i===0?`<td rowspan="${span}">${n+1}</td><td rowspan="${span}" style="white-space:nowrap">${esc(e.at||'')}</td><td rowspan="${span}"><b>${esc(e.client)}</b></td>`:''}<td>${esc(it.name)}</td><td>${esc(it.layDate||'-')}</td><td class="n">${it.qty.toLocaleString()}</td><td class="n">${eg?rPan(eg):'-'}</td><td>${esc(it.note||'')}</td>${i===0?`<td rowspan="${span}" style="white-space:nowrap">${rState(e,'in')}</td>`:''}</tr>`;});});
-  return `<table class="pr-table"><thead><tr><th>No</th><th>일시</th><th>농가</th><th>품목</th><th>산란일자</th><th>수량</th><th>판</th><th>비고</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
+    rows+=`<tr>${i===0?`<td rowspan="${span}">${n+1}</td><td rowspan="${span}" style="white-space:nowrap">${esc(e.at||'')}</td><td rowspan="${span}"><b>${esc(e.client)}</b></td>`:''}<td>${esc(it.name)}</td><td>${esc(it.layDate||'-')}</td><td class="n">${it.qty.toLocaleString()}</td><td class="n">${eg?rPan(eg):'-'}</td><td>${[it.p34?'3×4 '+it.p34:'',it.p44?'4×4 '+it.p44:''].filter(Boolean).join(' / ')}</td><td>${esc(it.note||'')}</td>${i===0?`<td rowspan="${span}" style="white-space:nowrap">${rState(e,'in')}</td>`:''}</tr>`;});});
+  return `<table class="pr-table"><thead><tr><th>No</th><th>일시</th><th>농가</th><th>품목</th><th>산란일자</th><th>수량</th><th>판</th><th>파레트</th><th>비고</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="pr-h2">품목별 합계 (${list.length}건)</div>${rSumTable('in',list)}`;
 }
 function rStockHtml(D){
@@ -1602,7 +1629,7 @@ function rCsvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?'"'+
 function rExcel(o){
   const D=rData(),rows=[];
   const outRows=()=>{rows.push(['구분','일시','거래처','차량','품목','주문수량','검수수량','알 수','판','파레트3x4','파레트4x4','비고','검수','승인','검수자','파란(알)']);rFilter(D.out,o).forEach(e=>e.items.forEach((it,i)=>{const q=shipQty('out',e,i),eg=q*rInfo('out',it.name).eggs,c=e.chk;rows.push(['출고',e.at||'',e.client,e.vehicle||'',it.name,it.qty,c&&c.done?q:'',eg,Math.round(eg/30*10)/10,it.p34||'',it.p44||'',it.note||'',!c||!c.done?'검수 전':(c.diff?'수량차이':'검수완료'),e.ok?'승인':'승인대기',c?c.who||'':'',i===0&&c?c.broken||'':'']);}));};
-  const inRows=()=>{rows.push(['구분','일시','농가','품목','산란일자','수량','알 수','판','비고','승인']);rFilter(D.in,o).forEach(e=>e.items.forEach(it=>{const eg=it.qty*rInfo('in',it.name).eggs;rows.push(['입고',e.at||'',e.client,it.name,it.layDate||'',it.qty,eg,Math.round(eg/30*10)/10,it.note||'',e.ok?'승인':'승인대기']);}));};
+  const inRows=()=>{rows.push(['구분','일시','농가','품목','산란일자','수량','알 수','판','파레트3x4','파레트4x4','비고','승인']);rFilter(D.in,o).forEach(e=>e.items.forEach(it=>{const eg=it.qty*rInfo('in',it.name).eggs;rows.push(['입고',e.at||'',e.client,it.name,it.layDate||'',it.qty,eg,Math.round(eg/30*10)/10,it.p34||'',it.p44||'',it.note||'',e.ok?'승인':'승인대기']);}));};
   const stockRows=()=>{rows.push(['재고 묶음','재고(판)','재고(알)','입고(알)','출고(알)','맞추기(알)','승인대기(알)','안전재고(판)']);rStock(D).forEach(x=>rows.push([x.name,Math.round(x.stock/30*10)/10,x.stock,x.inOk,x.outOk,x.adj,x.wait,x.safe/30||'']));};
   const checkRows=()=>{rows.push(['출고 일시','거래처','차량','검수','차이 내역','파란(알)','산란일','파란·오염 선별','포장·난좌','적재·소독','검수자','검수 시각','메모']);rFilter(D.out,o).forEach(e=>{const c=e.chk;if(!c||!c.done){rows.push([e.at||'',e.client,e.vehicle||'','검수 전']);return;}const d=e.items.map((it,i)=>{const q=shipQty('out',e,i);return q!==it.qty?`${it.name} ${it.qty}→${q}`:'';}).filter(Boolean).join(' / ');rows.push([e.at||'',e.client,e.vehicle||'',c.diff?'수량차이':'이상 없음',d,c.broken||0,...['lay','sort','pack','load'].map(k=>c.checks&&c.checks[k]?'O':'X'),c.who||'',c.at||'',c.note||'']);});};
   if(o.type==='out')outRows();else if(o.type==='in')inRows();else if(o.type==='stock')stockRows();else if(o.type==='check')checkRows();
@@ -1681,6 +1708,7 @@ function tabSwipe(){
   window.addEventListener('pageshow',()=>document.body.classList.remove('tab-leave-l','tab-leave-r'));
 }
 tabInit();
+const HDR_ICON={sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg>',moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'};
 
 initApp();initAuth();
 </script>
