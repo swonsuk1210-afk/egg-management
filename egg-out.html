@@ -1813,8 +1813,8 @@ function rExcel(o){
   showToast('📊 엑셀 파일(CSV)을 저장했습니다');
 }
 /* ===== 팝업(미리보기) 빠르게 닫기: ✕ · 폰 뒤로가기 · ESC · 바깥 누르기 ===== */
-const MX_CLOSE={qtyModal:'closeQtyModal',vehicleModal:'closeVehicleModal',customItemModal:'closeCustomModal',zoomModal:'closeZoomModal',splitImageModal:'closeSplitImageModal',itemDetailModal:'closeItemDetailModal',backupModal:'closeBackupModal',menuEditModal:'closeMenuEditor',insModal:'closeInspect'};
-const MX_TAPOUT=['zoomModal','splitImageModal','itemDetailModal'];
+const MX_CLOSE={qtyModal:'closeQtyModal',vehicleModal:'closeVehicleModal',customItemModal:'closeCustomModal',zoomModal:'closeZoomModal',splitImageModal:'closeSplitImageModal',itemDetailModal:'closeItemDetailModal',backupModal:'closeBackupModal',menuEditModal:'closeMenuEditor',insModal:'closeInspect',rpModal:'closeRpt'};
+const MX_TAPOUT=['zoomModal','splitImageModal','itemDetailModal','rpModal'];
 let mxSkip=false,mxWasOpen=false;
 function mxOpen(){return [...document.querySelectorAll('.modal')].filter(m=>m.id!=='loginModal'&&m.style.display==='flex');}
 function mxTop(){const o=mxOpen();return o.length?o.map((m,i)=>({m,i,z:parseInt(getComputedStyle(m).zIndex,10)||0})).sort((a,b)=>b.z-a.z||b.i-a.i)[0].m:null;}
