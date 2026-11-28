@@ -633,6 +633,39 @@ body.dark .mx-close{background:rgba(38,42,51,.96);color:#e8eaed}
 .modal-content>.modal-btn-group:last-child,.modal-content>.zoom-btn-grid:last-child{position:sticky;bottom:-16px;z-index:5;background:inherit;margin-bottom:-16px;padding-top:10px;padding-bottom:16px;box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
 .modal-content>.modal-confirm-btn:last-child{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 14px rgba(0,0,0,.12)}
 .zoom-modal-content .zoom-body{min-height:0}
+/* ===== 📱 하단 탭바 (폰에서만) ===== */
+.tabbar{display:none}
+@media (max-width:767px){
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:120;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #e3e6ec;box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:52px;border-radius:16px;text-decoration:none;color:#5f6368;font-size:12.5px;font-weight:900;font-family:var(--font);transition:transform .1s}
+  .tabbar a .ic{font-size:23px;line-height:1.1}
+  .tabbar a:active{transform:scale(.93)}
+  .tabbar a.on.tab-out{background:#d3e3fd;color:#0842a0}
+  .tabbar a.on.tab-check{background:#c2e7ff;color:#004a77}
+  .tabbar a.on.tab-in{background:#c4eed0;color:#0b4a1f}
+  .tabbar a.on.tab-stock{background:#e8def8;color:#4a2c8a}
+  .tabbar .bd{position:absolute;top:1px;left:calc(50% + 5px);min-width:19px;height:19px;line-height:19px;padding:0 5px;border-radius:10px;background:#d93025;color:#fff;font-size:11px;font-weight:900;text-align:center;box-shadow:0 0 0 2px #fff}
+  body.has-tab .nv-menu{display:none!important}
+  body.has-tab{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+  body.has-tab.order-expanded{padding-bottom:calc(410px + env(safe-area-inset-bottom,0px))!important}
+  body.has-tab.order-mode-inline{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
+  body.has-tab.order-mode-fab{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+  body.has-tab .order-box{bottom:calc(64px + env(safe-area-inset-bottom,0px));left:8px;right:8px;border-radius:22px;padding-bottom:10px}
+  body.has-tab .order-box.is-collapsed{padding-bottom:8px}
+  body.has-tab .order-fab-btn{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body.has-tab .to-top{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  body.has-tab #toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  body.dark .tabbar{background:rgba(22,24,29,.97);border-top-color:#2d323c}
+  body.dark .tabbar a{color:#9aa0a6}
+  body.dark .tabbar a.on.tab-out{background:#172238;color:#a8c7fa}
+  body.dark .tabbar a.on.tab-check{background:#0f2b3d;color:#7fcfff}
+  body.dark .tabbar a.on.tab-in{background:#15291c;color:#a8dab5}
+  body.dark .tabbar a.on.tab-stock{background:#2a2340;color:#e8def8}
+  body.dark .tabbar .bd{box-shadow:0 0 0 2px #16181d}
+  body.tab-leave-l>*:not(.tabbar){transition:transform .14s,opacity .14s;transform:translateX(-28px);opacity:.45}
+  body.tab-leave-r>*:not(.tabbar){transition:transform .14s,opacity .14s;transform:translateX(28px);opacity:.45}
+}
+body.tv .tabbar{display:none!important}
 
 html.pre-dark,html.pre-dark body{background:#0f1115}
 </style>
@@ -1151,6 +1184,45 @@ function mxInit(){
   window.addEventListener('popstate',()=>{if(mxSkip){mxSkip=false;return;}const t=mxTop();if(t){mxClose(t);if(mxOpen().length)history.pushState({mx:1},'');}});
 }
 mxInit();
+/* ===== 📱 하단 탭바 (폰): 출고 · 검수 · 입고 · 재고 + 할 일 숫자 + 좌우로 밀기 ===== */
+const TABS=[['out','egg-out.html','🚚','출고'],['check','egg-check.html','🔍','검수'],['in','egg-in.html','📥','입고'],['stock','egg-stock.html','📦','재고']];
+const TAB_CUR=(()=>{const f=location.pathname.split('/').pop()||'';const t=TABS.find(x=>x[1]===f);return t?t[0]:'stock';})();
+function tabInit(){
+  if(/[?&]mode=tv\b/.test(location.search))return;
+  const nav=document.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','메뉴');
+  nav.innerHTML=TABS.map(([k,h,i,l])=>`<a href="${h}" class="tab-${k}${k===TAB_CUR?' on':''}"${k===TAB_CUR?' aria-current="page"':''}><span class="ic">${i}</span><span>${l}</span><b class="bd" id="tabBd_${k}" hidden></b></a>`).join('');
+  document.body.appendChild(nav);document.body.classList.add('has-tab');
+  // 지금 화면 탭을 한 번 더 누르면 맨 위로
+  const on=nav.querySelector('.on');if(on)on.addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'});});
+  tabBadges();setInterval(tabBadges,3000);window.addEventListener('storage',tabBadges);
+  tabSwipe();
+}
+function tabBadges(){
+  const out=loadJSON('egg_saved_out_orders',[])||[],inn=loadJSON('egg_saved_in_orders',[])||[],t=todayStr();
+  const set=(k,n)=>{const b=$('tabBd_'+k);if(!b)return;b.hidden=!n;b.textContent=n>99?'99+':n;};
+  set('check',out.filter(e=>String(e.at||'').slice(0,10)===t&&!(e.chk&&e.chk.done)).length);   // 오늘 검수할 출고
+  set('stock',out.filter(e=>!e.ok).length+inn.filter(e=>!e.ok).length);                         // 승인 대기
+}
+// 화면 빈 곳을 옆으로 길게 밀면 옆 메뉴로 (입력칸·버튼·팝업·표 위에서는 동작 안 함)
+function tabSwipe(){
+  let sx=0,sy=0,st=0,ok=false;
+  document.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||innerWidth>=768){ok=false;return;}
+    ok=!e.target.closest('input,textarea,select,button,a,label,.modal,.tbl-wrap,.nv-menu,.vehicle-chips,.order-box,.tabbar,.filter-chips')&&!mxOpen().length;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!ok)return;ok=false;
+    const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Date.now()-st>700||Math.abs(dx)<110||Math.abs(dy)>Math.abs(dx)*0.4)return;
+    const i=TABS.findIndex(x=>x[0]===TAB_CUR),j=i+(dx<0?1:-1);
+    if(j<0||j>=TABS.length)return;
+    document.body.classList.add(dx<0?'tab-leave-l':'tab-leave-r');
+    setTimeout(()=>{location.href=TABS[j][1];},130);
+  },{passive:true});
+  window.addEventListener('pageshow',()=>document.body.classList.remove('tab-leave-l','tab-leave-r'));
+}
+tabInit();
 
 
 /* ===================================================================
