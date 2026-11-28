@@ -54,7 +54,7 @@ function db_load() {
     'rev' => 0, 'out' => array(), 'in' => array(), 'vehicles' => array(),
     'pw' => array('staff' => password_hash('1111', PASSWORD_DEFAULT), 'admin' => password_hash('0000', PASSWORD_DEFAULT)),
     'pwDefault' => true, 'sessions' => array(), 'fails' => array(),
-    'menu' => null, 'adjust' => array(),
+    'menu' => null, 'adjust' => array(), 'settings' => null,
   );
 }
 function db_save(&$db) {
@@ -63,7 +63,8 @@ function db_save(&$db) {
 }
 function data_of($db, $extra = array()) {
   return array_merge(array('ok' => true, 'rev' => $db['rev'], 'out' => $db['out'], 'in' => $db['in'], 'vehicles' => $db['vehicles'],
-    'menu' => isset($db['menu']) ? $db['menu'] : null, 'adjust' => isset($db['adjust']) ? $db['adjust'] : array()), $extra);
+    'menu' => isset($db['menu']) ? $db['menu'] : null, 'adjust' => isset($db['adjust']) ? $db['adjust'] : array(),
+    'settings' => isset($db['settings']) ? $db['settings'] : null), $extra);
 }
 function changed(&$db) { $db['rev'] = (int)$db['rev'] + 1; db_save($db); }
 
@@ -129,6 +130,13 @@ function clean_adjust($list) {
   }
   return array_slice($out, -500);
 }
+function clean_settings($st) {
+  if (!is_array($st)) return null;
+  $safety = array();
+  if (isset($st['safety']) && is_array($st['safety'])) foreach ($st['safety'] as $g => $v) { $g = cut($g, 20); $v = (int)$v; if ($g !== '' && $v > 0) $safety[$g] = min($v, 1000000); if (count($safety) >= 50) break; }
+  $days = isset($st['fifoDays']) ? (int)$st['fifoDays'] : 3;
+  return array('safety' => (object)$safety, 'fifoDays' => max(1, min(60, $days)));
+}
 function mode_of($req) {
   $m = isset($req['m']) ? $req['m'] : '';
   if ($m !== 'out' && $m !== 'in') fail('구분(출고/입고)이 올바르지 않습니다');
@@ -176,6 +184,14 @@ switch ($action) {
 
   case 'load':
     send(data_of($db, array('role' => $role)));
+
+  case 'rev':      // 바뀐 게 있는지만 빠르게 확인 (전광판 5~10초 새로고침용)
+    send(array('ok' => true, 'rev' => $db['rev']));
+
+  case 'setsettings': // 안전재고·선입선출 기준 (관리자)
+    need_admin($role);
+    $db['settings'] = clean_settings(isset($req['settings']) ? $req['settings'] : null); changed($db);
+    send(data_of($db));
 
   case 'add':      // 새 내역 저장 (직원·관리자)
     $m = mode_of($req);
@@ -225,6 +241,7 @@ switch ($action) {
     if (isset($req['out']) && is_array($req['out'])) $db['out'] = clean_list($req['out'], $role);
     if (isset($req['in']) && is_array($req['in'])) $db['in'] = clean_list($req['in'], $role);
     if (array_key_exists('menu', $req)) $db['menu'] = clean_menu($req['menu']);
+    if (isset($req['settings']) && is_array($req['settings'])) $db['settings'] = clean_settings($req['settings']);
     if (isset($req['adjust']) && is_array($req['adjust'])) $db['adjust'] = clean_adjust($req['adjust']);
     if (isset($req['vehicles']) && is_array($req['vehicles'])) { $vs = array(); foreach ($req['vehicles'] as $v) { $v = cut($v, 20); if ($v !== '' && !in_array($v, $vs, true)) $vs[] = $v; } $db['vehicles'] = $vs; }
     changed($db);

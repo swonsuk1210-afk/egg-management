@@ -1223,7 +1223,7 @@ function showCustomConfirm(msg,onOk){
 function openBackupModal(){if(!needAdmin())return;$('backupText').value='';$('backupFile').value='';$('backupModal').style.display='flex';}
 function closeBackupModal(){$('backupModal').style.display='none';}
 function makeBackupText(){
-  const txt=JSON.stringify({app:'egg-erp',version:4,date:nowStr(),outOrders:S.out.saved,inOrders:loadJSON('egg_saved_in_orders',[]),vehicles,autoClientCount,menu:loadJSON('egg_menu',null),adjust:loadJSON('egg_adjust',[])});
+  const txt=JSON.stringify({app:'egg-erp',version:4,date:nowStr(),outOrders:S.out.saved,inOrders:loadJSON('egg_saved_in_orders',[]),vehicles,autoClientCount,menu:loadJSON('egg_menu',null),adjust:loadJSON('egg_adjust',[]),settings:loadJSON('egg_settings',null)});
   $('backupText').value=txt;copyText(txt,'백업 내용을 복사했습니다. 메모장이나 카톡 "나에게 보내기"에 붙여넣어 보관하세요.');
 }
 function restoreFromText(){
@@ -1239,6 +1239,7 @@ function restoreFromText(){
     if(data.autoClientCount)autoClientCount=parseInt(data.autoClientCount,10)||1;
     if(data.menu!==undefined){saveJSON('egg_menu',data.menu);applyMenuCfg(data.menu);}
     if(Array.isArray(data.adjust))saveJSON('egg_adjust',data.adjust);
+    if(data.settings)saveJSON('egg_settings',data.settings);
     saveToStorage();refreshUI();closeBackupModal();showToast('복원했습니다');
   });
 }
@@ -1320,6 +1321,7 @@ function srvApply(j){
   if(MODES.includes('out')&&Array.isArray(j.vehicles))vehicles=j.vehicles.slice();
   if(j.menu!==undefined){saveJSON('egg_menu',j.menu);applyMenuCfg(j.menu);}
   if(Array.isArray(j.adjust))saveJSON('egg_adjust',j.adjust);
+  if(j.settings!==undefined)saveJSON('egg_settings',j.settings);
   srvRev=j.rev;refreshUI();
 }
 function srvSync(){if(!srvToken)return Promise.resolve();return api('load').then(j=>{if(j.rev!==srvRev)srvApply(j);});}
@@ -1389,6 +1391,7 @@ function srvRestore(data){
   if(Array.isArray(data.vehicles))body.vehicles=data.vehicles;
   if(data.menu!==undefined)body.menu=data.menu;
   if(Array.isArray(data.adjust))body.adjust=data.adjust;
+  if(data.settings)body.settings=data.settings;
   api('restore',body).then(j=>{
     if(data.autoClientCount)autoClientCount=parseInt(data.autoClientCount,10)||1;
     srvApply(j);saveToStorage();closeBackupModal();showToast('서버에 복원했습니다');
