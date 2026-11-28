@@ -1,0 +1,191 @@
+/* =========================================================
+   egg-ui.js — 모든 페이지 공통 (화면 편의 기능)
+   1) 낮/밤 화면: 한 번 바꾸면 모든 페이지에서 그대로 유지
+   2) 옆으로 밀기: 출고 ↔ 검수 ↔ 입고 ↔ 재고
+   3) 누름 표시: 버튼을 누르면 눌린 것이 확실히 보이게
+   4) 팝업 ✕ 버튼이 내용과 겹치지 않게
+   각 HTML의 <head> 안에 <script src="egg-ui.js"></script> 한 줄만 넣으면 됩니다.
+   ========================================================= */
+(function () {
+  'use strict';
+  var KEY = 'egg_theme';
+  var IS_TV = /[?&]mode=tv\b/.test(location.search);
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function isDark() { return IS_TV || lsGet(KEY, 'light') === 'dark'; }
+
+  /* ---------- 공통 꾸밈 ---------- */
+  var css = [
+    /* 누름 표시: 손가락을 대는 순간 살짝 눌리고 어두워짐 */
+    'button,a,[onclick],[role="button"],.menu-card{transition:transform .08s ease,filter .08s ease,box-shadow .08s ease}',
+    '.egg-pressed{transform:scale(.95)!important;filter:brightness(.88)!important}',
+    '.egg-pressed.wide{transform:none!important}',
+    'body.dark .egg-pressed,[data-theme="dark"] .egg-pressed{filter:brightness(1.25)!important}',
+    /* 품목 수량이 바뀌면 카드가 한 번 톡 튀어서 "들어갔다"를 알려 줌 */
+    '@keyframes eggPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}',
+    '.egg-pop{animation:eggPop .28s ease}',
+    /* 팝업 ✕ 와 제목이 겹치지 않게: 제목 줄 높이를 ✕ 만큼 확보 */
+    '.modal-content>.mx-close+.qty-modal-title,.modal-content>.mx-close+[class*="title"],.modal-content>.mx-close+h2,.modal-content>.mx-close+h3{min-height:38px;padding-left:40px;padding-right:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}',
+    /* 헤더 로고 = 홈 버튼 */
+    'a.nv-logo{cursor:pointer;text-decoration:none}',
+    /* 옆으로 밀기 안내 */
+    '.egg-swipe-hint{position:fixed;top:50%;z-index:99999;transform:translateY(-50%);padding:12px 16px;border-radius:999px;background:rgba(15,23,42,.88);color:#fff;font:900 15px/1 Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .1s;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}',
+    '.egg-swipe-hint.l{left:10px}.egg-swipe-hint.r{right:10px}',
+    '.egg-swipe-hint.go{background:#2563eb}',
+    /* ---- 어두운 화면 보충 (원래 파일에 빠져 있던 부분) ---- */
+    /* 차량·입고농장·산란예측: 바깥 배경과 제목 */
+    'html[data-theme="dark"],html[data-theme="dark"] body{background:#0f1115!important}',
+    'html[data-theme="dark"] .sec-banner span{color:#e8eaed!important}',
+    'html[data-theme="dark"] .sec-banner small{color:#9aa0a6}',
+    /* 출고·입고: 가운데 내용 — 원래 밝은 색 디자인을 색 반전으로 어둡게 (글자 대비 유지) */
+    'body.dark.egg-io{background:#0f1115}',
+    'body.dark.egg-io .page,body.dark.egg-io .order-box,body.dark.egg-io .modal-content{filter:invert(.9) hue-rotate(180deg)}',
+    'body.dark.egg-io .modal-content img,body.dark.egg-io .page img,body.dark.egg-io .page input{filter:invert(1) hue-rotate(180deg)}'
+  ].join('\n');
+
+  /* ---------- 1) 낮/밤 화면 ---------- */
+  var MOON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  var SUN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+
+  // 화면이 그려지기 전에 먼저 적용 (깜빡임 줄이기)
+  document.documentElement.setAttribute('data-theme', isDark() ? 'dark' : 'light');
+
+  function applyAll() {
+    var dark = isDark();
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    if (typeof window.applyTheme === 'function') { try { window.applyTheme(); } catch (e) {} }   // 재고·검수 페이지 원래 기능
+    else if (document.body) document.body.classList.toggle('dark', dark);
+    var b = document.getElementById('themeBtn');
+    if (b && typeof window.applyTheme !== 'function') b.innerHTML = dark ? SUN : MOON;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? '#16181d' : '#ffffff';
+  }
+  function toggle() {
+    lsSet(KEY, isDark() ? 'light' : 'dark');
+    applyAll();
+    var msg = isDark() ? '🌙 어두운 화면' : '☀️ 밝은 화면';
+    if (typeof window.showToast === 'function') window.showToast(msg);
+    else if (typeof window.toast === 'function') window.toast(msg);
+  }
+  window.eggToggleTheme = toggle;
+
+  function addThemeButton() {
+    if (document.getElementById('themeBtn')) return;             // 이미 있는 페이지(재고·검수)
+    var top = document.querySelector('.nv-top'); if (!top) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'themeBtn'; b.className = 'nv-ico'; b.setAttribute('aria-label', '다크/라이트 전환');
+    b.innerHTML = isDark() ? SUN : MOON;
+    b.addEventListener('click', toggle);
+    var icons = top.querySelectorAll('.nv-ico');
+    var last = icons.length ? icons[icons.length - 1] : null;   // 맨 끝(계정) 버튼 바로 앞에 넣기
+    if (last) top.insertBefore(b, last); else top.appendChild(b);
+  }
+
+  /* ---------- 2) 옆으로 밀어 페이지 이동 ---------- */
+  var ORDER = [['egg-out.html', '출고'], ['egg-check.html', '검수'], ['egg-in.html', '입고'], ['egg-stock.html', '재고']];
+  function curFile() { var f = location.pathname.split('/').pop(); return f === '' || f === 'index.html' ? 'egg-stock.html' : f; }
+  function allowedPages() {
+    // 권한 때문에 메뉴에서 숨겨진 페이지는 건너뜀
+    function vis(a) { return a.offsetParent !== null; }
+    var all = [].slice.call(document.querySelectorAll('.tabbar a[href], .nv-menu a[href]')).filter(vis);
+    if (!all.length) return ORDER;                       // 메뉴가 안 보이는 화면이면 전부 허용
+    return ORDER.filter(function (p) {
+      if (p[0] === curFile()) return true;
+      return all.some(function (a) { return a.getAttribute('href') === p[0]; });
+    });
+  }
+  function neighbor(dir) {   // dir: +1 다음, -1 이전
+    var list = allowedPages(), i = -1;
+    for (var k = 0; k < list.length; k++) if (list[k][0] === curFile()) i = k;
+    if (i < 0) return null;
+    return list[i + dir] || null;
+  }
+  function blocked(el) {
+    for (var n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+      var tag = n.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || n.isContentEditable) return true;
+      var s = getComputedStyle(n);
+      if (s.position === 'fixed' && !n.classList.contains('nv')) return true;          // 팝업·아래 메뉴 위
+      if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;   // 옆으로 넘기는 목록
+    }
+    var open = document.querySelector('.modal[data-mx-open="1"]');
+    return !!(open && open.offsetParent !== null);
+  }
+  function setupSwipe() {
+    if (IS_TV) return;
+    var here = curFile(), onMain = false;
+    for (var k = 0; k < ORDER.length; k++) if (ORDER[k][0] === here) onMain = true;
+    if (!onMain) return;
+    var hint = document.createElement('div'); hint.className = 'egg-swipe-hint'; document.body.appendChild(hint);
+    var sx = 0, sy = 0, t0 = 0, active = false, target = null;
+    var GO = 80;   // 이만큼(px) 밀면 넘어감
+    document.addEventListener('touchstart', function (e) {
+      active = false; target = null; hint.style.opacity = '0';
+      if (e.touches.length !== 1 || blocked(e.target)) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now(); active = true;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!active) return;
+      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { active = false; hint.style.opacity = '0'; return; }   // 위아래 스크롤
+      if (Math.abs(dx) < 25) return;
+      target = neighbor(dx < 0 ? +1 : -1);
+      if (!target) { hint.style.opacity = '0'; return; }
+      hint.className = 'egg-swipe-hint ' + (dx < 0 ? 'r' : 'l') + (Math.abs(dx) >= GO ? ' go' : '');
+      hint.textContent = dx < 0 ? target[1] + ' →' : '← ' + target[1];
+      hint.style.opacity = String(Math.min(1, Math.abs(dx) / GO));
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!active) return; active = false;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (target && Math.abs(dx) >= GO && Math.abs(dx) > Math.abs(dy) * 1.8 && Date.now() - t0 < 900) {
+        hint.style.opacity = '1'; location.href = target[0];
+      } else hint.style.opacity = '0';
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () { active = false; hint.style.opacity = '0'; }, { passive: true });
+  }
+
+  /* ---------- 3) 누름 표시 ---------- */
+  function setupPress() {
+    var SEL = 'button,a,[onclick],[role="button"],.menu-card,label.chk';
+    var on = null, tOn = 0;
+    function clear() { if (!on) return; var el = on; on = null; var wait = Math.max(0, 110 - (Date.now() - tOn)); setTimeout(function () { el.classList.remove('egg-pressed'); }, wait); }
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      var el = e.target.closest ? e.target.closest(SEL) : null;
+      if (!el || el.disabled || el.classList.contains('modal')) return;
+      on = el; tOn = Date.now(); el.classList.add('egg-pressed');
+      el.classList.toggle('wide', el.offsetWidth > window.innerWidth * 0.6);   // 넓은 줄은 줄어들지 않고 색만 바뀜
+    }, { passive: true });
+    ['pointerup', 'pointercancel', 'pointerleave', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, clear, { passive: true }); });
+    document.addEventListener('scroll', clear, { passive: true, capture: true });
+    // 품목 수량이 바뀌면 카드가 톡 튐 (카드를 새로 그려도 품목 이름으로 비교)
+    var last = {}, queued = false;
+    function scan(first) {
+      queued = false;
+      document.querySelectorAll('.menu-card').forEach(function (card) {
+        var t = card.querySelector('.menu-card-title'), bd = card.querySelector('.menu-card-badge');
+        if (!t) return;
+        var k = t.textContent.trim(), v = card.classList.contains('has-qty') && bd ? bd.textContent.trim() : '';
+        if (!first && v && last[k] !== v) { card.classList.remove('egg-pop'); void card.offsetWidth; card.classList.add('egg-pop'); }
+        last[k] = v;
+      });
+    }
+    scan(true);
+    new MutationObserver(function () { if (!queued) { queued = true; requestAnimationFrame(function () { scan(false); }); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  }
+
+  function init() {
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var f = curFile(); if (f === 'egg-out.html' || f === 'egg-in.html') document.body.classList.add('egg-io');
+    addThemeButton();
+    applyAll();
+    setupSwipe();
+    setupPress();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  // 뒤로가기로 돌아왔을 때(휴대폰이 예전 화면을 기억해 둔 경우)에도 최신 낮/밤 상태로
+  window.addEventListener('pageshow', applyAll);
+  window.addEventListener('storage', function (e) { if (e.key === KEY) applyAll(); });
+})();

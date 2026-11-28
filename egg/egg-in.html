@@ -769,6 +769,7 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
 @media (max-width:600px){.lg{grid-template-columns:auto 1fr;}.lg span:last-child{grid-column:1/-1}}
 .view-date{padding:6px 10px;border:1px solid #D0D5DD;border-radius:8px;font-family:var(--font);font-size:13px;margin-left:8px;background:#fff;color:#101828}
 </style>
+<script src="egg-ui.js"></script>
 </head>
 <body>
 
@@ -791,7 +792,7 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
 <!-- 헤더 (네이버 스타일) -->
 <header class="nv">
   <div class="nv-top">
-    <div class="nv-logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 90C65 90 76 75 76 58C76 40 63 18 50 18C37 18 24 40 24 58C24 75 35 90 50 90Z" fill="#fff"/><path d="M41 42C38 48 38 55 41 61" stroke="#03C75A" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/></svg></div>
+    <a class="nv-logo" href="egg-stock.html" aria-label="홈으로" title="홈으로"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 90C65 90 76 75 76 58C76 40 63 18 50 18C37 18 24 40 24 58C24 75 35 90 50 90Z" fill="#fff"/><path d="M41 42C38 48 38 55 41 61" stroke="#03C75A" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/></svg></a>
     <div class="nv-search">
       <input id="searchInput" type="search" lang="ko" placeholder="농가 이름" oninput="onSearch()" onkeydown="if(event.key==='Enter')searchGo()">
       <button type="button" id="searchClear" class="nv-clear" onclick="clearSearch()" aria-label="검색어 지우기">✕</button>

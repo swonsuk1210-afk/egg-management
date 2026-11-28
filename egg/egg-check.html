@@ -999,6 +999,7 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
 @media (max-width:600px){.lg{grid-template-columns:auto 1fr;}.lg span:last-child{grid-column:1/-1}}
 .view-date{padding:6px 10px;border:1px solid #D0D5DD;border-radius:8px;font-family:var(--font);font-size:13px;margin-left:8px;background:#fff;color:#101828}
 </style>
+<script src="egg-ui.js"></script>
 </head>
 <body>
 
@@ -1021,7 +1022,7 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
 
 <header class="nv">
   <div class="nv-top">
-    <div class="nv-logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 90C65 90 76 75 76 58C76 40 63 18 50 18C37 18 24 40 24 58C24 75 35 90 50 90Z" fill="#fff"/><path d="M41 42C38 48 38 55 41 61" stroke="#03C75A" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/></svg></div>
+    <a class="nv-logo" href="egg-stock.html" aria-label="홈으로" title="홈으로"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 90C65 90 76 75 76 58C76 40 63 18 50 18C37 18 24 40 24 58C24 75 35 90 50 90Z" fill="#fff"/><path d="M41 42C38 48 38 55 41 61" stroke="#03C75A" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/></svg></a>
     <div class="nv-search"><span id="stkClock" class="stk-clock">출고 검수</span></div>
     <button type="button" class="nv-ico" id="themeBtn" onclick="toggleTheme()" aria-label="다크/라이트 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
     <button type="button" class="nv-ico need-print" onclick="openReport('check')" aria-label="인쇄·PDF·엑셀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>
