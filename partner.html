@@ -326,6 +326,50 @@ body.tv .tabbar{display:none!important}
   body.dark .more-sheet.open{background:#1b1e25;border-color:#2d323c}
   body.dark .more-grid a{background:#22252c;border-color:#2d323c;color:#e8eaed}
 }
+/* ===== 직원 권한: 허용 안 된 버튼 숨김 ===== */
+body.no-save .inline-save-btn,body.no-save .save-btn{display:none!important}
+body.no-edit .edit-btn{display:none!important}
+body.no-delete .need-delete{display:none!important}
+body.no-inspect .ck-go{display:none!important}
+body.no-approve .need-approve{display:none!important}
+body.no-print .need-print{display:none!important}
+.perm-hide{display:none!important}
+.perm-block{position:fixed;inset:0;z-index:4000;background:#F4F5F7;display:flex;align-items:center;justify-content:center;padding:20px}
+.perm-block .pb{background:#fff;border:1px solid #E4E7EC;border-radius:16px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 4px 16px rgba(16,24,40,.08)}
+.perm-block .pb b{display:block;font-size:18px;margin-bottom:6px}
+.perm-block .pb p{color:#475467;font-size:13.5px;margin:0 0 14px;line-height:1.5}
+.perm-block .pb a,.perm-block .pb button{display:block;margin-top:8px;padding:12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;color:#101828;text-decoration:none;font-weight:600;font-family:var(--font);font-size:14px;width:100%;cursor:pointer}
+.perm-block .pb a:first-of-type{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+/* ===== 직원·권한 관리 창 ===== */
+.um-back{position:fixed;inset:0;z-index:4500;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:10px}
+.um{background:#fff;color:#101828;border-radius:18px;width:100%;max-width:760px;max-height:94vh;display:flex;flex-direction:column;font-family:var(--font);box-shadow:0 12px 36px rgba(16,24,40,.3)}
+.um-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.um-head b{font-size:18px}
+.um-x{width:40px;height:40px;border-radius:50%;border:0;background:#F2F4F7;font-size:18px;cursor:pointer}
+.um-body{flex:1;min-height:0;overflow:auto;padding:0 16px 10px}
+.um-hint{font-size:12.5px;color:#475467;line-height:1.6;background:#F9FAFB;border:1px solid #E4E7EC;border-radius:10px;padding:9px 11px;margin:0 0 10px}
+.um-card{border:1px solid #E4E7EC;border-left:4px solid #6941C6;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.um-card.off{border-left-color:#98A2B3;background:#F9FAFB}
+.um-row{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;align-items:center}
+.um-row input[type=text],.um-row input[type=password]{width:100%;min-width:0;padding:9px 11px;border:1px solid #D0D5DD;border-radius:10px;font-size:14.5px;font-family:var(--font)}
+.um-sw{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap}
+.um-sw input{width:18px;height:18px}
+.um-del{border:1px solid #FDA29B;background:#fff;color:#B42318;border-radius:10px;padding:8px 10px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.um-sec{font-size:12px;font-weight:600;color:#475467;margin:10px 0 5px;display:flex;justify-content:space-between;align-items:center}
+.um-sec span{display:flex;gap:4px}
+.um-sec button{border:1px solid #D0D5DD;background:#fff;border-radius:7px;padding:3px 8px;font-size:11.5px;cursor:pointer;font-family:var(--font)}
+.um-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.um-grid label{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid #E4E7EC;border-radius:8px;font-size:13px;cursor:pointer;min-width:0}
+.um-grid label input{width:17px;height:17px;flex:none;accent-color:#6941C6}
+.um-grid label span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-grid label:has(input:checked){border-color:#BDB4FE;background:#F4F3FF}
+.um-add{width:100%;padding:12px;border:1.5px dashed #D0D5DD;border-radius:12px;background:#fff;font-weight:600;font-size:14px;cursor:pointer;font-family:var(--font);color:#344054}
+.um-foot{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px 16px 14px;border-top:1px solid #E4E7EC}
+.um-foot button{min-height:48px;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;font-family:var(--font);border:1px solid #D0D5DD;background:#fff}
+.um-foot .ok{background:#6941C6;border-color:#6941C6;color:#fff}
+@media (max-width:600px){.um-row{grid-template-columns:1fr 1fr}.um-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.acct-btn{width:38px;height:38px;border-radius:10px;border:0;background:transparent;color:#374151;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+.acct-btn svg{width:21px;height:21px}
 :root{--pri:#047857!important;--pri-fg:#fff!important;--pri-soft:#ECFDF3!important;--pri-dk:#054F31!important}
 .dock button{background:#047857!important;color:#fff!important}
 </style>
@@ -791,7 +835,105 @@ boot();
     },{passive:true});
     window.addEventListener('pageshow',()=>document.body.classList.remove('tab-leave-l','tab-leave-r'));
   }
-  init();
+  /* ===== 직원 권한 (관리자가 정한 보기·기능) ===== */
+  const KEYOF={'egg-out.html':'out','egg-check.html':'check','egg-in.html':'in','egg-stock.html':'stock','car.html':'car','partner.html':'partner','farm.html':'farm','index.html':'stock','':'stock'};
+  const VIEW_L={out:'출고',check:'검수',in:'입고',stock:'재고',car:'차량',partner:'입고농장',farm:'산란 예측'};
+  const ACT_L={save:'출고·입고 등록',edit:'저장 내역 수정',inspect:'출고 검수',approve:'승인 (재고 반영)',delete:'삭제',print:'인쇄·PDF·엑셀',carlog:'차량 주행·사진 기록',caredit:'차량 정보 수정',partnernews:'농장 소식 올리기',partneredit:'농장 정보 수정',farmedit:'산란 예측 수정'};
+  const HREF={out:'egg-out.html',check:'egg-check.html',in:'egg-in.html',stock:'egg-stock.html',car:'car.html',partner:'partner.html',farm:'farm.html'};
+  const ss=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
+  const who=()=>({role:ss('egg_role'),name:ss('egg_name')||'',perms:(()=>{try{return JSON.parse(ss('egg_perms')||'null')}catch(e){return null}})()});
+  window.eggWho=()=>{const w=who();return w.role==='admin'?'관리자':(w.name||'직원');};
+  window.eggCan=k=>{const w=who();if(!w.role||w.role==='admin'||!w.perms)return true;return !!(w.perms.act&&w.perms.act[k]);};
+  window.eggCanView=k=>{const w=who();if(!w.role||w.role==='admin'||!w.perms)return true;return !!(w.perms.view&&w.perms.view[k]);};
+  window.needPerm=k=>{if(window.eggCan(k))return true;(window.showToast||alert)('권한이 없습니다. 관리자에게 요청해 주세요');return false;};
+  function applyPerms(){
+    const w=who(),lim=w.role&&w.role!=='admin'&&w.perms;
+    Object.keys(ACT_L).forEach(k=>document.body.classList.toggle('no-'+k,!!lim&&!(w.perms.act||{})[k]));
+    const hideView=k=>!!lim&&!(w.perms.view||{})[k];
+    document.querySelectorAll('.tabbar a[class*="tab-"]').forEach(a=>{const k=([...a.classList].find(c=>c.indexOf('tab-')===0)||'').slice(4);a.classList.toggle('perm-hide',hideView(k));});
+    document.querySelectorAll('.more-grid a,.nv-menu a').forEach(a=>{const k=KEYOF[a.getAttribute('href')];if(k)a.classList.toggle('perm-hide',hideView(k));});
+    const allMoreHidden=['car','partner','farm'].every(hideView);const mb=document.querySelector('.tabbar .tab-more');if(mb)mb.classList.toggle('perm-hide',allMoreHidden);
+    const tb=document.querySelector('.tabbar');if(tb)tb.style.gridTemplateColumns=`repeat(${tb.querySelectorAll(':scope>*:not(.perm-hide)').length},1fr)`;
+    // 이 화면을 볼 수 없으면 막기
+    const pk=KEYOF[file];let blk=document.getElementById('permBlock');
+    if(pk&&hideView(pk)){
+      const ok=Object.keys(VIEW_L).filter(k=>!hideView(k));
+      if(!blk){blk=document.createElement('div');blk.id='permBlock';blk.className='perm-block';document.body.appendChild(blk);}
+      blk.innerHTML=`<div class="pb"><b>${VIEW_L[pk]} 화면을 볼 권한이 없어요</b><p>${esc(w.name)}님에게 허용된 화면으로 가 주세요.<br>필요하면 관리자에게 요청해 주세요.</p>${ok.map(k=>`<a href="${HREF[k]}">${VIEW_L[k]}</a>`).join('')}<button type="button" id="pbOut">로그아웃</button></div>`;
+      blk.querySelector('#pbOut').onclick=eggLogout;
+    }else if(blk)blk.remove();
+  }
+  window.EGG_applyPerms=applyPerms;
+  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function eggApi(action,body){
+    const r=await fetch('egg_api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:ss('egg_token')}))});
+    let j;try{j=await r.json();}catch(e){throw new Error('서버 응답 오류('+r.status+')');}
+    if(!j.ok)throw new Error(j.error==='login'?'로그인이 끝났습니다. 다시 로그인해 주세요':j.error);
+    return j;
+  }
+  function eggLogout(){
+    if(typeof window.logout==='function'&&document.getElementById('loginModal')){window.logout();return;}
+    const t=ss('egg_token');if(t)eggApi('logout').catch(()=>{});
+    try{['egg_token','egg_role','egg_perms','egg_name'].forEach(k=>sessionStorage.removeItem(k));}catch(e){}
+    location.href='egg-stock.html';
+  }
+  /* 차량·입고농장·산란 예측 화면: 위쪽에 계정 버튼 */
+  function acctButton(){
+    if(document.querySelector('.nv-ico[aria-label="계정"]'))return;
+    const top=document.querySelector('.nv-top');if(!top)return;
+    const b=document.createElement('button');b.type='button';b.className='acct-btn';b.setAttribute('aria-label','계정');
+    b.innerHTML=S('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>');
+    b.onclick=acctMenu;top.appendChild(b);
+  }
+  function acctMenu(){
+    const w=who(),el=document.createElement('div');el.className='um-back';
+    el.innerHTML=`<div class="um" style="max-width:360px"><div class="um-head"><b>${w.role?esc(window.eggWho())+' 로그인 중':'입출고 로그인 안 됨'}</b><button class="um-x" type="button">✕</button></div><div class="um-body" style="display:flex;flex-direction:column;gap:8px;padding-bottom:16px">${w.role?'':'<p class="um-hint">입출고에 로그인하면 권한이 자동으로 적용돼요.</p><a class="um-add" style="text-align:center;text-decoration:none" href="egg-stock.html">입출고 로그인하러 가기</a>'}${w.role==='admin'?'<button type="button" class="um-add" data-u>직원·권한 관리</button>':''}${w.role?'<button type="button" class="um-add" data-o>로그아웃</button>':''}</div></div>`;
+    document.body.appendChild(el);const close=()=>el.remove();
+    el.querySelector('.um-x').onclick=close;el.onclick=e=>{if(e.target===el)close();};
+    const u=el.querySelector('[data-u]');if(u)u.onclick=()=>{close();openUsers();};
+    const o=el.querySelector('[data-o]');if(o)o.onclick=()=>{close();eggLogout();};
+  }
+  /* ===== 직원·권한 관리 (관리자) ===== */
+  let UM=[];
+  async function openUsers(){
+    if(who().role!=='admin'){(window.showToast||alert)('관리자만 할 수 있습니다');return;}
+    let j;try{j=await eggApi('users');}catch(e){(window.showToast||alert)(e.message);return;}
+    UM=j.users.map(u=>Object.assign({},u,{pin:''}));window.__umDef=j.defaults;
+    const el=document.createElement('div');el.className='um-back';el.id='umBack';
+    el.innerHTML=`<div class="um" role="dialog" aria-label="직원·권한 관리"><div class="um-head"><b>직원·권한 관리</b><button class="um-x" type="button" aria-label="닫기">✕</button></div>
+      <div class="um-body"><p class="um-hint">• 직원 이름과 <b>비밀번호</b>(예: 전화번호 뒷자리 4자리)를 정해 주세요. 직원은 로그인 화면에서 <b>이름을 고르고 그 번호</b>로 들어와요.<br>• <b>체크한 화면만</b> 보이고, <b>체크한 기능만</b> 쓸 수 있어요. 바꾸면 그 직원 화면에 바로 적용돼요.<br>• 직원을 1명이라도 등록하면 <b>공용 직원 비밀번호</b>로는 더 이상 들어올 수 없어요.<br>• 비밀번호를 바꾸거나 '사용'을 끄면 그 직원은 바로 로그아웃돼요.</p><div id="umList"></div><button type="button" class="um-add" id="umAdd">＋ 직원 추가</button></div>
+      <div class="um-foot"><button type="button" id="umCancel">닫기</button><button type="button" class="ok" id="umSave">저장</button></div></div>`;
+    document.body.appendChild(el);
+    const close=()=>el.remove();
+    el.querySelector('.um-x').onclick=close;el.querySelector('#umCancel').onclick=close;
+    el.querySelector('#umAdd').onclick=()=>{umRead();UM.push({id:'',name:'',pin:'',active:true,perms:JSON.parse(JSON.stringify(window.__umDef))});umRender();const ins=el.querySelectorAll('.um-card input[data-f="name"]');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].scrollIntoView({block:'center'});}};
+    el.querySelector('#umSave').onclick=umSave;
+    umRender();
+  }
+  function umRender(){
+    const box=document.getElementById('umList');if(!box)return;
+    box.innerHTML=UM.length?UM.map((u,i)=>`<div class="um-card${u.active?'':' off'}" data-i="${i}">
+      <div class="um-row"><input type="text" data-f="name" value="${esc(u.name)}" placeholder="이름 (예: 김철수)" maxlength="20"><input type="password" data-f="pin" value="${esc(u.pin)}" inputmode="numeric" autocomplete="new-password" placeholder="${u.id?'비밀번호 (바꿀 때만)':'비밀번호 (예: 전화 뒷자리)'}"><label class="um-sw"><input type="checkbox" data-f="active" ${u.active?'checked':''}>사용</label><button type="button" class="um-del" data-del="${i}">삭제</button></div>
+      <div class="um-sec">볼 수 있는 화면<span><button type="button" data-all="view">전체</button><button type="button" data-none="view">없음</button></span></div>
+      <div class="um-grid">${Object.keys(VIEW_L).map(k=>`<label><input type="checkbox" data-v="${k}" ${u.perms.view[k]?'checked':''}><span>${VIEW_L[k]}</span></label>`).join('')}</div>
+      <div class="um-sec">할 수 있는 기능<span><button type="button" data-all="act">전체</button><button type="button" data-none="act">보기만</button></span></div>
+      <div class="um-grid">${Object.keys(ACT_L).map(k=>`<label><input type="checkbox" data-a="${k}" ${u.perms.act[k]?'checked':''}><span>${ACT_L[k]}</span></label>`).join('')}</div></div>`).join(''):'<p class="um-hint" style="text-align:center">아직 등록된 직원이 없어요. 아래 <b>＋ 직원 추가</b>를 눌러 주세요.</p>';
+    box.onclick=e=>{const t=e.target,card=t.closest('.um-card');if(!card)return;const i=+card.dataset.i;
+      if(t.dataset.del!==undefined){umRead();if(confirm(`'${UM[i].name||'이름 없음'}' 직원을 삭제할까요? (저장을 눌러야 적용)`)){UM.splice(i,1);umRender();}return;}
+      const g=t.dataset.all||t.dataset.none;if(g){card.querySelectorAll(g==='view'?'[data-v]':'[data-a]').forEach(c=>c.checked=!!t.dataset.all);}};
+  }
+  function umRead(){document.querySelectorAll('#umList .um-card').forEach(card=>{const u=UM[+card.dataset.i];if(!u)return;
+    u.name=card.querySelector('[data-f="name"]').value.trim();u.pin=card.querySelector('[data-f="pin"]').value.trim();u.active=card.querySelector('[data-f="active"]').checked;
+    card.querySelectorAll('[data-v]').forEach(c=>u.perms.view[c.dataset.v]=c.checked);card.querySelectorAll('[data-a]').forEach(c=>u.perms.act[c.dataset.a]=c.checked);});}
+  async function umSave(){
+    umRead();
+    for(const u of UM){if(!u.name){(window.showToast||alert)('이름이 빈 직원이 있어요');return;}if(!u.id&&!u.pin){(window.showToast||alert)(`'${u.name}' 비밀번호를 넣어 주세요`);return;}if(u.pin&&u.pin.length<4){(window.showToast||alert)(`'${u.name}' 비밀번호는 4자리 이상으로 해 주세요`);return;}}
+    const b=document.getElementById('umSave');b.disabled=true;b.textContent='저장 중…';
+    try{const j=await eggApi('usersave',{users:UM.map(u=>({id:u.id,name:u.name,pin:u.pin,active:u.active,perms:u.perms}))});UM=j.users.map(u=>Object.assign({},u,{pin:''}));umRender();(window.showToast||alert)(`직원 ${UM.length}명 저장했어요`);}
+    catch(e){(window.showToast||alert)(e.message);}finally{b.disabled=false;b.textContent='저장';}
+  }
+  window.openUsers=openUsers;
+  init();acctButton();applyPerms();
 })();
 
 </script>

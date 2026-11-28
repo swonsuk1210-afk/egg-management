@@ -65,12 +65,26 @@ if (is_string($pass) && $pass !== '') {
   if (hash_equals(PASSWORD, $pass)) $role = 'admin';
   elseif (STAFF_PIN !== '직원번호-바꾸세요' && hash_equals(STAFF_PIN, $pass)) $role = 'staff';
 }
-/* 입출고(egg_api.php)에 로그인한 상태면 그 권한 그대로 (같은 폴더의 egg_data/db.php 확인) */
-$eggTok = $_SERVER['HTTP_X_EGG_TOKEN'] ?? '';
+/* 입출고(egg_api.php)에 로그인한 상태면: 관리자가 정한 그 직원의 권한대로 */
+$eggTok = $_SERVER['HTTP_X_EGG_TOKEN'] ?? ''; $eggViewer = false;
 if (!$role && is_string($eggTok) && preg_match('/^t[0-9a-f]{8,64}$/', $eggTok) && is_file(__DIR__ . '/egg_data/db.php')) {
   $es = (string)@file_get_contents(__DIR__ . '/egg_data/db.php'); $es = substr($es, strpos($es, "\n") + 1); $edb = json_decode($es, true);
-  if (is_array($edb) && isset($edb['sessions'][$eggTok]) && ($edb['sessions'][$eggTok]['exp'] ?? 0) > time()) $role = (($edb['sessions'][$eggTok]['role'] ?? '') === 'admin') ? 'admin' : 'staff';
+  $se = (is_array($edb) && isset($edb['sessions'][$eggTok]) && ($edb['sessions'][$eggTok]['exp'] ?? 0) > time()) ? $edb['sessions'][$eggTok] : null;
+  if ($se) {
+    if (($se['role'] ?? '') === 'admin') $role = 'admin';
+    else {
+      $perm = null;
+      if (!empty($se['uid'])) { foreach (($edb['users'] ?? []) as $u) if (($u['id'] ?? '') === $se['uid'] && !empty($u['active'])) $perm = $u['perms'] ?? []; }
+      elseif (empty($edb['users'])) $perm = ['act' => ['carlog' => true, 'partnernews' => true]];   // 직원 등록 전 공용 직원
+      if ($perm !== null) {
+        $edit = $store === 'partner' ? 'partneredit' : 'caredit'; $log = $store === 'partner' ? 'partnernews' : 'carlog';
+        if (!empty($perm['act'][$edit])) $role = 'admin'; elseif (!empty($perm['act'][$log])) $role = 'staff';
+      }
+      if (!$role) $eggViewer = true;      // 로그인은 했지만 기록 권한 없음 → 보기만
+    }
+  }
 }
+if (!$role && $eggViewer) { if ($a === 'whoami') out(['ok'=>true, 'role'=>'viewer']); out(['ok'=>false,'error'=>'권한이 없습니다. 관리자에게 요청해 주세요.','forbidden'=>true], 403); }
 if (!$role) {
   $fl[$ip] = ['n'=>($fl[$ip]['n'] ?? 0) + 1, 't'=>$now]; @file_put_contents($failFile, GUARD . json_encode($fl));
   usleep(400000); out(['ok'=>false,'error'=>'비밀번호가 맞지 않습니다.','auth'=>false], 401);
