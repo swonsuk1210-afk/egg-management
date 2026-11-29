@@ -1842,7 +1842,7 @@ function rInfo(m,name){const cfg=loadJSON('egg_menu',null),list=(cfg&&Array.isAr
 function rData(){const st=loadJSON('egg_settings',null);return{out:loadJSON('egg_saved_out_orders',[]),in:loadJSON('egg_saved_in_orders',[]),adj:loadJSON('egg_adjust',[])||[],safety:(st&&st.safety)||{}};}
 function rPan(e){const v=Math.round(e/30*10)/10;return v.toLocaleString(undefined,{maximumFractionDigits:1});}
 function rDay(s){return String(s||'').slice(0,10);}
-function rFilter(list,o){return list.filter(e=>{const d=rDay(e.at);if(o.from&&d&&d<o.from)return false;if(o.to&&d&&d>o.to)return false;if(o.okOnly&&!e.ok)return false;return true;}).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));}
+function rFilter(list,o){const myN=lsGet('egg_name','');return list.filter(e=>{if(!isAdmin()&&!(myN&&(e.byName||'')===myN))return false;const d=rDay(e.at);if(o.from&&d&&d<o.from)return false;if(o.to&&d&&d>o.to)return false;if(o.okOnly&&!e.ok)return false;return true;}).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));}
 function rState(e,m){const ok=e.ok?'승인':'승인대기';if(m!=='out')return ok;const c=e.chk;return (!c||!c.done?'검수 전':(c.diff?'수량차이':'검수완료'))+' / '+ok;}
 function rStock(D){
   const G={},order=[],g=k=>{if(!G[k]){G[k]={name:k,inOk:0,outOk:0,adj:0,wait:0};order.push(k);}return G[k];};
