@@ -1073,7 +1073,7 @@ function buildSection(m){
   const veh=`<div class="vehicle-card"><div class="vehicle-title"><div>🚛 차량 선택</div><span id="vehicleSelText">선택 안 함</span></div><div class="vehicle-chips" id="vehicleChips"></div></div>`;
   return `<section id="sec-${m}" class="sec reveal sec-${m}">
   <div class="sec-banner"><span>${o?'🚚 출고':'📥 입고'}</span><small>${o?'거래처별 출고 · 파레트 · 차량':'농가별 입고 · 산란일자'}</small></div>
-  <div class="summary-dashboard"><h5>📊 품목별 총 집계 현황 <span id="sumCount_${m}">총 0 ${L.act}</span></h5><div class="summary-grid" id="sumGrid_${m}"></div></div>
+  <div class="summary-dashboard"><h5>📊 품목별 총 집계 현황 <span id="sumCount_${m}">총 0 ${L.act}</span><button type="button" onclick="openMyHistory('${m}')" style="border:0;border-radius:99px;padding:6px 12px;background:#0b57d0;color:#fff;font-weight:900;cursor:pointer">📋 내 내역</button></h5><div class="summary-grid" id="sumGrid_${m}"></div></div>
   ${veh}
   <div class="client-container"><input type="text" id="name_${m}" class="client-input" lang="ko" placeholder="${L.icon} ${o?'거래처명 입력':'농가/농장명 입력'}" oninput="onNameInput('${m}')"><button class="inline-save-btn" onclick="saveClientOrder('${m}')">💾 저장</button></div>
   <div id="menuGrid_${m}" class="menu-grid"></div>
@@ -1794,6 +1794,23 @@ function srvSaveChecked(){MODES.forEach(m=>{const map={};S[m].saved.forEach(e=>{
 let VIEW_DATE='',LAST_J=null;
 function viewDateOf(){return VIEW_DATE||todayStr();}
 function setViewDate(m,v){VIEW_DATE=(v&&v!==todayStr())?v:'';if(LAST_J)srvApply(LAST_J);}
+/* ===== 📋 내 내역: 직원은 내 것만, 관리자는 전부 (최근 62일) ===== */
+function openMyHistory(m){
+  const all=(LAST_J&&LAST_J[m])||[],myN=lsGet('egg_name',''),adm=isAdmin();
+  const list=all.filter(e=>adm||(myN&&(e.byName||'')===myN)).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+  const who=adm?'관리자 · 전체':(myN?esc(myN)+'님':'로그인 필요');
+  if(!list.length){showHtmlDialog(`<b>📋 내 ${LB[m].act} 내역</b><br><small>${who}</small><p style="color:#94a3b8;margin:14px 0">내역이 없습니다.</p>`,[{t:'닫기',bg:'#64748b'}]);return;}
+  let html=`<div style="font-weight:900;font-size:16px">📋 내 ${LB[m].act} 내역</div><div style="font-size:12px;color:#64748b;margin-bottom:8px">${who} · 최근 ${list.length}건</div><div style="max-height:60vh;overflow:auto;text-align:left">`,day='';
+  list.forEach(e=>{
+    const d=String(e.at||'').slice(0,10);
+    if(d!==day){day=d;html+=`<div style="margin:10px 0 4px;font-weight:900;color:#0b57d0">${esc(d)}</div>`;}
+    const st=[e.ok?'✅ 승인':'⏳ 승인대기'];if(m==='out')st.push(e.chk&&e.chk.done?(e.chk.diff?'⚠️ 수량차이':'🔍 검수완료'):'검수 전');
+    html+=`<div style="border:1px solid #e3e6ec;border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(e.client||'')}</b><small>${esc(String(e.at||'').slice(11,16))}</small></div>`+
+      `<div style="font-size:13px;margin:3px 0">${(e.items||[]).map(it=>esc(it.name)+' <b>'+esc(it.qty)+'</b>').join(' · ')}</div>`+
+      `<div style="font-size:12px;color:#64748b">${e.vehicle?'🚛 '+esc(e.vehicle)+' · ':''}${st.join(' · ')}${adm&&e.byName?' · '+esc(e.byName):''}</div></div>`;
+  });
+  showHtmlDialog(html+'</div>',[{t:'닫기',bg:'#64748b'}]);
+}
 function srvApply(j){
   LAST_J=j;const VD=viewDateOf();
   const myN=lsGet('egg_name',''),mine=a=>(a||[]).filter(e=>isAdmin()||(myN&&(e.byName||'')===myN));
