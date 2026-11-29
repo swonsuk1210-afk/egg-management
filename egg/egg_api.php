@@ -415,7 +415,9 @@ switch ($action) {
         if (isset($old['byName']) && $old['byName'] !== '') $e['byName'] = $old['byName']; else unset($e['byName']);   // 작성자는 서버 기록만 (화면에서 보낸 값은 안 씀)
         // 직원이 고치면 다시 승인 대기, 관리자가 고치면 승인 상태 유지
         if ($role === 'admin' && !empty($old['ok'])) { $e['ok'] = true; $e['okAt'] = $old['okAt']; $e['okBy'] = $old['okBy']; } else { $e['ok'] = false; unset($e['okAt'], $e['okBy']); }
-        if ($m === 'out' && !empty($old['chk']['done']) && json_encode(array_map(function ($x) { return array($x['name'], (int)$x['qty']); }, $old['items'])) === json_encode(array_map(function ($x) { return array($x['name'], (int)$x['qty']); }, $e['items']))) $e['chk'] = $old['chk'];   // 품목·수량이 그대로면 검수 유지
+        // 검수 결과는 관리자(또는 검수 권한이 있는 사람)가 고칠 때만, 그리고 품목·수량·산란일·파레트가 그대로일 때만 유지
+        $sig = function ($list) { return json_encode(array_map(function ($x) { return array($x['name'], (int)$x['qty'], isset($x['layDate']) ? $x['layDate'] : null, isset($x['p34']) ? (int)$x['p34'] : 0, isset($x['p44']) ? (int)$x['p44'] : 0); }, $list)); };
+        if ($m === 'out' && !empty($old['chk']['done']) && ($role === 'admin' || can('inspect')) && $sig($old['items']) === $sig($e['items'])) $e['chk'] = $old['chk'];
         $db[$m][$i] = $e; $found = true; break;
       }
     }
