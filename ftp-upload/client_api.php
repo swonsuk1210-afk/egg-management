@@ -42,6 +42,7 @@ $token = isset($req['token']) ? (string)$req['token'] : '';
 if (!is_array($egg) || $token === '' || !isset($egg['sessions'][$token]) || $egg['sessions'][$token]['exp'] < time()) fail('login');
 if ($egg['sessions'][$token]['role'] !== 'admin') fail('관리자만 볼 수 있습니다');
 $ADMIN = '관리자';
+$EGG_OUT = (isset($egg['out']) && is_array($egg['out'])) ? $egg['out'] : array();
 unset($egg, $txt);
 
 if (!is_dir(BIZ_DIR) && !@mkdir(BIZ_DIR, 0755, true)) fail('egg_data/biz 폴더를 만들 수 없습니다. 폴더 권한을 확인해 주세요');
@@ -70,24 +71,54 @@ function cl_save(&$d) {
   if (file_put_contents($tmp, GUARD . json_encode($d, JSON_UNESCAPED_UNICODE)) === false || !rename($tmp, CL_FILE)) fail('저장하지 못했습니다. 호스팅 용량·권한을 확인해 주세요');
 }
 function find(&$d, $id) { foreach ($d['clients'] as $i => $c) if ($c['id'] === $id) return $i; fail('거래처를 찾을 수 없습니다'); }
+/* 출고 → 매출 자동 연결: 승인된 출고를 거래처 이름(또는 '다른 이름')으로 찾아, 단가표대로 매출을 만들어 넣음 */
+function names_of($c) { $n = array($c['name']); foreach (explode(',', isset($c['alias']) ? $c['alias'] : '') as $a) { $a = trim($a); if ($a !== '') $n[] = $a; } return $n; }
+function sync_out(&$d, $outs) {
+  $changed = false; $missing = array(); $known = array();
+  foreach ($d['clients'] as $ci => $c) {
+    $names = names_of($c); foreach ($names as $n) $known[$n] = 1;
+    $have = array(); foreach ($c['tx'] as $t) if (!empty($t['src'])) $have[$t['src']] = 1;
+    $skip = isset($c['skip']) ? array_flip($c['skip']) : array(); $prices = isset($c['prices']) ? $c['prices'] : array();
+    foreach ($outs as $o) {
+      if (empty($o['ok']) || !isset($o['client']) || !in_array(trim($o['client']), $names, true) || empty($o['items'])) continue;
+      foreach ($o['items'] as $k => $it) {
+        $src = $o['id'] . '#' . $k; $qty = (int)(isset($it['qty']) ? $it['qty'] : 0);
+        if ($qty <= 0 || isset($have[$src]) || isset($skip[$src])) continue;
+        $nm = isset($it['name']) ? $it['name'] : ''; $pr = isset($prices[$nm]) ? (float)$prices[$nm] : 0;
+        if ($pr <= 0) { $missing[$c['id']][$nm] = 1; continue; }
+        $d['clients'][$ci]['tx'][] = array('id' => new_id('t'), 'type' => 'sale', 'date' => substr($o['at'], 0, 10), 'item' => $nm, 'qty' => $qty, 'amount' => (int)round($qty * $pr), 'note' => '출고 자동 연결', 'at' => date('Y-m-d H:i'), 'auto' => true, 'src' => $src);
+        $changed = true;
+      }
+    }
+  }
+  $unl = array();
+  foreach ($outs as $o) if (!empty($o['ok']) && isset($o['client'])) { $n = trim($o['client']); if ($n !== '' && !isset($known[$n])) $unl[$n] = (isset($unl[$n]) ? $unl[$n] : 0) + 1; }
+  $u = array(); foreach ($unl as $n => $c) $u[] = array('name' => $n, 'n' => $c);
+  $m = array(); foreach ($missing as $id => $arr) $m[$id] = array_keys($arr);
+  if ($changed) cl_save($d);
+  return array('unlinked' => $u, 'missing' => $m);
+}
 function doc_path($id) { foreach (array('jpg', 'png', 'pdf') as $e) if (is_file(BIZ_DIR . '/' . $id . '.' . $e)) return BIZ_DIR . '/' . $id . '.' . $e; return ''; }
 
 $d = cl_load();
 
 switch ($action) {
   case 'list':
+    $meta = sync_out($d, $EGG_OUT);
     foreach ($d['clients'] as &$c) $c['hasDoc'] = doc_path($c['id']) !== ''; unset($c);
-    send(array('ok' => true, 'rev' => $d['rev'], 'clients' => $d['clients']));
+    send(array('ok' => true, 'rev' => $d['rev'], 'clients' => $d['clients'], 'unlinked' => $meta['unlinked'], 'missing' => $meta['missing']));
 
   case 'save': {   // 거래처 추가·수정
     $in = isset($req['client']) && is_array($req['client']) ? $req['client'] : fail('내용이 없습니다');
     $name = cut(isset($in['name']) ? $in['name'] : '', 60); if ($name === '') fail('상호(거래처 이름)를 적어 주세요');
     $f = array('name' => $name);
-    $txtf = array('ceo' => 30, 'bizNo' => 20, 'bizType' => 40, 'bizItem' => 40, 'phone' => 30, 'phone2' => 30, 'email' => 80, 'address' => 160, 'addrDetail' => 80, 'manager' => 30, 'memo' => 600);
+    $txtf = array('ceo' => 30, 'bizNo' => 20, 'bizType' => 40, 'bizItem' => 40, 'phone' => 30, 'phone2' => 30, 'email' => 80, 'address' => 160, 'addrDetail' => 80, 'manager' => 30, 'memo' => 600, 'alias' => 120);
     foreach ($txtf as $k => $n) $f[$k] = cut(isset($in[$k]) ? $in[$k] : '', $n);
     $f['terms'] = in_array(isset($in['terms']) ? $in['terms'] : '', array('cash', 'd7', 'd15', 'd30', 'd45', 'd60'), true) ? $in['terms'] : 'd30';
     $f['grade'] = in_array(isset($in['grade']) ? $in['grade'] : '', array('A', 'B', 'C'), true) ? $in['grade'] : 'B';
     $f['status'] = in_array(isset($in['status']) ? $in['status'] : '', array('active', 'rest'), true) ? $in['status'] : 'active';
+    $f['prices'] = array();
+    if (isset($in['prices']) && is_array($in['prices'])) foreach ($in['prices'] as $k => $v) { $k = cut($k, 40); if ($k !== '' && is_numeric($v) && $v > 0 && count($f['prices']) < 30) $f['prices'][$k] = (float)min($v, 100000000); }
     $f['creditLimit'] = num(isset($in['creditLimit']) ? $in['creditLimit'] : 0);
     $f['nextContact'] = dt(isset($in['nextContact']) ? $in['nextContact'] : '');
     $f['since'] = dt(isset($in['since']) ? $in['since'] : '');
@@ -119,6 +150,7 @@ switch ($action) {
 
   case 'deltx': {
     $i = find($d, isset($req['id']) ? $req['id'] : ''); $tid = isset($req['tid']) ? $req['tid'] : '';
+    foreach ($d['clients'][$i]['tx'] as $x) if ($x['id'] === $tid && !empty($x['src'])) { $d['clients'][$i]['skip'][] = $x['src']; }   // 지운 자동 매출은 다시 만들지 않음
     $d['clients'][$i]['tx'] = array_values(array_filter($d['clients'][$i]['tx'], function ($x) use ($tid) { return $x['id'] !== $tid; }));
     cl_save($d); send(array('ok' => true));
   }

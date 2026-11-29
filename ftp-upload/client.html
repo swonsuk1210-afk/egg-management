@@ -203,7 +203,7 @@ const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}cat
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 
 /* ===== 서버 통신 ===== */
-let DB=[],view={page:'list',id:null},st={period:'all',filter:'all',sort:'due',q:''},loadErr='';
+let META={unlinked:[],missing:{}},DB=[],view={page:'list',id:null},st={period:'all',filter:'all',sort:'due',q:''},loadErr='';
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200);}
 async function call(action,data){
   if(DEMO)return demoCall(action,data||{});
@@ -212,7 +212,7 @@ async function call(action,data){
   catch(e){throw new Error(r&&r.status===404?'client_api.php 를 찾지 못했어요. client.html 과 같은 폴더에 올려 주세요':'서버에 연결하지 못했어요');}
   if(!j.ok)throw new Error(j.error||'오류');return j;
 }
-async function reload(){try{const j=await call('list');DB=j.clients;loadErr='';}catch(e){loadErr=e.message;}render();}
+async function reload(){try{const j=await call('list');DB=j.clients;META={unlinked:j.unlinked||[],missing:j.missing||{}};loadErr='';}catch(e){loadErr=e.message;}render();}
 
 /* ===== 계산 ===== */
 const termDays=c=>(TERMS[c.terms]||TERMS.d30)[1];
@@ -311,12 +311,14 @@ function renderList(){
   const share=n=>all.sales?Math.round(top.slice(0,n).reduce((a,x)=>a+x.s,0)/all.sales*100):0;
   // 보고용: 지금 챙길 일
   const todo=[];
+  META.unlinked.slice(0,4).forEach(u=>todo.push(['🔗','출고처 「'+u.name+'」 — 거래처로 연결해 주세요','<span class="amt">'+u.n+'건</span>','','newname',u.name]));
+  DB.filter(c=>(META.missing[c.id]||[]).length).slice(0,4).forEach(c=>todo.push(['🏷️',c.name+' · 단가 없는 품목: '+META.missing[c.id].join(', '),'<span class="amt">단가 넣기</span>',c.id,'editprice']));
   DB.map(c=>({c,pc:all.perClient[c.id]})).filter(x=>x.pc.overdue>0).sort((a,b)=>b.pc.overdue-a.pc.overdue).slice(0,4).forEach(x=>todo.push(['🔴',x.c.name+' · 연체','<span class="amt" style="color:var(--bad)">'+short(x.pc.overdue)+'원</span>',x.c.id]));
   DB.filter(c=>c.creditLimit>0&&all.perClient[c.id].recv>c.creditLimit).forEach(c=>todo.push(['🟠',c.name+' · 신용한도 초과','<span class="amt" style="color:var(--warn)">'+short(all.perClient[c.id].recv)+'/'+short(c.creditLimit)+'</span>',c.id]));
   DB.filter(c=>c.nextContact&&c.nextContact<=TODAY).slice(0,4).forEach(c=>todo.push(['📞',c.name+' · 연락할 날이 됐어요','<span class="amt">'+c.nextContact.slice(5)+'</span>',c.id]));
   DB.filter(c=>c.status!=='rest'&&all.perClient[c.id].last&&dayDiff(TODAY,all.perClient[c.id].last)>45).slice(0,3).forEach(c=>todo.push(['💤',c.name+' · 45일 넘게 주문 없음','<span class="amt">'+dayDiff(TODAY,all.perClient[c.id].last)+'일</span>',c.id]));
   const rep=`<div class="card"><h3>📋 보고 요약 <small>${new Date().getFullYear()}.${String(new Date().getMonth()+1).padStart(2,'0')}.${String(new Date().getDate()).padStart(2,'0')} 기준</small></h3>
-   <div class="todo">${todo.length?todo.map(t=>`<button data-act="open" data-id="${t[3]}"><span class="ico">${t[0]}</span><span>${h(t[1])}</span>${t[2]}</button>`).join(''):'<div class="empty" style="padding:12px">챙길 일이 없어요 👍</div>'}</div>
+   <div class="todo">${todo.length?todo.map(t=>`<button data-act="${t[4]||'open'}" data-id="${t[3]}" data-n="${h(t[5]||'')}"><span class="ico">${t[0]}</span><span>${h(t[1])}</span>${t[2]}</button>`).join(''):'<div class="empty" style="padding:12px">챙길 일이 없어요 👍</div>'}</div>
    ${DB.length?`<p class="note" style="margin:10px 0 0">매출 쏠림: 1등 거래처 <b>${share(1)}%</b> · 상위 3곳 <b>${share(3)}%</b> ${share(1)>=40?'— 한 곳에 많이 기대고 있어요. 위험해요.':''}</p>`:''}</div>`;
   const head=`<div class="banner"><b>거래처</b><small>계란을 사 가는 곳 · 매출·미수금·길찾기</small><button class="btn sm noprint" style="margin-left:auto" data-act="print">🖨 보고서 인쇄</button></div>
   ${loadErr?'':periodChips()}
@@ -347,7 +349,7 @@ function renderDetail(){
   const lim=c.creditLimit>0?Math.min(100,pc.recv/c.creditLimit*100):0;
   const tx=(c.tx||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
   const mapQ=c.address||c.name;
-  const rows=[['대표자',c.ceo],['사업자번호',c.bizNo],['업태 / 종목',[c.bizType,c.bizItem].filter(Boolean).join(' / ')],['연락처',c.phone],['다른 연락처',c.phone2],['이메일',c.email],['주소',[c.address,c.addrDetail].filter(Boolean).join(' ')],['담당 직원',c.manager],['거래 시작',c.since],['결제 조건',TERMS[c.terms][0]+(c.terms==='cash'?'':' 후 결제')],['메모',c.memo]].filter(r=>r[1]);
+  const rows=[['대표자',c.ceo],['사업자번호',c.bizNo],['업태 / 종목',[c.bizType,c.bizItem].filter(Boolean).join(' / ')],['연락처',c.phone],['다른 연락처',c.phone2],['이메일',c.email],['주소',[c.address,c.addrDetail].filter(Boolean).join(' ')],['담당 직원',c.manager],['거래 시작',c.since],['결제 조건',TERMS[c.terms][0]+(c.terms==='cash'?'':' 후 결제')],['출고 연결 이름',c.alias],['단가표(판당)',Object.entries(c.prices||{}).map(([k,v])=>k+' '+Number(v).toLocaleString()+'원').join(' · ')],['메모',c.memo]].filter(r=>r[1]);
   return `<div class="dhead"><button class="btn sm" data-act="back">← 목록</button><h2>${h(c.name)}</h2><span class="grade ${c.grade}">${c.grade}</span></div>
   <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${c.status==='rest'?'<span class="tag">휴면</span>':'<span class="tag ok">거래 중</span>'}${fl.map(f=>`<span class="tag ${f[0]}">${h(f[1])}</span>`).join('')}</div>
   <div class="acts noprint">
@@ -360,6 +362,7 @@ function renderDetail(){
    <div style="display:flex;gap:8px;flex-wrap:wrap">${c.hasDoc?'<button class="btn pri" data-act="viewdoc">보기</button>':''}
    <label class="btn soft" style="cursor:pointer">📷 ${c.hasDoc?'다시 올리기':'사진·PDF 올리기'}<input type="file" id="docIn" accept="image/*,application/pdf" hidden></label>
    ${c.hasDoc?'<button class="btn danger sm" data-act="deldoc">삭제</button>':''}</div></div>
+  ${(META.missing[c.id]||[]).length?`<div class="card" style="border-color:var(--warn);background:var(--warnbg)"><h3>🏷️ 단가가 없어서 매출로 못 넣은 품목</h3><p class="note" style="color:var(--warn)">${h(META.missing[c.id].join(', '))}<br>단가를 넣으면 출고 기록이 자동으로 매출이 돼요.</p><button class="btn sm" data-act="edit">단가 넣기</button></div>`:''}
   ${periodChips()}
   <div class="kpis"><div class="kpi sale"><small>매출</small><b>${short(pc.sales)}원</b></div><div class="kpi pay"><small>받은 돈</small><b>${short(pc.paid)}원</b></div>
    <div class="kpi due"><small>못 받은 돈</small><b>${short(pc.recv)}원</b><i>${pc.lastPay?'마지막 입금 '+pc.lastPay.slice(5):'입금 기록 없음'}</i></div>
@@ -369,7 +372,7 @@ function renderDetail(){
   <div class="card"><h3>최근 6개월</h3>${monthBars(all.months)}</div>
   <div class="card"><h3>밀린 기간 <small>결제 ${TERMS[c.terms][0]}</small></h3>${ageBox(all.age)}</div></div>
   <div class="card"><h3>거래 내역 <small>${tx.length}건</small><span style="display:flex;gap:6px" class="noprint"><button class="btn sm pri" data-act="tx" data-t="sale">＋ 매출</button><button class="btn sm" data-act="tx" data-t="pay" style="color:var(--ok);border-color:var(--ok)">＋ 입금</button></span></h3>
-   ${tx.length?`<div class="tx">${tx.map(t=>`<div class="row"><span>${t.date.slice(5)}<small>${t.date.slice(0,4)}</small></span><span>${t.type==='sale'?h(t.item)+(t.qty?' · '+t.qty.toLocaleString()+'판':''):'💰 입금 · '+METHOD[t.method||'transfer']}${t.note?`<small>${h(t.note)}</small>`:''}</span><span class="a ${t.type==='sale'?'s':'p'}">${t.type==='sale'?'+':'−'}${t.amount.toLocaleString()}</span><button class="x noprint" data-act="deltx" data-t="${t.id}" aria-label="삭제">✕</button></div>`).join('')}</div>`:'<div class="empty">거래 내역이 없어요</div>'}</div>
+   ${tx.length?`<div class="tx">${tx.map(t=>`<div class="row"><span>${t.date.slice(5)}<small>${t.date.slice(0,4)}</small></span><span>${t.type==='sale'?h(t.item)+(t.qty?' · '+t.qty.toLocaleString()+'판':''):'💰 입금 · '+METHOD[t.method||'transfer']}${t.note?`<small>${h(t.note)}</small>`:''}${t.auto?'<small style="color:var(--ac)">🔗 출고에서 자동</small>':''}</span><span class="a ${t.type==='sale'?'s':'p'}">${t.type==='sale'?'+':'−'}${t.amount.toLocaleString()}</span><button class="x noprint" data-act="deltx" data-t="${t.id}" aria-label="삭제">✕</button></div>`).join('')}</div>`:'<div class="empty">거래 내역이 없어요</div>'}</div>
   <div class="card"><h3>영업 기록 <small>방문·통화·클레임${c.nextContact?' · 다음 연락 '+c.nextContact:''}</small></h3>
    <div class="noprint" style="display:grid;grid-template-columns:auto 1fr;gap:6px;margin-bottom:8px"><select id="lgK" class="fld" style="border:1.5px solid var(--line2);border-radius:11px;padding:0 8px;background:var(--card);font-weight:700">${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select><input id="lgT" placeholder="무슨 얘기를 했나요?" style="border:1.5px solid var(--line2);border-radius:11px;padding:11px 12px;font-size:15px;font-weight:600;min-width:0;background:var(--card)"></div>
    <div class="two noprint" style="align-items:center;margin-bottom:8px"><span class="note">다음에 연락할 날</span><input type="date" id="lgN" value="${h(c.nextContact||'')}" style="border:1.5px solid var(--line2);border-radius:11px;padding:9px 10px;font-size:14px;background:var(--card)"></div>
@@ -396,6 +399,10 @@ function formSheet(c){
   <div class="two"><div class="fld"><label>등급</label><select id="f_grade"><option value="A" ${c.grade==='A'?'selected':''}>A (핵심)</option><option value="B" ${c.grade==='B'?'selected':''}>B (보통)</option><option value="C" ${c.grade==='C'?'selected':''}>C (주의)</option></select></div>
   <div class="fld"><label>상태</label><select id="f_status"><option value="active" ${c.status!=='rest'?'selected':''}>거래 중</option><option value="rest" ${c.status==='rest'?'selected':''}>휴면</option></select></div></div>
   <div class="two">${field('f_manager','담당 직원',c.manager)}${field('f_since','거래 시작일',c.since,{type:'date'})}</div>
+  <div class="sect">④ 출고 자동 연결</div>
+  ${field('f_alias','출고 화면에서 쓰는 다른 이름 (쉼표로 구분)',c.alias,{ph:'예: A마트, 에이마트'})}
+  <p class="note" style="margin:-4px 0 8px">출고 때 쓰는 이름이 위 상호(또는 다른 이름)와 똑같으면, <b>승인된 출고</b>가 자동으로 매출이 돼요. 금액 = 수량 × 판당 단가.</p>
+  ${Object.keys(Object.assign({},...ITEMS.map(i=>({[i]:1})),c.prices||{})).map(i=>`<div class="fld" style="flex-direction:row;align-items:center;gap:8px"><label style="width:96px;flex:none">${h(i)}</label><input class="pr" data-i="${h(i)}" inputmode="numeric" placeholder="판당 단가(원)" value="${(c.prices||{})[i]||''}" autocomplete="off"></div>`).join('')}
   <div class="fld"><label for="f_memo">메모</label><textarea id="f_memo" placeholder="특이사항, 납품 시간 등">${h(c.memo||'')}</textarea></div>
   <button class="btn pri" style="width:100%;margin-top:4px" data-act="saveform">${c.id?'저장':'거래처 추가'}</button>
   <p class="note" style="margin-top:8px">사업자등록증은 저장한 뒤 상세 화면에서 올릴 수 있어요.</p>`);
@@ -441,8 +448,11 @@ document.addEventListener('click',async e=>{
   else if(a==='print')print();
   else if(a==='new')formSheet();
   else if(a==='edit')formSheet(DB.find(x=>x.id===view.id));
+  else if(a==='newname')formSheet({name:b.dataset.n,terms:'d30',grade:'B',status:'active',since:TODAY});
+  else if(a==='editprice')formSheet(DB.find(x=>x.id===b.dataset.id));
   else if(a==='saveform'){
     const c={id:val('f_id')||undefined};['name','ceo','bizNo','phone','phone2','address','addrDetail','bizType','bizItem','email','terms','creditLimit','grade','status','manager','since','memo'].forEach(k=>c[k]=val('f_'+k));
+    c.prices={};document.querySelectorAll('.pr').forEach(e=>{const v=Number(e.value.replace(/[^0-9]/g,''));if(v>0)c.prices[e.dataset.i]=v;});c.alias=val('f_alias');
     c.creditLimit=Number(String(c.creditLimit).replace(/[^0-9]/g,''))||0;
     const old=c.id&&DB.find(x=>x.id===c.id);if(old)c.nextContact=old.nextContact||'';
     const j=await call('save',{client:c});closeSheet();toast('저장했어요');await reload();if(!c.id){view={page:'detail',id:j.id};render();scrollTo(0,0);}
@@ -494,7 +504,7 @@ function demoSeed(){
 }
 async function demoCall(a,d){
   if(!demo)demo=demoSeed();const f=id=>demo.find(c=>c.id===id);
-  if(a==='list')return {ok:true,clients:demo.map(c=>Object.assign({hasDoc:!!c._doc},c))};
+  if(a==='list')return {ok:true,unlinked:[{name:'D마트',n:2}],missing:{c2:['왕란90구']},clients:demo.map(c=>Object.assign({hasDoc:!!c._doc},c))};
   if(a==='save'){const c=d.client;if(c.id){Object.assign(f(c.id),c);return {ok:true,id:c.id};}c.id='c'+Date.now();c.tx=[];c.log=[];demo.push(c);return {ok:true,id:c.id};}
   if(a==='delete'){demo=demo.filter(c=>c.id!==d.id);return {ok:true};}
   if(a==='addtx'){f(d.id).tx.push(Object.assign({id:'t'+Date.now(),at:TODAY},d.tx));return {ok:true};}
