@@ -71,7 +71,44 @@ $list = loadAll($FILE);
 $CO = $DIR . '/company.json';
 function loadCo($CO) { $a = file_exists($CO) ? json_decode(@file_get_contents($CO), true) : null; return is_array($a) ? $a : new stdClass(); }
 
-if ($act === 'list') out(['ok' => true, 'list' => $list, 'company' => loadCo($CO)]);
+$LG = $DIR . '/ledger.json';     // 미수금 장부: sale(매출 마감) · pay(입금) · adj(기초·조정)
+function loadLg($LG) { $a = file_exists($LG) ? json_decode(@file_get_contents($LG), true) : null; return is_array($a) ? $a : []; }
+function saveLg($LG, $a) { file_put_contents($LG . '.tmp', json_encode(array_values($a), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX); rename($LG . '.tmp', $LG); }
+function lgRow($e) {
+  $t = in_array($e['type'] ?? '', ['sale', 'pay', 'adj'], true) ? $e['type'] : '';
+  $d = preg_match('/^\d{4}-\d{2}-\d{2}$/', $e['date'] ?? '') ? $e['date'] : '';
+  if (!$t || !$d || !preg_match('/^c[0-9a-z]+$/', $e['cid'] ?? '')) return null;
+  return ['id' => 'l' . base_convert((string)(time() * 1000 + random_int(0, 99999)), 10, 36) . random_int(10, 99), 'cid' => $e['cid'], 'type' => $t, 'date' => $d,
+          'amount' => (int)round((float)($e['amount'] ?? 0)), 'month' => preg_match('/^\d{4}-\d{2}$/', $e['month'] ?? '') ? $e['month'] : '',
+          'memo' => clean($e['memo'] ?? '', 200), 'at' => date('Y-m-d H:i')];
+}
+
+if ($act === 'list') out(['ok' => true, 'list' => $list, 'company' => loadCo($CO), 'ledger' => loadLg($LG)]);
+
+if ($act === 'ledgeradd') {       // entries: [{cid,type,date,amount,month,memo}] · replaceMonth: 같은 달 매출 마감은 바꿔치기
+  $lg = loadLg($LG); $n = 0;
+  foreach (($in['entries'] ?? []) as $e) {
+    $r = lgRow($e); if (!$r) continue;
+    if ($r['type'] === 'sale' && $r['month']) $lg = array_values(array_filter($lg, function ($x) use ($r) { return !($x['type'] === 'sale' && $x['cid'] === $r['cid'] && ($x['month'] ?? '') === $r['month']); }));
+    $lg[] = $r; $n++;
+  }
+  if (!$n) fail('저장할 내용이 없어요');
+  saveLg($LG, $lg); out(['ok' => true, 'ledger' => $lg]);
+}
+if ($act === 'ledgerdel') {
+  $id = $in['id'] ?? ''; $lg = loadLg($LG);
+  $lg = array_values(array_filter($lg, function ($x) use ($id) { return $x['id'] !== $id; }));
+  saveLg($LG, $lg); out(['ok' => true, 'ledger' => $lg]);
+}
+if ($act === 'prices') {          // 단가표 일괄 저장: {cid: [{name,price}]}
+  $map = $in['map'] ?? [];
+  foreach ($list as $i => $x) if (isset($map[$x['id']]) && is_array($map[$x['id']])) {
+    $p = [];
+    foreach ($map[$x['id']] as $q) { $pn = clean($q['name'] ?? '', 50); if ($pn !== '' && (int)($q['price'] ?? 0) > 0) $p[] = ['name' => $pn, 'price' => (int)$q['price']]; }
+    $list[$i]['prices'] = array_slice($p, 0, 50); $list[$i]['updated'] = date('Y-m-d H:i');
+  }
+  saveAll($FILE, $list); out(['ok' => true, 'list' => $list]);
+}
 
 if ($act === 'company') {         // 우리 회사(공급자) 정보 저장
   $c = $in['company'] ?? []; $row = [];
