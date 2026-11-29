@@ -1692,11 +1692,15 @@ function srvSaveChecked(){MODES.forEach(m=>{const map={};S[m].saved.forEach(e=>{
 let VIEW_DATE='',LAST_J=null;
 function viewDateOf(){return VIEW_DATE||todayStr();}
 function setViewDate(m,v){VIEW_DATE=(v&&v!==todayStr())?v:'';if(LAST_J)srvApply(LAST_J);}
+function myName(){return (window.eggWho?eggWho():lsGet('egg_name',''))||'';}
+function mineKey(){return 'egg_mine_'+myName();}
+function isMine(m,e){const k=loadJSON(mineKey(),{});return !!(e&&e.id&&(k[m]||[]).includes(e.id));}
+function addMine(m,ids){const k=loadJSON(mineKey(),{});k[m]=Array.from(new Set((k[m]||[]).concat(ids)));saveJSON(mineKey(),k);}
 function myDev(){let d=lsGet('egg_dev','');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);lsSet('egg_dev',d);}return d;}
 function srvApply(j){
   LAST_J=j;const VD=viewDateOf();
   saveJSON('egg_saved_out_orders',j.out||[]);saveJSON('egg_saved_in_orders',j.in||[]);saveJSON('egg_vehicles',j.vehicles||[]);
-  MODES.forEach(m=>{const chk=loadJSON('egg_checked_'+m,{}),ed=srvEditId(m);S[m].saved=(j[m]||[]).filter(e=>e.id!==ed&&String(e.at||'').slice(0,10)===VD&&(isAdmin()||e.dev===myDev())).map(e=>Object.assign({},e,{checked:chk[e.id]!==false}));});
+  MODES.forEach(m=>{const chk=loadJSON('egg_checked_'+m,{}),ed=srvEditId(m);S[m].saved=(j[m]||[]).filter(e=>e.id!==ed&&String(e.at||'').slice(0,10)===VD&&(isAdmin()||isMine(m,e))).map(e=>Object.assign({},e,{checked:chk[e.id]!==false}));});
   if(MODES.includes('out')&&Array.isArray(j.vehicles))vehicles=j.vehicles.slice();
   if(j.menu!==undefined){saveJSON('egg_menu',j.menu);applyMenuCfg(j.menu);}
   if(Array.isArray(j.adjust))saveJSON('egg_adjust',j.adjust);
@@ -1734,11 +1738,12 @@ async function srvSaveClientOrder(m){
   const entry={client:title,items:sortItems(JSON.parse(JSON.stringify(orders)),m)};
   if(m==='out')entry.vehicle=currentVehicle;
   const eid=srvEditId(m);
-  const old=eid&&LAST_J&&(LAST_J[m]||[]).find(x=>x.id===eid);entry.dev=(old&&old.dev)||myDev();
+  const before=new Set(((LAST_J&&LAST_J[m])||[]).map(x=>x.id));
   srvBusy=true;showToast('⏳ 서버에 저장하는 중…');
   try{
     const j=await api(eid?'update':'add',{m,id:eid,entry,autoName:auto&&!eid});
     if(j.saved)title=j.saved.client;
+    addMine(m,(j[m]||[]).map(x=>x.id).filter(id=>id&&!before.has(id)).concat(eid?[eid]:[]));
     srvSetEditId(m,'');
     $('name_'+m).value="";
     setCur(m,[]);latestAddedKey=null;
