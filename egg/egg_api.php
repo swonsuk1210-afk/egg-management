@@ -221,7 +221,10 @@ function clean_menu($menu) {
       $name = cut(isset($it['name']) ? $it['name'] : '', 40);
       if ($name === '' || isset($seen[$name])) continue;
       $seen[$name] = 1;
-      $row = array('name' => $name, 'eggs' => max(0, min(100000, (int)(isset($it['eggs']) ? $it['eggs'] : 0))), 'group' => cut(isset($it['group']) ? $it['group'] : '', 20));
+      $row = array('name' => $name);
+      if (isset($it['eggs']) && $it['eggs'] !== '' && $it['eggs'] !== null) $row['eggs'] = max(0, min(100000, (int)$it['eggs']));   // 안 보내면 기본값(이름의 '30구' 등)을 씀
+      if (isset($it['group'])) $row['group'] = cut($it['group'], 20);
+      if (isset($it['stock']) && preg_match('/^((왕란|특란|대란)\((원란|포장)\)|P|-)?$/u', (string)$it['stock'])) $row['stock'] = (string)$it['stock'];   // 재고 칸: 원란/포장 6칸, P=제품(개), -=재고 안 셈
       $btns = array();
       if (isset($it['btns']) && is_array($it['btns'])) foreach ($it['btns'] as $b) { $b = (int)$b; if ($b > 0 && $b < 1000000 && count($btns) < 6) $btns[] = $b; }
       if ($btns) $row['btns'] = $btns;
@@ -407,10 +410,12 @@ switch ($action) {
     $found = false;
     foreach ($db[$m] as $i => $old) {
       if ($old['id'] === $id) {
-        $e['id'] = $id; $e['at'] = $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role; $e['editedByName'] = $ME['name'];
+        $newAt = ($role === 'admin' && isset($req['at']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', (string)$req['at'])) ? (string)$req['at'] : '';   // 관리자만 날짜 변경
+        $e['id'] = $id; $e['at'] = $newAt !== '' ? $newAt : $old['at']; $e['by'] = $old['by']; $e['editedAt'] = date('Y-m-d H:i'); $e['editedBy'] = $role; $e['editedByName'] = $ME['name'];
         if (isset($old['byName']) && $old['byName'] !== '') $e['byName'] = $old['byName']; else unset($e['byName']);   // 작성자는 서버 기록만 (화면에서 보낸 값은 안 씀)
         // 직원이 고치면 다시 승인 대기, 관리자가 고치면 승인 상태 유지
         if ($role === 'admin' && !empty($old['ok'])) { $e['ok'] = true; $e['okAt'] = $old['okAt']; $e['okBy'] = $old['okBy']; } else { $e['ok'] = false; unset($e['okAt'], $e['okBy']); }
+        if ($m === 'out' && !empty($old['chk']['done']) && json_encode(array_map(function ($x) { return array($x['name'], (int)$x['qty']); }, $old['items'])) === json_encode(array_map(function ($x) { return array($x['name'], (int)$x['qty']); }, $e['items']))) $e['chk'] = $old['chk'];   // 품목·수량이 그대로면 검수 유지
         $db[$m][$i] = $e; $found = true; break;
       }
     }

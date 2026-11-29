@@ -142,6 +142,13 @@
     if (!onMain) return;
     var hint = document.createElement('div'); hint.className = 'egg-swipe-hint'; document.body.appendChild(hint);
     var sx = 0, sy = 0, t0 = 0, active = false, target = null;
+    var cont = contentEl();
+    function moveTo(x, anim) {          // 화면(가운데 내용)을 손가락 따라 옆으로
+      if (!cont) return;
+      cont.style.transition = anim ? 'transform .2s ease, opacity .2s ease' : 'none';
+      cont.style.transform = x ? 'translateX(' + x + 'px)' : '';
+      cont.style.opacity = x ? String(Math.max(.35, 1 - Math.abs(x) / 700)) : '';
+    }
     var GO = 80;   // 이만큼(px) 밀면 넘어감
     document.addEventListener('touchstart', function (e) {
       active = false; target = null; hint.style.opacity = '0';
@@ -151,23 +158,46 @@
     document.addEventListener('touchmove', function (e) {
       if (!active) return;
       var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { active = false; hint.style.opacity = '0'; return; }   // 위아래 스크롤
+      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { active = false; hint.style.opacity = '0'; moveTo(0, true); return; }   // 위아래 스크롤
       if (Math.abs(dx) < 25) return;
       target = neighbor(dx < 0 ? +1 : -1);
-      if (!target) { hint.style.opacity = '0'; return; }
+      if (!target) { hint.style.opacity = '0'; moveTo(dx * 0.15, false); return; }   // 끝 페이지: 살짝만 움직였다 돌아옴
       hint.className = 'egg-swipe-hint ' + (dx < 0 ? 'r' : 'l') + (Math.abs(dx) >= GO ? ' go' : '');
       hint.textContent = dx < 0 ? target[1] + ' →' : '← ' + target[1];
       hint.style.opacity = String(Math.min(1, Math.abs(dx) / GO));
+      moveTo(dx * 0.6, false);
     }, { passive: true });
     // 원래 파일에도 '빈 곳 밀기' 기능이 있어서, 이쪽이 넘길 때는 그쪽이 같이 움직이지 않게 먼저 받음
     window.addEventListener('touchend', function (e) {
       if (!active) return; active = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (target && Math.abs(dx) >= GO && Math.abs(dx) > Math.abs(dy) * 1.8 && Date.now() - t0 < 900) {
-        e.stopPropagation(); hint.style.opacity = '1'; location.href = target[0];
-      } else hint.style.opacity = '0';
+        e.stopPropagation(); hint.style.opacity = '1';
+        try { sessionStorage.setItem('egg_slide', dx < 0 ? 'r' : 'l'); } catch (er) {}
+        moveTo((dx < 0 ? -1 : 1) * window.innerWidth, true);                 // 화면이 옆으로 밀려 나감
+        var go = target[0]; setTimeout(function () { location.href = go; }, 170);
+      } else { hint.style.opacity = '0'; moveTo(0, true); }
     }, { passive: true, capture: true });
-    document.addEventListener('touchcancel', function () { active = false; hint.style.opacity = '0'; }, { passive: true });
+    document.addEventListener('touchcancel', function () { active = false; hint.style.opacity = '0'; moveTo(0, true); }, { passive: true });
+    // 뒤로가기로 돌아왔을 때 밀려 나간 채로 남지 않게
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { moveTo(0, false); hint.style.opacity = '0'; } });
+    // 아래·위 메뉴를 눌러 옮길 때도 같은 방향으로 미끄러져 들어오게
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+      var to = (a.getAttribute('href') || '').split('?')[0], from = curFile(), i = -1, j = -1;
+      for (var k = 0; k < ORDER.length; k++) { if (ORDER[k][0] === from) i = k; if (ORDER[k][0] === to) j = k; }
+      if (i >= 0 && j >= 0 && i !== j) { try { sessionStorage.setItem('egg_slide', j > i ? 'r' : 'l'); } catch (er) {} }
+    }, true);
+  }
+  function contentEl() { return document.querySelector('#appView') || document.querySelector('.page') || document.querySelector('.wrap'); }
+  function slideIn() {                  // 새 페이지: 밀었던 방향에서 미끄러져 들어옴
+    var d = ''; try { d = sessionStorage.getItem('egg_slide') || ''; sessionStorage.removeItem('egg_slide'); } catch (e) {}
+    if (!d || IS_TV) return; var c = contentEl(); if (!c) return;
+    c.style.transition = 'none'; c.style.transform = 'translateX(' + (d === 'r' ? 46 : -46) + 'vw)'; c.style.opacity = '.3';
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      c.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1), opacity .26s ease'; c.style.transform = ''; c.style.opacity = '';
+      setTimeout(function () { c.style.transition = ''; }, 300);
+    }); });
   }
 
   /* ---------- 3) 누름 표시 ---------- */
@@ -317,6 +347,7 @@
     addThemeButton();
     applyAll();
     setupSwipe();
+    slideIn();
     setupPress();
     watchMore();
     refreshDesign();

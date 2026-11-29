@@ -1059,7 +1059,43 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
 @media (max-width:600px){.lg{grid-template-columns:auto 1fr;}.lg span:last-child{grid-column:1/-1}}
 .view-date{padding:6px 10px;border:1px solid #D0D5DD;border-radius:8px;font-family:var(--font);font-size:13px;margin-left:8px;background:#fff;color:#101828}
 </style>
-<script src="egg-ui.js?v=20261129b"></script>
+<script src="egg-ui.js?v=20261129c"></script>
+<style id="boardCss">
+/* ===== 원란·포장 큰 카드 ===== */
+.bb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:768px){.bb-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bb{border-radius:18px;padding:12px 12px 10px;border:2px solid transparent;position:relative;overflow:hidden}
+.bb.raw{background:linear-gradient(160deg,#fff7e6,#ffedc2);border-color:#f6c26b}
+.bb.pack{background:linear-gradient(160deg,#eef4ff,#d8e6ff);border-color:#8ab4f8}
+.bb.neg{border-color:#ef4444}
+.bb-h{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bb-h b{font-size:19px;font-weight:900;color:#1f2937}
+.bb-tag{font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;color:#fff}
+.bb.raw .bb-tag{background:#d97706}.bb.pack .bb-tag{background:#2563eb}
+.bb-v{font-size:34px;font-weight:900;line-height:1.1;margin:6px 0 8px;color:#111827;letter-spacing:-.5px}
+.bb.neg .bb-v{color:#dc2626}
+.bb-v em{font-size:14px;font-style:normal;font-weight:800;color:#6b7280;margin-left:2px}
+.bb-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.bb-s span{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.75);border-radius:10px;padding:5px 0;font-size:11.5px;white-space:nowrap;min-width:0;overflow:hidden;font-weight:800;color:#6b7280;text-align:center}
+.bb-s span b{font-size:15px;color:#111827;font-weight:900}
+.bb-s span.need{background:#dc2626;color:#fff}.bb-s span.need b{color:#fff}
+.bb-legend{font-size:11.5px;font-weight:800;color:var(--d-sub,#667085);margin:-2px 2px 10px;line-height:1.5}.bb-legend b{color:#dc2626}
+.bb-w{margin-top:6px;font-size:11.5px;font-weight:800;color:#b45309;text-align:center}
+/* ===== 제품 버튼 ===== */
+.pb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(min-width:768px){.pb-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.pb{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1.5px solid var(--d-line,#e3e6ec);background:var(--d-card,#fff);font:inherit;color:inherit;cursor:pointer;min-width:0}
+.pb-n{font-size:12px;font-weight:900;color:var(--d-sub,#667085);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pb b{font-size:18px;font-weight:900}.pb b em{font-size:11px;font-style:normal;color:var(--d-sub,#667085);margin-left:1px}
+.pb small{font-size:10.5px;font-weight:800;color:#b45309}
+.pb.low{border-color:#fca5a5;background:#fff5f5}.pb.low b{color:#dc2626}
+.pb-note{font-size:11.5px;font-weight:800;color:var(--d-sub,#667085);margin:8px 2px 0}
+body.dark .bb.raw{background:linear-gradient(160deg,#2a2210,#3a2c0c);border-color:#7c5a12}
+body.dark .bb.pack{background:linear-gradient(160deg,#111c33,#172a4d);border-color:#2f4f8f}
+body.dark .bb-h b,body.dark .bb-v,body.dark .bb-s span b{color:#f1f3f4}
+body.dark .bb-s span{background:rgba(0,0,0,.25);color:#c4c7cc}
+body.dark .pb.low{background:#2a1416;border-color:#5b2125}
+</style>
 </head>
 <body>
 
@@ -1104,6 +1140,15 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
     <a class="q-in" href="egg-in.html">📥 입고 등록</a>
     <a class="q-out" href="egg-out.html">🚚 출고 등록</a>
   </div>
+  <div class="d-card bb-card">
+    <div class="d-title"><span>🥚 원란 · 포장 재고</span><small>판 = 30알 · 승인된 입고 − 출고 + 맞추기</small></div>
+    <div class="bb-legend">대기 = 아직 안 나간 출고 주문 · 나감 = 오늘 나간 양 · 입고 = 오늘 들어온 양 · <b>포장할</b> = 대기 주문 중 포장 재고가 모자란 만큼</div>
+    <div id="bigBoard" class="bb-grid"></div>
+  </div>
+  <div class="d-card pb-card">
+    <div class="d-title"><span>📦 제품 재고</span><small>개 · 출고가 <b>검수 완료 + 승인</b>되면 빠져요</small></div>
+    <div id="prodBoard"></div>
+  </div>
   <button type="button" class="rp-open" onclick="openRpt()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg> 출고 현황 크게 보기 <small>계란별 · 파레트 · 거래처별</small></button>
   <div class="dash-grid">
     <div class="d-card">
@@ -1143,10 +1188,7 @@ body.dark .egg-gate,body.tv .egg-gate{background:#0f1115}
       <div class="d-title"><span>✅ 최근 승인</span></div>
       <div id="okList"></div>
     </div>
-    <div class="d-card">
-      <div class="d-title"><span>🥚 재고 외 출고 품목</span><small>승인된 출고 누적 · 개수</small></div>
-      <div id="etcList"></div>
-    </div>
+    <div id="etcList" hidden></div>
     <div class="d-card admin-only">
       <div class="d-title"><span>🛠️ 관리자 도구</span></div>
       <div class="tool-row">
@@ -1436,7 +1478,21 @@ const MENU_DEFAULT=JSON.parse(JSON.stringify(MENU));
 const MODE_LABEL={out:'🚚 출고',in:'📥 입고'};
 function defEggs(m,name){if(m==='in')return 30;const r=/(\d+)구/.exec(name);return r?parseInt(r[1],10):0;}
 function defGroup(m,name){if(m==='out'){const g=/^(왕란|특란|대란)/.exec(name);return g?g[1]:'';}return String(name).replace(/\(포장\)$/,'');}
-function itemInfo(m,name){const it=(MENU[m]||[]).find(x=>x.name===name);return{eggs:it&&it.eggs!=null?+it.eggs:defEggs(m,name),group:it&&it.group!=null?it.group:defGroup(m,name)};}
+/* ===== 재고 칸: 왕란·특란·대란 × 원란·포장 6칸 + 제품(개) =====
+   품목마다 관리자 설정 > 품목에서 '재고 칸'을 정할 수 있어요. 안 정하면 이름으로 정해요. */
+const BIG=['왕란(원란)','특란(원란)','대란(원란)','왕란(포장)','특란(포장)','대란(포장)'];
+const LEGACY={'왕란':'왕란(원란)','특란':'특란(원란)','대란':'대란(원란)'};   // 예전 이름(재고 맞추기·안전재고)
+function alias(g){return LEGACY[g]||g;}
+function slotOf(m,name){
+  const it=(MENU[m]||[]).find(x=>x.name===name);
+  if(it&&it.stock)return it.stock==='-'?'':it.stock;
+  if(m==='in'){let r=/^(왕란|특란|대란)\(포장\)$/.exec(name);if(r)return r[1]+'(포장)';r=/^(왕란|특란|대란)$/.exec(name);if(r)return r[1]+'(원란)';
+    return (it&&it.group)?alias(it.group):String(name).replace(/\(포장\)$/,'');}
+  const r=/^(왕란|특란|대란)\d+구/.exec(name);if(r)return r[1]+'(원란)';
+  return 'P';   // 숲속10구 같은 제품
+}
+function itemInfo(m,name){const it=(MENU[m]||[]).find(x=>x.name===name);const sl=slotOf(m,name);
+  return{eggs:it&&+it.eggs>0?+it.eggs:defEggs(m,name),group:sl==='P'?'':sl};}
 function applyMenuCfg(cfg){Object.keys(MENU).forEach(k=>{const src=(cfg&&Array.isArray(cfg[k])&&cfg[k].length)?cfg[k]:MENU_DEFAULT[k];MENU[k].splice(0,MENU[k].length,...src.map(x=>Object.assign({},x)));});}
 // 출고는 검수한 실제 수량, 아니면 저장한 수량
 function shipQty(m,e,i){const c=e&&e.chk;if(m==='out'&&c&&c.done&&Array.isArray(c.items)&&c.items[i]!=null)return +c.items[i];return e.items[i].qty;}
@@ -1659,7 +1715,7 @@ function calcStock(before){
   const G={},order=[],etc={};
   const g=k=>{if(!G[k]){G[k]={name:k,inOk:0,outOk:0,inWait:0,outWait:0,adj:0};order.push(k);}return G[k];};
   ['in','out'].forEach(m=>MENU[m].forEach(x=>{const f=itemInfo(m,x.name);if(f.group)g(f.group);}));
-  Object.keys(SET.safety||{}).forEach(k=>g(k));
+  BIG.forEach(k=>g(k));Object.keys(SET.safety||{}).forEach(k=>g(alias(k)));
   ['in','out'].forEach(m=>S[m].saved.forEach(e=>{
     if(before&&!(dayOf(e.at)<before))return;
     e.items.forEach((it,i)=>{
@@ -1669,10 +1725,10 @@ function calcStock(before){
       if(m==='in'){if(e.ok)x.inOk+=eggs;else x.inWait+=eggs;}else{if(e.ok)x.outOk+=eggs;else x.outWait+=eggs;}
     });
   }));
-  ADJ.forEach(a=>{if(before&&!(dayOf(a.at)<before))return;g(a.group).adj+=(+a.delta||0);});
+  ADJ.forEach(a=>{if(String(a.group).startsWith('P:'))return;if(before&&!(dayOf(a.at)<before))return;g(alias(a.group)).adj+=(+a.delta||0);});
   const list=order.map((k,i)=>{
     const x=G[k];x.stock=x.inOk-x.outOk+x.adj;
-    x.safe=((SET.safety||{})[k]||0)*30;
+    x.safe=(((SET.safety||{})[k]||(SET.safety||{})[Object.keys(LEGACY).find(o=>LEGACY[o]===k)])||0)*30;
     x.sig=!x.safe?'':(x.stock<x.safe?'low':(x.stock<x.safe*1.5?'mid':'good'));
     x.color=x.sig?SIG_COLOR[x.sig]:PALETTE[i%PALETTE.length];
     return x;
@@ -1684,7 +1740,7 @@ function fifoCalc(){
   const days=SET.fifoDays||3,today=todayStr(),B={},cons={};
   const push=(g,b)=>{(B[g]=B[g]||[]).push(b);};
   S.in.saved.forEach(e=>{if(!e.ok)return;e.items.forEach(it=>{const f=itemInfo('in',it.name);if(!f.group||!f.eggs)return;const lay=isDateStr(it.layDate);push(f.group,{date:lay?it.layDate:(dayOf(e.at)||today),eggs:it.qty*f.eggs,lay});});});
-  ADJ.forEach(a=>{const v=+a.delta||0;if(v>0)push(a.group,{date:dayOf(a.at)||today,eggs:v,lay:false});else cons[a.group]=(cons[a.group]||0)-v;});
+  ADJ.forEach(a=>{if(String(a.group).startsWith('P:'))return;const v=+a.delta||0;a={group:alias(a.group),at:a.at,delta:a.delta};if(v>0)push(a.group,{date:dayOf(a.at)||today,eggs:v,lay:false});else cons[a.group]=(cons[a.group]||0)-v;});
   S.out.saved.forEach(e=>{if(!e.ok)return;e.items.forEach((it,i)=>{const f=itemInfo('out',it.name);if(f.group)cons[f.group]=(cons[f.group]||0)+shipQty('out',e,i)*f.eggs;});});
   const map={};
   Object.keys(B).forEach(g=>{
@@ -1747,8 +1803,54 @@ function renderApp(){
   $('okList').innerHTML=oks.length?oks.map(x=>wiCard(x,true)).join(''):'<div class="d-empty">아직 승인된 내역이 없습니다.</div>';
   const ek=Object.keys(etc);
   $('etcList').innerHTML=ek.length?`<div class="etc-grid">${ek.map(k=>`<div class="etc-item">${esc(k)}<b>${etc[k].ok.toLocaleString()}</b>${etc[k].wait?`<small style="color:var(--warn)">대기 +${etc[k].wait.toLocaleString()}</small>`:''}</div>`).join('')}</div>`:'<div class="d-empty">없음</div>';
-  $('adjList').innerHTML=ADJ.length?ADJ.slice(-15).reverse().map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 2px;border-bottom:1px solid var(--d-line);font-size:12.5px;font-weight:800"><span><b>${esc(a.group)}</b> ${a.delta>0?'+':'−'}${pan(Math.abs(a.delta))}판 <small style="color:var(--d-sub)">(${Math.abs(a.delta).toLocaleString()}알) ${esc(a.at||'')}${a.note?' · '+esc(a.note):''}</small></span><button type="button" class="delete-row-btn" onclick="delAdjust('${esc(a.id||'')}')">❌</button></div>`).join(''):'<div class="d-empty" style="padding:6px">기록 없음</div>';
+  $('adjList').innerHTML=ADJ.length?ADJ.slice(-15).reverse().map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 2px;border-bottom:1px solid var(--d-line);font-size:12.5px;font-weight:800"><span>${String(a.group).startsWith('P:')?`<b>📦 ${esc(String(a.group).slice(2))}</b> ${a.delta>0?'+':'−'}${Math.abs(a.delta).toLocaleString()}개 <small style="color:var(--d-sub)">${esc(a.at||'')}`:`<b>${esc(alias(a.group))}</b> ${a.delta>0?'+':'−'}${pan(Math.abs(a.delta))}판 <small style="color:var(--d-sub)">(${Math.abs(a.delta).toLocaleString()}알) ${esc(a.at||'')}`}${a.note?' · '+esc(a.note):''}</small></span><button type="button" class="delete-row-btn" onclick="delAdjust('${esc(a.id||'')}')">❌</button></div>`).join(''):'<div class="d-empty" style="padding:6px">기록 없음</div>';
+  renderBoard();
   renderTable();
+}
+/* ---- 원란·포장 큰 카드 + 제품 재고 ---- */
+function calcBoard(){
+  const td=todayStr(),B={};BIG.forEach(k=>B[k]={name:k,inOk:0,outOk:0,adj:0,inWait:0,outWait:0,outToday:0,inToday:0});
+  ['in','out'].forEach(m=>S[m].saved.forEach(e=>e.items.forEach((it,i)=>{const sl=slotOf(m,it.name),x=B[sl];if(!x)return;const eggs=shipQty(m,e,i)*itemInfo(m,it.name).eggs;
+    if(m==='in'){if(e.ok)x.inOk+=eggs;else x.inWait+=eggs;if(dayOf(e.at)===td)x.inToday+=eggs;}
+    else{if(e.ok){x.outOk+=eggs;if(dayOf(e.okAt||e.at)===td)x.outToday+=eggs;}else x.outWait+=eggs;}})));
+  ADJ.forEach(a=>{const x=B[alias(a.group)];if(x)x.adj+=(+a.delta||0);});
+  BIG.forEach(k=>{const x=B[k];x.stock=x.inOk-x.outOk+x.adj;x.pack=k.includes('포장')?Math.max(0,x.outWait-Math.max(0,x.stock)):0;});
+  const P={},pg=n=>P[n]||(P[n]={name:n,adj:0,out:0,wait:0,today:0});
+  MENU.out.forEach(x=>{if(slotOf('out',x.name)==='P')pg(x.name);});
+  S.out.saved.forEach(e=>e.items.forEach((it,i)=>{if(slotOf('out',it.name)!=='P')return;const x=pg(it.name),q=shipQty('out',e,i);
+    if(e.ok&&e.chk&&e.chk.done){x.out+=q;if(dayOf(e.okAt||e.at)===td)x.today+=q;}else x.wait+=q;}));
+  ADJ.forEach(a=>{if(String(a.group).startsWith('P:'))pg(String(a.group).slice(2)).adj+=(+a.delta||0);});
+  Object.values(P).forEach(x=>x.stock=x.adj-x.out);
+  return{big:BIG.map(k=>B[k]),prod:Object.values(P)};
+}
+function renderBoard(){
+  const el=$('bigBoard');if(!el)return;const {big,prod}=calcBoard();
+  el.innerHTML=big.map(x=>{const raw=x.name.includes('원란'),nm=x.name.replace(/\(.*\)/,'');
+    return `<div class="bb ${raw?'raw':'pack'}${x.stock<0?' neg':''}"><div class="bb-h"><b>${esc(nm)}</b><span class="bb-tag">${raw?'원란':'포장'}</span></div>
+      <div class="bb-v">${pan(x.stock)}<em>판</em></div>
+      <div class="bb-s"><span>대기<b>${pan(x.outWait)}</b></span><span>나감<b>${pan(x.outToday)}</b></span>
+      ${raw?`<span>입고<b>${pan(x.inToday)}</b></span>`:`<span class="${x.pack?'need':''}">포장할<b>${pan(x.pack)}</b></span>`}</div>
+      ${x.inWait?`<div class="bb-w">입고 승인 대기 +${pan(x.inWait)}판</div>`:''}</div>`;}).join('');
+  $('prodBoard').innerHTML=prod.length?`<div class="pb-grid">${prod.map(x=>`<button type="button" class="pb ${x.stock<=0?'low':''}" data-prod="${esc(x.name)}"><span class="pb-n">${esc(x.name)}</span><b>${x.stock.toLocaleString()}<em>개</em></b>${x.wait?`<small>주문 대기 ${x.wait.toLocaleString()}</small>`:x.today?`<small>오늘 나감 ${x.today.toLocaleString()}</small>`:'<small>&nbsp;</small>'}</button>`).join('')}</div>
+    <p class="pb-note">${isAdmin()?'제품을 누르면 재고를 적을 수 있어요 (관리자).':'제품을 누르면 자세히 볼 수 있어요.'}</p>`:'<div class="d-empty">제품이 없어요. 관리자 설정 › 품목에서 재고 칸을 \'제품\'으로 정하면 여기 나와요.</div>';
+  $('prodBoard').querySelectorAll('[data-prod]').forEach(b=>b.onclick=()=>openProd(prod.find(p=>p.name===b.dataset.prod)));
+}
+function openProd(x){
+  const info=`<div style="font-size:17px;font-weight:900;margin-bottom:6px">📦 ${esc(x.name)}</div>
+    <div style="text-align:left;font-size:14px;font-weight:800;line-height:1.8">지금 재고 <b style="font-size:18px">${x.stock.toLocaleString()}개</b><br>
+    수기 등록 합계 ${x.adj.toLocaleString()}개 · 나간 것(검수+승인) ${x.out.toLocaleString()}개<br>주문 대기 ${x.wait.toLocaleString()}개 · 오늘 나감 ${x.today.toLocaleString()}개</div>`;
+  if(!isAdmin()){showHtmlDialog(info,[{t:'닫기',bg:'#64748b'}]);return;}
+  showHtmlDialog(info+`<div style="text-align:left;margin-top:10px"><label style="font-size:13px;font-weight:900">재고 적기</label>
+    <div style="display:flex;gap:6px;margin:6px 0"><select id="pbMode" style="flex:none;padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;font:inherit;font-weight:800"><option value="real">실제 센 개수</option><option value="add">들어온 개수 (+)</option><option value="sub">버린·뺄 개수 (−)</option></select>
+    <input id="pbVal" inputmode="numeric" placeholder="개수" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;font:inherit;font-size:16px;font-weight:900"></div>
+    <input id="pbNote" placeholder="메모 (예: 숲속농장에서 50개 받음)" maxlength="80" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;font:inherit"></div>`,
+    [{t:'닫기',bg:'#64748b'},{t:'저장',bg:'#0b57d0',fn:async()=>{
+      const v=parseInt(($('pbVal').value||'').replace(/\D/g,''),10),mode=$('pbMode').value;if(isNaN(v)){showToast('개수를 넣어 주세요');return;}
+      const delta=mode==='real'?v-x.stock:mode==='add'?v:-v;if(!delta){showToast('바뀐 개수가 없어요');return;}
+      const note=($('pbNote').value||'').trim()||(mode==='real'?'실제 개수로 맞춤':mode==='add'?'제품 들어옴':'제품 뺌');
+      try{if(SERVER){const j=await api('adjust',{group:'P:'+x.name,delta,note});srvApply(j);}else{ADJ.push({id:'a'+Date.now(),group:'P:'+x.name,delta,note,at:nowStr()});saveLocalLists();renderAll();}
+        showToast(`✅ ${x.name} ${delta>0?'+':''}${delta}개 → ${ (x.stock+delta).toLocaleString()}개`);}catch(e){showToast('❌ '+e.message);}}}]);
+  setTimeout(()=>{const i=$('pbVal');if(i)i.focus();},60);
 }
 function allEntries(){const all=[];['in','out'].forEach(m=>S[m].saved.forEach((e,i)=>all.push({m,e,i})));return all.sort((a,b)=>String(b.e.editedAt||b.e.at||'').localeCompare(String(a.e.editedAt||a.e.at||'')));}
 function itemsText(m,e,html){return e.items.map((it,i)=>{const q=shipQty(m,e,i),d=q!==it.qty;return html?`${esc(it.name)}${it.layDate?`<small>(${esc(it.layDate)})</small>`:''} <b>${d?`<s style="opacity:.6">${it.qty.toLocaleString()}</s> <span style="color:var(--bad)">${q.toLocaleString()}</span>`:q.toLocaleString()}</b>`:`${it.name}${it.layDate?`(${it.layDate})`:''} ${q}`;}).join(html?' · ':', ');}
