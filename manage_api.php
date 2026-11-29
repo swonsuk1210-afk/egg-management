@@ -15,9 +15,20 @@ if (!file_exists($DIR . '/.htaccess')) @file_put_contents($DIR . '/.htaccess', "
 function out($a) { echo json_encode($a, JSON_UNESCAPED_UNICODE); exit; }
 function fail($m) { out(['ok' => false, 'error' => $m]); }
 
-/* 관리자인지 egg_api.php 에 확인 (결과는 5분 동안 기억) */
+/* 관리자인지 확인: ① 같은 폴더 egg_data/db.php 의 로그인 기록을 직접 읽음 ② 안 되면 egg_api.php 에 물어봄 */
 function isAdminToken($token) {
   if (!$token || !preg_match('/^[A-Za-z0-9._\-]{8,200}$/', $token)) return false;
+  $db = __DIR__ . '/egg_data/db.php';
+  if (is_file($db)) {
+    $txt = @file_get_contents($db);
+    $g = "<?php exit; ?>\n";
+    if (strpos($txt, $g) === 0) $txt = substr($txt, strlen($g));
+    $j = json_decode($txt, true);
+    if (is_array($j) && isset($j['sessions'])) {
+      $s = isset($j['sessions'][$token]) ? $j['sessions'][$token] : null;
+      return is_array($s) && ($s['role'] ?? '') === 'admin' && (!isset($s['exp']) || $s['exp'] > time());
+    }
+  }
   $cache = sys_get_temp_dir() . '/egg_cli_' . md5($token);
   if (file_exists($cache) && time() - filemtime($cache) < 300) return true;
   $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
