@@ -49,6 +49,11 @@
     '.um-card.um-saved{animation:umSaved 1.6s ease}',
     '#umSave.dirty{background:#f59e0b!important;color:#fff!important}',
     'body.dark .um-status.info{background:#262a33;color:#e8eaed}body.dark .um-info{color:#9aa0a6}body.dark .um-eye{background:#262a33;border-color:#3c4250}',
+    /* ---- 직원 현황·관리자 설정 페이지의 위쪽 메뉴 ---- */
+    '.egg-topnav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 8px;border-top:1px solid #f1f3f5}',
+    '.egg-topnav .nv-m{flex:none;padding:11px 14px 9px;font-size:14.5px;font-weight:900;color:#6b7280;text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}',
+    '.egg-topnav .nv-m.on{color:#101828;border-bottom-color:#101828}',
+    'body.dark .egg-topnav{border-color:#2d323c}body.dark .egg-topnav .nv-m{color:#9aa0a6}body.dark .egg-topnav .nv-m.on{color:#e8eaed;border-color:#e8eaed}',
     /* ---- 차량: 관리자만 등록·삭제 안내 ---- */
     '.veh-note{font-size:12px;font-weight:800;color:#94a3b8;align-self:center}',
     /* ---- 어두운 화면 보충 (원래 파일에 빠져 있던 부분) ---- */
@@ -234,7 +239,7 @@
     try {
       fetch('egg_api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'design' }) })
         .then(function (r) { return r.json(); }).then(function (j) {
-          if (!j || !j.ok) return; lsSet('egg_design', JSON.stringify(j.design || null)); applyDesign(j.design);
+          if (!j || !j.ok) return; lsSet('egg_design', JSON.stringify(j.design || null)); applyDesign(j.design); addTopLinks();
         }).catch(function () {});
     } catch (e) {}
   }
@@ -270,7 +275,36 @@
     addLinks(cachedDesign());
     return true;
   }
+  /* PC(넓은 화면)는 아래 메뉴 대신 위쪽 메뉴를 써서, 위쪽 메뉴에도 같은 바로가기를 넣음 */
+  var NAV_MAIN = [['egg-out.html', '🚚 출고'], ['egg-check.html', '🔍 검수'], ['egg-in.html', '📥 입고'], ['egg-stock.html', '📊 재고']];
+  function addTopLinks() {
+    var nav = document.querySelector('.nv-menu');
+    var here = curFile(), admin = lsGet('egg_role', '') === 'admin';
+    if (!nav) {                                   // 직원 현황·관리자 설정 페이지: 위쪽 메뉴를 새로 만들어 줌
+      var hd = document.querySelector('header.nv'); if (!hd || hd.querySelector('.egg-topnav')) return;
+      nav = document.createElement('nav'); nav.className = 'nv-menu egg-topnav'; nav.setAttribute('aria-label', '메뉴');
+      NAV_MAIN.forEach(function (x) { var a = document.createElement('a'); a.className = 'nv-m'; a.href = x[0]; a.textContent = x[1]; nav.appendChild(a); });
+      var tabs = hd.querySelector('.tabs'); hd.insertBefore(nav, tabs || null);
+    }
+    function add(href, label, cls) {
+      if (nav.querySelector('a[href="' + href + '"]')) return;
+      var a = document.createElement('a'); a.className = 'nv-m ' + (cls || ''); a.href = href; a.textContent = label;
+      if (href === here) { a.classList.add('on'); a.setAttribute('aria-current', 'page'); }
+      nav.appendChild(a);
+    }
+    add('staff.html', '👥 직원');
+    if (admin) add('admin.html', '⚙️ 관리자 설정');
+    [].slice.call(nav.querySelectorAll('a.egg-toplink')).forEach(function (a) { a.remove(); });
+    var d = cachedDesign();
+    ((d && d.links) || []).forEach(function (l) {
+      if (!/^(https?:\/\/|tel:|mailto:|sms:)/i.test(l.url || '')) return;
+      var a = document.createElement('a'); a.className = 'nv-m egg-toplink'; a.href = l.url; a.textContent = (l.icon ? l.icon + ' ' : '') + (l.name || '링크');
+      if (/^https?:/i.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+      nav.appendChild(a);
+    });
+  }
   function watchMore() {
+    addTopLinks();
     if (addStaffLink()) return;
     var mo = new MutationObserver(function () { if (addStaffLink()) mo.disconnect(); });
     mo.observe(document.body, { childList: true, subtree: true });
