@@ -2140,7 +2140,7 @@ initApp();initAuth();
     if(/[?&]mode=tv\b/.test(location.search))return;
     // PC 위쪽 메뉴: 차량·입고농장·산란 예측 추가 (입출고 화면)
     const menu=document.querySelector('.nv-menu');
-    if(menu&&!menu.querySelector('a[href="car.html"],a[href="partner.html"],a[href="farm.html"],[data-more]'))menu.insertAdjacentHTML('beforeend',MORE.map(m=>`<a class="nv-m" data-more="1" href="${m[1]}">${m[2]}</a>`).join(''));
+    if(menu&&!menu.querySelector('a[href="car.html"],a[href="partner.html"],a[href="farm.html"],[data-more]'))menu.insertAdjacentHTML('beforeend',MORE.map(m=>`<a class="nv-m" data-more="1" href="${m[1]}">${m[2]}</a>`).join('')+'<a class="nv-m admin-only" data-more="1" href="admin.html" style="color:#6941C6">🔒 관리</a>');
     const nav=document.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','메뉴');
     nav.innerHTML=TABS.map(([k,h,l])=>`<a href="${h}" class="tab-${k}${k===cur?' on':''}"${k===cur?' aria-current="page"':''}><span class="ic">${IC[k]}</span><span>${l}</span><b class="bd" id="tabBd_${k}" hidden></b></a>`).join('')
       +`<button type="button" class="tab-more${cur==='more'?' on':''}" aria-haspopup="true" aria-expanded="false"><span class="ic">${IC.more}</span><span>더보기</span></button>`;

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>관리자 · 거래처</title>
+<link rel="preload" href="fonts/Pretendard-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Medium.woff2') format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700 900;font-display:swap}
+:root{--bg:#f8fafd;--card:#fff;--fg:#1f1f1f;--sub:#5f6368;--mute:#9aa0a6;--line:#e3e6ec;--line2:#dadce0;
+  --ac:#0b57d0;--acbg:#e8f0fe;--acbd:#a8c7fa;--acdk:#0842a0;--green:#03C75A;--red:#d93025;
+  --font:'Pretendard',"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);-webkit-text-size-adjust:100%;padding-bottom:40px}
+button,input,select,textarea{font-family:inherit}
+a{color:inherit}
+
+/* ===== 헤더 (기존 화면과 동일) ===== */
+.nv{position:sticky;top:0;z-index:90;background:#fff;box-shadow:0 1px 0 #e5e7eb,0 4px 14px rgba(0,0,0,.06);padding-top:env(safe-area-inset-top,0px)}
+.nv-top{display:flex;align-items:center;gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.nv-logo{width:38px;height:38px;border-radius:10px;background:var(--green);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 6px rgba(3,199,90,.35)}
+.nv-logo svg{width:24px;height:24px}
+.nv-title{flex:1;min-width:0;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+.nv-title small{font-size:12px;font-weight:800;color:#fff;background:#6941C6;border-radius:99px;padding:3px 9px}
+.nv-who{font-size:12px;font-weight:800;color:var(--sub)}
+.nv-menu{display:flex;gap:2px;padding:0 max(8px,env(safe-area-inset-left,0px));overflow-x:auto;scrollbar-width:none;border-top:1px solid #f1f3f5}
+.nv-menu::-webkit-scrollbar{display:none}
+.nv-m{flex:none;padding:12px 18px 9px;font-size:15px;font-weight:900;color:#6b7280;border:none;background:transparent;border-bottom:3px solid transparent;text-decoration:none;white-space:nowrap}
+.nv-m.on{color:#6941C6;border-bottom-color:#6941C6}
+/* 관리자 하위 메뉴 (헤더 바로 아래, 스크롤해도 고정) */
+.sub{display:flex;gap:6px;padding:8px max(12px,env(safe-area-inset-left,0px));overflow-x:auto;scrollbar-width:none;background:#faf8ff;border-top:1px solid #eee8fb}
+.sub::-webkit-scrollbar{display:none}
+.sub button{flex:none;border:1px solid #e4dcf7;background:#fff;color:#5b4a8a;border-radius:99px;padding:8px 16px;font-size:14px;font-weight:900;cursor:pointer}
+.sub button.on{background:#6941C6;border-color:#6941C6;color:#fff}
+.sub button .soon{font-size:11px;font-weight:800;opacity:.7;margin-left:4px}
+
+.page{max-width:1100px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-left,0px))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:none;border-radius:99px;padding:10px 16px;font-size:14px;font-weight:900;cursor:pointer;background:var(--acbg);color:var(--acdk);display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--ac);color:#fff}
+.btn.grn{background:var(--green);color:#fff}
+.btn.red{background:#fce8e6;color:var(--red)}
+.btn.gray{background:#f1f3f4;color:#3c4043}
+.btn.sm{padding:7px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.in{width:100%;padding:11px 13px;font-size:15px;border:1.5px solid var(--line2);border-radius:12px;font-weight:700;outline:none;color:var(--fg);background:#fff}
+.in:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(11,87,208,.12)}
+.in.bad{border-color:var(--red)}
+label.f{display:block;font-size:12px;font-weight:900;color:var(--sub);margin:0 0 5px 2px}
+.hint{font-size:12px;color:var(--mute);font-weight:700;margin-top:4px}
+.err{font-size:12px;color:var(--red);font-weight:800;margin-top:4px}
+
+/* 목록 */
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.search{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:44px;border:2px solid var(--green);border-radius:12px;padding:0 12px;background:#fff;box-shadow:0 0 0 3px rgba(3,199,90,.1)}
+.search input{flex:1;min-width:0;border:none;outline:none;font-size:15px;font-weight:700;background:transparent}
+.count{font-size:13px;font-weight:800;color:var(--sub);margin:0 0 8px 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cl{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.cl:hover{border-color:var(--acbd);box-shadow:0 4px 14px rgba(11,87,208,.08)}
+.cl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cl-name{font-size:17px;font-weight:900}
+.cl-tag{font-size:11px;font-weight:900;border-radius:99px;padding:3px 8px;background:#e6f4ea;color:#146c2e;flex:none}
+.cl-tag.tax{background:#fef7e0;color:#b06000}
+.cl-meta{font-size:13px;color:var(--sub);font-weight:700;margin-top:6px;line-height:1.6}
+.cl-act{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--mute);font-weight:800;padding:40px 10px}
+
+/* 상세/편집 시트 */
+.back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:200;display:none}
+.back.open{display:block}
+.sheet{position:fixed;z-index:210;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;border-radius:24px;display:none;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.sheet.open{display:flex}
+.sh-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh-head b{flex:1;font-size:17px;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-x{border:none;background:#f1f3f4;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;flex:none}
+.sh-body{overflow:auto;padding:16px;flex:1}
+.sh-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.sec-t{font-size:14px;font-weight:900;color:var(--acdk);margin:18px 0 10px;display:flex;align-items:center;gap:6px}
+.sec-t:first-child{margin-top:0}
+.fg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fg .w2{grid-column:span 2}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--sub);font-weight:800}
+.kv dd{margin:0;font-weight:700;word-break:break-all}
+.nav-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nav-btns .btn{justify-content:center;border-radius:14px;padding:12px 6px;flex-direction:column;gap:4px;font-size:13px}
+.nav-btns .btn i{font-style:normal;font-size:20px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.ph{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;background:#f1f3f4;cursor:zoom-in}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}
+.ph button{position:absolute;right:4px;top:4px;border:none;background:rgba(0,0,0,.55);color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer}
+.prices .pr{display:grid;grid-template-columns:1fr 130px 36px;gap:6px;margin-bottom:6px}
+.inv-t{width:100%;border-collapse:collapse;font-size:13px}
+.inv-t th,.inv-t td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right;white-space:nowrap}
+.inv-t th{background:#f8fafd;color:var(--sub);font-weight:900}
+.inv-t td:first-child,.inv-t th:first-child,.inv-t td:nth-child(2),.inv-t th:nth-child(2){text-align:left}
+.inv-t tfoot td{font-weight:900;background:#f8fafd}
+.inv-t input{width:90px;text-align:right;padding:5px 6px;border:1px solid var(--line2);border-radius:8px;font-weight:800}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tot div{background:var(--acbg);border-radius:14px;padding:10px;text-align:center}
+.tot small{display:block;font-size:12px;color:var(--acdk);font-weight:800}
+.tot b{font-size:17px;font-weight:900}
+.gate{max-width:420px;margin:60px auto;text-align:center}
+.gate .big{font-size:44px}
+.gate h2{margin:10px 0 6px;font-size:20px}
+.gate p{color:var(--sub);font-weight:700;line-height:1.6}
+.soon-box{text-align:center;padding:50px 16px}
+.soon-box .big{font-size:42px}
+.soon-box h3{margin:10px 0 6px}
+.soon-box p{color:var(--sub);font-weight:700;line-height:1.7;margin:0}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#202124;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;font-size:14px;z-index:400;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+.viewer img{max-width:96vw;max-height:92vh;border-radius:8px}
+@media (max-width:600px){
+  .fg{grid-template-columns:1fr}.fg .w2{grid-column:auto}
+  .kv{grid-template-columns:92px 1fr}
+  .nav-btns{grid-template-columns:repeat(2,1fr)}
+  .sheet{left:0;top:auto;bottom:0;transform:none;width:100%;max-height:94dvh;border-radius:24px 24px 0 0}
+  .grid{grid-template-columns:1fr}
+  .tools .btn span{display:none}
+}
+@media print{body *{visibility:hidden}}
+</style>
+</head>
+<body>
+
+<header class="nv">
+  <div class="nv-top">
+    <a class="nv-logo" href="egg-stock.html" aria-label="홈으로" title="홈으로"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 90C65 90 76 75 76 58C76 40 63 18 50 18C37 18 24 40 24 58C24 75 35 90 50 90Z" fill="#fff"/><path d="M41 42C38 48 38 55 41 61" stroke="#03C75A" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/></svg></a>
+    <div class="nv-title">관리자 <small>🔒 관리자 전용</small></div>
+    <span class="nv-who" id="who"></span>
+  </div>
+  <nav class="nv-menu" aria-label="메뉴">
+    <a class="nv-m" href="egg-out.html">🚚 출고</a>
+    <a class="nv-m" href="egg-check.html">🔍 검수</a>
+    <a class="nv-m" href="egg-in.html">📥 입고</a>
+    <a class="nv-m" href="egg-stock.html">📦 재고</a>
+    <a class="nv-m on" href="admin.html" aria-current="page">🔒 관리</a>
+  </nav>
+  <div class="sub" id="subTabs" role="tablist"></div>
+</header>
+
+<div class="page" id="page"></div>
+
+<div class="back" id="back"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sh-head"><b id="shTitle"></b><button type="button" class="sh-x" onclick="closeSheet()" aria-label="닫기">✕</button></div>
+  <div class="sh-body" id="shBody"></div>
+  <div class="sh-foot" id="shFoot"></div>
+</div>
+<input type="file" id="photoIn" accept="image/*" multiple hidden>
+
+<script>
+/* =========================================================
+   관리자 페이지 (관리자만 볼 수 있음)
+   - 하위 메뉴 4개: 거래처 + 준비 중 3개 (TABS 에서 이름만 바꾸면 됨)
+   - 거래처 자료는 client_api.php (서버) 에 저장
+   ========================================================= */
+const TABS=[
+  {k:'client',t:'🏢 거래처'},
+  {k:'p2',t:'📄 준비 중 2',soon:1},
+  {k:'p3',t:'📊 준비 중 3',soon:1},
+  {k:'p4',t:'⚙️ 준비 중 4',soon:1}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const won=n=>(Math.round(+n||0)).toLocaleString('ko-KR');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
+
+const TOKEN=ls('egg_token')||'',ROLE=ls('egg_role')||'';
+let CL=[],CO={},tab=(location.hash||'').slice(1)||'client',q='';
+
+async function api(action,body){
+  const r=await fetch('client_api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:TOKEN}))});
+  let j;try{j=await r.json();}catch(e){throw new Error('서버 응답 오류('+r.status+') · client_api.php 를 올렸는지 확인해 주세요');}
+  if(!j.ok)throw new Error(j.error==='admin'?'관리자 로그인이 필요해요':j.error);
+  return j;
+}
+
+/* ===== 시작 ===== */
+function gate(msg){
+  $('subTabs').style.display='none';
+  $('page').innerHTML=`<div class="gate card"><div class="big">🔒</div><h2>관리자만 볼 수 있어요</h2><p>${msg||'출고·재고 화면에서 <b>관리자</b>로 로그인한 뒤<br>다시 들어와 주세요.'}</p><p style="margin-top:14px"><a class="btn pri" href="egg-stock.html">재고 화면으로 가기</a></p></div>`;
+}
+async function start(){
+  if(!TOKEN||ROLE!=='admin')return gate();
+  $('who').textContent='관리자';
+  renderTabs();
+  try{const j=await api('list');CL=j.list||[];CO=j.company||{};}
+  catch(e){if(/관리자/.test(e.message))return gate();toast('❌ '+e.message);}
+  render();
+}
+function renderTabs(){
+  $('subTabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" class="${t.k===tab?'on':''}" onclick="go('${t.k}')">${t.t}</button>`).join('');
+  const on=document.querySelector('.nv-m.on');if(on)on.scrollIntoView({inline:'end',block:'nearest'});
+}
+function go(k){tab=k;history.replaceState(null,'','#'+k);renderTabs();render();window.scrollTo({top:0});}
+function render(){
+  const t=TABS.find(x=>x.k===tab)||TABS[0];
+  if(t.soon){$('page').innerHTML=`<div class="card soon-box"><div class="big">🛠️</div><h3>${esc(t.t.replace(/^\S+\s/,''))}</h3><p>아직 준비 중인 메뉴예요.<br>나중에 필요한 기능을 여기에 만들 수 있어요.</p></div>`;return;}
+  renderClients();
+}
+
+/* ===== 거래처 목록 ===== */
+function renderClients(){
+  const qq=q.trim().toLowerCase();
+  const list=CL.filter(c=>!qq||[c.name,c.ceo,c.bizNo,c.addr,c.manager,c.phone,c.tel].some(v=>String(v||'').toLowerCase().includes(qq))).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  $('page').innerHTML=`
+    <div class="tools">
+      <div class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="상호·대표자·사업자번호·주소" value="${esc(q)}" oninput="q=this.value;renderList()"></div>
+      <button type="button" class="btn pri" onclick="editClient()">＋ <span>거래처 추가</span></button>
+      <button type="button" class="btn gray" onclick="editCompany()" title="계산서에 들어갈 우리 회사 정보">🏭 <span>우리 회사</span></button>
+    </div>
+    <div id="listWrap"></div>`;
+  renderList();
+}
+function renderList(){
+  const qq=q.trim().toLowerCase();
+  const list=CL.filter(c=>!qq||[c.name,c.ceo,c.bizNo,c.addr,c.manager,c.phone,c.tel].some(v=>String(v||'').toLowerCase().includes(qq))).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  $('listWrap').innerHTML=`<div class="count">거래처 ${list.length}곳${qq?' (검색)':''}</div>`+(list.length?`<div class="grid">${list.map(c=>`
+    <div class="cl" onclick="openClient('${c.id}')">
+      <div class="cl-top"><div class="cl-name">${esc(c.name)}</div><span class="cl-tag ${c.taxType==='과세'?'tax':''}">${c.taxType==='과세'?'과세':'면세'}</span></div>
+      <div class="cl-meta">${c.bizNo?'🧾 '+esc(c.bizNo)+'<br>':''}${c.ceo?'👤 '+esc(c.ceo)+' ':''}${c.phone||c.tel?'📞 '+esc(c.phone||c.tel):''}${c.addr?'<br>📍 '+esc(c.addr):''}</div>
+      <div class="cl-act" onclick="event.stopPropagation()">
+        ${c.addr||c.shipAddr?`<button type="button" class="btn sm grn" onclick="navMenu('${c.id}')">🧭 길찾기</button>`:''}
+        ${c.phone||c.tel?`<a class="btn sm" href="tel:${esc((c.phone||c.tel).replace(/[^0-9+]/g,''))}">📞 전화</a>`:''}
+        <button type="button" class="btn sm" onclick="invoice('${c.id}')">🧾 계산서</button>
+      </div>
+    </div>`).join('')}</div>`:`<div class="card empty">${CL.length?'검색 결과가 없어요':'아직 거래처가 없어요.<br>오른쪽 위 <b>＋ 거래처 추가</b>를 눌러 주세요.'}</div>`);
+}
+
+/* ===== 시트 열고 닫기 ===== */
+function openSheet(title,body,foot){$('shTitle').textContent=title;$('shBody').innerHTML=body;$('shFoot').innerHTML=foot||'';$('back').classList.add('open');$('sheet').classList.add('open');$('shBody').scrollTop=0;}
+function closeSheet(){$('back').classList.remove('open');$('sheet').classList.remove('open');}
+$('back').onclick=closeSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const v=document.querySelector('.viewer');if(v)v.remove();else closeSheet();}});
+
+/* ===== 거래처 상세 ===== */
+const photoUrl=f=>'client_api.php?photo='+encodeURIComponent(f)+'&t='+encodeURIComponent(TOKEN);
+function openClient(id){
+  const c=CL.find(x=>x.id===id);if(!c)return;
+  const kv=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
+  const addr=c.shipAddr||c.addr;
+  openSheet(c.name,`
+    <div class="sec-t">🧾 사업자 정보</div>
+    <dl class="kv">
+      ${kv('상호',esc(c.name))}${kv('사업자번호',esc(c.bizNo))}${kv('대표자',esc(c.ceo))}
+      ${kv('업태 / 종목',esc([c.bizType,c.bizItem].filter(Boolean).join(' / ')))}
+      ${kv('사업장 주소',esc(c.addr))}${kv('배송지',esc(c.shipAddr))}
+      ${kv('과세 구분',c.taxType==='과세'?'과세 (세금계산서)':'면세 (계산서)')}
+    </dl>
+    <div class="sec-t">📞 연락처 · 거래 조건</div>
+    <dl class="kv">
+      ${kv('담당자',esc(c.manager))}
+      ${kv('휴대폰',c.phone?`<a href="tel:${esc(c.phone.replace(/[^0-9+]/g,''))}">${esc(c.phone)}</a>`:'')}
+      ${kv('전화',c.tel?`<a href="tel:${esc(c.tel.replace(/[^0-9+]/g,''))}">${esc(c.tel)}</a>`:'')}
+      ${kv('팩스',esc(c.fax))}${kv('이메일',c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:'')}
+      ${kv('결제',esc([c.pay,c.payDay].filter(Boolean).join(' · ')))}${kv('거래 시작',esc(c.since))}
+      ${kv('품목 단가',(c.prices||[]).map(p=>esc(p.name)+' '+won(p.price)+'원').join('<br>'))}
+      ${kv('메모',esc(c.memo).replace(/\n/g,'<br>'))}
+    </dl>
+    ${addr?`<div class="sec-t">🧭 길찾기 <span class="hint" style="margin:0">${esc(addr)}</span></div>${navButtons(addr,c.name)}`:''}
+    <div class="sec-t">📷 사진 <span class="hint" style="margin:0">사업자등록증·매장·간판 등</span></div>
+    <div class="photos">${(c.photos||[]).map(p=>`<div class="ph" onclick="viewPhoto('${esc(p.file)}')"><img loading="lazy" src="${photoUrl(p.file)}" alt="${esc(p.label||'사진')}">${p.label?`<span>${esc(p.label)}</span>`:''}<button type="button" onclick="event.stopPropagation();delPhoto('${c.id}','${esc(p.file)}')" aria-label="사진 삭제">✕</button></div>`).join('')}
+      <button type="button" class="ph" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:900;color:var(--sub);border-style:dashed" onclick="addPhoto('${c.id}')"><span style="position:static;background:none;color:inherit;font-size:26px">＋</span>사진 올리기</button>
+    </div>
+    ${c.updated?`<p class="hint" style="margin-top:16px">마지막 수정 ${esc(c.updated)}</p>`:''}`,
+    `<button type="button" class="btn red" onclick="delClient('${c.id}')">🗑 삭제</button>
+     <span style="flex:1"></span>
+     ${c.email?`<a class="btn" href="${mailInfo(c)}">✉️ 이메일</a>`:''}
+     <button type="button" class="btn" onclick="invoice('${c.id}')">🧾 계산서</button>
+     <button type="button" class="btn pri" onclick="editClient('${c.id}')">✏️ 수정</button>`);
+}
+
+/* ===== 길찾기: 네이버지도 · 티맵 · 카카오맵 · 공유 ===== */
+function navButtons(addr,name){
+  const a=encodeURIComponent(addr);
+  return `<div class="nav-btns">
+    <a class="btn grn" href="https://map.naver.com/p/search/${a}" target="_blank" rel="noopener"><i>🟢</i>네이버지도</a>
+    <a class="btn" style="background:#e8f0fe;color:#0842a0" href="tmap://search?name=${a}" onclick="return tmapGo(this)"><i>🚗</i>티맵</a>
+    <a class="btn" style="background:#fef7e0;color:#6b4e00" href="https://map.kakao.com/link/search/${a}" target="_blank" rel="noopener"><i>🟡</i>카카오맵</a>
+    <button type="button" class="btn gray" onclick="shareAddr(${esc(JSON.stringify({addr,name}))})"><i>📤</i>주소 공유</button>
+  </div>`;
+}
+function tmapGo(el){ // 앱이 없으면 2초 뒤 설치 안내
+  const t=setTimeout(()=>{if(!document.hidden)toast('티맵 앱이 없으면 설치 후 다시 눌러 주세요 (휴대폰에서만 열려요)');},1800);
+  document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});return true;
+}
+function navMenu(id){const c=CL.find(x=>x.id===id);const addr=c.shipAddr||c.addr;openSheet('🧭 '+c.name+' 길찾기',`<p style="font-weight:800;margin:0 0 12px">${esc(addr)}</p>${navButtons(addr,c.name)}<p class="hint" style="margin-top:12px">휴대폰에서 누르면 지도 앱이 바로 열려요.</p>`,'');}
+async function shareAddr(o){
+  const text=`${o.name}\n${o.addr}\n네이버지도: https://map.naver.com/p/search/${encodeURIComponent(o.addr)}`;
+  if(navigator.share){try{await navigator.share({title:o.name,text});return;}catch(e){if(e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(text);toast('주소를 복사했어요 · 카톡 등에 붙여넣기 하세요');}catch(e){prompt('아래 내용을 복사해 주세요',text);}
+}
+
+/* ===== 이메일 (메일 앱 열기) ===== */
+function mailInfo(c,sub,body){
+  return 'mailto:'+encodeURIComponent(c.email||'')+'?subject='+encodeURIComponent(sub||`[${CO.name||'거래처'}] 안내`)+'&body='+encodeURIComponent(body||`${c.name} 담당자님 안녕하세요.\n\n`);
+}
+
+/* ===== 거래처 추가 · 수정 ===== */
+function fmtBiz(v){const d=String(v||'').replace(/\D/g,'').slice(0,10);return d.length>5?d.slice(0,3)+'-'+d.slice(3,5)+'-'+d.slice(5):d.length>3?d.slice(0,3)+'-'+d.slice(3):d;}
+function bizOk(v){const d=String(v||'').replace(/\D/g,'');if(d.length!==10)return false;const k=[1,3,7,1,3,7,1,3,5];let s=0;for(let i=0;i<9;i++)s+=k[i]*+d[i];s+=Math.floor(k[8]*+d[8]/10);return (10-s%10)%10===+d[9];}
+function fmtTel(v){const d=String(v||'').replace(/\D/g,'').slice(0,11);if(d.startsWith('02'))return d.length>9?d.replace(/(\d{2})(\d{4})(\d+)/,'$1-$2-$3'):d.length>5?d.replace(/(\d{2})(\d{3})(\d+)/,'$1-$2-$3'):d;return d.length>10?d.replace(/(\d{3})(\d{4})(\d+)/,'$1-$2-$3'):d.length>6?d.replace(/(\d{3})(\d{3})(\d+)/,'$1-$2-$3'):d;}
+function field(k,label,v,opt){opt=opt||{};return `<div class="${opt.w2?'w2':''}"><label class="f" for="f_${k}">${label}${opt.req?' <span style="color:var(--red)">*</span>':''}</label>${opt.area?`<textarea class="in" id="f_${k}" rows="3" placeholder="${esc(opt.ph||'')}">${esc(v)}</textarea>`:opt.sel?`<select class="in" id="f_${k}">${opt.sel.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`:`<input class="in" id="f_${k}" value="${esc(v)}" placeholder="${esc(opt.ph||'')}" ${opt.type?`type="${opt.type}"`:''} ${opt.im?`inputmode="${opt.im}"`:''} ${opt.on?`oninput="${opt.on}"`:''}>`}${opt.after||''}</div>`;}
+function editClient(id){
+  const c=CL.find(x=>x.id===id)||{taxType:'면세',pay:'외상',prices:[]};
+  openSheet(id?'✏️ '+c.name+' 수정':'＋ 거래처 추가',`
+    <div class="sec-t">🧾 사업자 정보</div>
+    <div class="fg">
+      ${field('name','상호 (거래처명)',c.name,{req:1,ph:'출고 화면의 거래처명과 똑같이 적어 주세요',w2:1,after:'<div class="hint">출고 내역과 이름이 같아야 계산서에 자동으로 불러와요</div>'})}
+      ${field('bizNo','사업자등록번호',c.bizNo,{ph:'000-00-00000',im:'numeric',on:"this.value=fmtBiz(this.value);bizCheck()",after:'<div id="bizMsg"></div>'})}
+      ${field('ceo','대표자',c.ceo)}
+      ${field('bizType','업태',c.bizType,{ph:'예: 도소매'})}
+      ${field('bizItem','종목',c.bizItem,{ph:'예: 농축산물, 계란'})}
+      ${field('addr','사업장 주소',c.addr,{w2:1,ph:'사업자등록증 주소'})}
+      ${field('shipAddr','배송지 주소 (다르면)',c.shipAddr,{w2:1,ph:'비워 두면 사업장 주소로 길찾기'})}
+      ${field('taxType','과세 구분',c.taxType||'면세',{sel:['면세','과세'],after:'<div class="hint">계란은 보통 면세 (계산서)</div>'})}
+      ${field('since','거래 시작일',c.since,{type:'date'})}
+    </div>
+    <div class="sec-t">📞 연락처 · 결제</div>
+    <div class="fg">
+      ${field('manager','담당자',c.manager)}
+      ${field('phone','휴대폰',c.phone,{im:'tel',ph:'010-0000-0000',on:'this.value=fmtTel(this.value)'})}
+      ${field('tel','전화',c.tel,{im:'tel',on:'this.value=fmtTel(this.value)'})}
+      ${field('fax','팩스',c.fax,{im:'tel',on:'this.value=fmtTel(this.value)'})}
+      ${field('email','이메일 (계산서 받는 곳)',c.email,{type:'email',w2:1,ph:'tax@example.com'})}
+      ${field('pay','결제 방식',c.pay||'외상',{sel:['외상','현금','카드','어음','선입금']})}
+      ${field('payDay','결제일',c.payDay,{ph:'예: 매월 말일, 10일'})}
+    </div>
+    <div class="sec-t">💰 품목 단가 <span class="hint" style="margin:0">계산서 금액 자동 계산 (1판·1박스 등 출고 단위 기준)</span></div>
+    <div class="prices" id="prices">${(c.prices||[]).map(priceRow).join('')}</div>
+    <button type="button" class="btn sm" onclick="$('prices').insertAdjacentHTML('beforeend',priceRow({}))">＋ 단가 추가</button>
+    <div class="sec-t">📝 메모</div>
+    ${field('memo','',c.memo,{area:1,ph:'납품 시간, 출입 방법, 특이사항 등'})}
+  `,`${id?`<button type="button" class="btn gray" onclick="openClient('${id}')">취소</button>`:`<button type="button" class="btn gray" onclick="closeSheet()">취소</button>`}<button type="button" class="btn pri" id="saveBtn" onclick="saveClient('${id||''}')">💾 저장</button>`);
+  bizCheck();setTimeout(()=>{if(!id)$('f_name').focus();},50);
+}
+function priceRow(p){return `<div class="pr"><input class="in" placeholder="품목 (예: 왕란)" value="${esc(p.name||'')}"><input class="in" placeholder="단가(원)" inputmode="numeric" value="${p.price?won(p.price):''}" oninput="this.value=this.value.replace(/\\D/g,'')?(+this.value.replace(/\\D/g,'')).toLocaleString('ko-KR'):''"><button type="button" class="btn red sm" style="justify-content:center;padding:0" onclick="this.parentNode.remove()" aria-label="삭제">✕</button></div>`;}
+function bizCheck(){const el=$('f_bizNo'),m=$('bizMsg');if(!el||!m)return;const d=el.value.replace(/\D/g,'');if(!d){m.innerHTML='';el.classList.remove('bad');return;}const ok=d.length===10&&bizOk(d);el.classList.toggle('bad',d.length===10&&!ok);m.innerHTML=d.length<10?'<div class="hint">10자리를 입력해 주세요</div>':ok?'<div class="hint" style="color:#146c2e">✔ 올바른 번호 형식이에요</div>':'<div class="err">번호를 다시 확인해 주세요</div>';}
+async function saveClient(id){
+  const g=k=>($('f_'+k)?$('f_'+k).value:'').trim();
+  const c={id};['name','bizNo','ceo','bizType','bizItem','addr','shipAddr','taxType','since','manager','phone','tel','fax','email','pay','payDay','memo'].forEach(k=>c[k]=g(k));
+  if(!c.name){toast('상호를 입력해 주세요');$('f_name').focus();return;}
+  if(CL.some(x=>x.id!==id&&x.name===c.name)){toast('같은 이름의 거래처가 이미 있어요');return;}
+  c.prices=[...document.querySelectorAll('#prices .pr')].map(r=>{const i=r.querySelectorAll('input');return{name:i[0].value.trim(),price:+i[1].value.replace(/\D/g,'')||0};}).filter(p=>p.name);
+  $('saveBtn').disabled=true;
+  try{const j=await api('save',{client:c});CL=j.list;toast('저장했어요');renderList();openClient(j.client.id);}
+  catch(e){toast('❌ '+e.message);$('saveBtn').disabled=false;}
+}
+function delClient(id){
+  const c=CL.find(x=>x.id===id);
+  openSheet('🗑 거래처 삭제',`<p style="font-weight:800;line-height:1.7"><b>${esc(c.name)}</b> 거래처를 삭제할까요?<br><span style="color:var(--red)">사진까지 모두 지워지고 되돌릴 수 없어요.</span><br><span class="hint">출고 내역은 그대로 남아요.</span></p>`,
+    `<button type="button" class="btn gray" onclick="openClient('${id}')">취소</button><button type="button" class="btn" style="background:var(--red);color:#fff" onclick="doDel('${id}')">삭제</button>`);
+}
+async function doDel(id){try{const j=await api('delete',{id});CL=j.list;closeSheet();renderList();toast('삭제했어요');}catch(e){toast('❌ '+e.message);}}
+
+/* ===== 우리 회사 정보 (계산서 공급자) ===== */
+function editCompany(){
+  const c=CO||{};
+  openSheet('🏭 우리 회사 정보',`<p class="hint" style="margin:0 0 12px">계산서·거래명세서의 <b>공급자</b> 칸에 들어가요.</p><div class="fg">
+    ${field('name','상호',c.name,{req:1})}${field('bizNo','사업자등록번호',c.bizNo,{im:'numeric',on:'this.value=fmtBiz(this.value)'})}
+    ${field('ceo','대표자',c.ceo)}${field('tel','전화',c.tel,{im:'tel',on:'this.value=fmtTel(this.value)'})}
+    ${field('bizType','업태',c.bizType)}${field('bizItem','종목',c.bizItem)}
+    ${field('addr','주소',c.addr,{w2:1})}${field('email','이메일',c.email,{type:'email'})}${field('bank','입금 계좌',c.bank,{ph:'은행 계좌번호 예금주'})}
+  </div>`,`<button type="button" class="btn gray" onclick="closeSheet()">취소</button><button type="button" class="btn pri" onclick="saveCompany()">💾 저장</button>`);
+}
+async function saveCompany(){
+  const c={};['name','bizNo','ceo','tel','bizType','bizItem','addr','email','bank'].forEach(k=>c[k]=($('f_'+k).value||'').trim());
+  try{const j=await api('company',{company:c});CO=j.company;closeSheet();toast('저장했어요');}catch(e){toast('❌ '+e.message);}
+}
+
+/* ===== 사진 ===== */
+let photoFor='';
+function addPhoto(id){photoFor=id;$('photoIn').value='';$('photoIn').click();}
+$('photoIn').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  const label=prompt('사진 이름 (예: 사업자등록증, 매장, 간판) · 비워도 돼요','')||'';
+  for(const f of files){
+    try{toast('사진 올리는 중…');const data=await shrink(f);const j=await api('photo',{id:photoFor,data,label});CL=j.list;}
+    catch(x){toast('❌ '+x.message);}
+  }
+  openClient(photoFor);toast('사진을 올렸어요');
+};
+function shrink(file){ // 긴 쪽 1600px, JPG 로 줄여서 올림
+  return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL('image/jpeg',.85));};
+    img.onerror=()=>no(new Error('사진을 읽을 수 없어요'));img.src=u;});
+}
+function viewPhoto(f){const v=document.createElement('div');v.className='viewer';v.innerHTML=`<img src="${photoUrl(f)}" alt="">`;v.onclick=()=>v.remove();document.body.appendChild(v);}
+async function delPhoto(id,f){if(!confirm('이 사진을 삭제할까요?'))return;try{const j=await api('delphoto',{id,file:f});CL=j.list;openClient(id);}catch(e){toast('❌ '+e.message);}}
+
+/* ===== 계산서 (출고 내역으로 자동 작성) ===== */
+let INV=null,OUT=null;
+async function loadOut(){
+  if(OUT)return OUT;
+  const r=await fetch('egg_api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'load',days:62,token:TOKEN})});
+  const j=await r.json();if(!j.ok)throw new Error('출고 내역을 불러오지 못했어요');
+  return OUT=j.out||[];
+}
+async function invoice(id){
+  const c=CL.find(x=>x.id===id);if(!c)return;
+  const now=new Date(),from=ymd(new Date(now.getFullYear(),now.getMonth(),1)),to=ymd(now);
+  INV={c,from,to,tax:c.taxType==='과세',rows:[]};
+  openSheet('🧾 '+c.name+' 계산서',`<div class="row" style="margin-bottom:10px">
+      <input class="in" type="date" id="ivFrom" value="${from}" style="width:auto;flex:1" onchange="calcInv()"> ~
+      <input class="in" type="date" id="ivTo" value="${to}" style="width:auto;flex:1" onchange="calcInv()">
+      <select class="in" id="ivTax" style="width:auto" onchange="calcInv()"><option value="0" ${!INV.tax?'selected':''}>면세 (계산서)</option><option value="1" ${INV.tax?'selected':''}>과세 10% (세금계산서)</option></select>
+      <label class="row" style="font-size:13px;font-weight:800;gap:4px"><input type="checkbox" id="ivOk" onchange="calcInv()">승인된 출고만</label>
+    </div><div id="ivBody"><p class="hint">불러오는 중…</p></div>`,
+    `<button type="button" class="btn grn" onclick="invExcel()">📗 엑셀</button>
+     <button type="button" class="btn" onclick="invPdf()">📄 PDF·인쇄</button>
+     <button type="button" class="btn" onclick="invMail()">✉️ 이메일</button>
+     <button type="button" class="btn pri" onclick="invShare()">📤 공유</button>`);
+  try{await loadOut();calcInv();}catch(e){$('ivBody').innerHTML=`<p class="err">${esc(e.message)}</p>`;}
+}
+function calcInv(){
+  const c=INV.c;INV.from=$('ivFrom').value;INV.to=$('ivTo').value;INV.tax=$('ivTax').value==='1';
+  const okOnly=$('ivOk').checked,price={};(c.prices||[]).forEach(p=>price[p.name]=p.price);
+  const keep=INV.rows.reduce((m,r)=>(m[r.name]=r.price,m),{});   // 화면에서 고친 단가 유지
+  const agg={};
+  OUT.filter(e=>String(e.client||'').trim()===c.name&&(!okOnly||e.ok)).forEach(e=>{const d=String(e.at||'').slice(0,10);if(d<INV.from||d>INV.to)return;
+    (e.items||[]).forEach((it,i)=>{const ck=e.chk,q=(ck&&ck.done&&Array.isArray(ck.items)&&ck.items[i]!=null)?+ck.items[i]:+it.qty||0;const k=it.name;(agg[k]||(agg[k]={name:k,qty:0,days:new Set()})).qty+=q;agg[k].days.add(d);});});
+  INV.rows=Object.values(agg).map(r=>({name:r.name,qty:r.qty,days:r.days.size,price:keep[r.name]!=null?keep[r.name]:(price[r.name]!=null?price[r.name]:0)}));
+  drawInv();
+}
+function invTotals(){const sup=INV.rows.reduce((s,r)=>s+r.qty*r.price,0),vat=INV.tax?Math.round(sup*.1):0;return{sup,vat,sum:sup+vat};}
+function drawInv(){
+  const t=invTotals();
+  $('ivBody').innerHTML=INV.rows.length?`<div style="overflow:auto"><table class="inv-t"><thead><tr><th>품목</th><th>출고일수</th><th>수량</th><th>단가</th><th>공급가액</th></tr></thead><tbody>
+    ${INV.rows.map((r,i)=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.days}일</td><td>${won(r.qty)}</td><td><input inputmode="numeric" value="${r.price?won(r.price):''}" placeholder="0" onchange="INV.rows[${i}].price=+this.value.replace(/\\D/g,'')||0;drawInv()"></td><td>${won(r.qty*r.price)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="tot"><div><small>공급가액</small><b>${won(t.sup)}</b></div><div><small>${INV.tax?'세액 (10%)':'세액 (면세)'}</small><b>${won(t.vat)}</b></div><div style="background:#6941C6;color:#fff"><small style="color:#e9e0ff">합계</small><b>${won(t.sum)}원</b></div></div>
+    ${INV.rows.some(r=>!r.price)?'<p class="hint">단가가 0원인 품목이 있어요. 칸을 눌러 넣거나, 거래처 수정에서 단가를 저장해 두세요.</p>':''}
+    <p class="hint">출고 내역은 최근 62일까지 불러와요. 검수한 출고는 검수 수량으로 계산해요.</p>`
+    :`<div class="empty" style="padding:24px">이 기간에 <b>${esc(INV.c.name)}</b> 출고가 없어요.<br><span class="hint">출고 화면의 거래처명과 상호가 똑같은지 확인해 주세요.</span></div>`;
+}
+function invTitle(){return (INV.tax?'세금계산서':'계산서')+'_'+INV.c.name+'_'+INV.from.replace(/-/g,'')+'-'+INV.to.replace(/-/g,'');}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했어요 (인터넷 확인)'));document.head.appendChild(s);});}
+async function invBlob(){
+  if(!INV.rows.length)throw new Error('계산서에 넣을 출고가 없어요');
+  await loadXLSX();const c=INV.c,o=CO||{},t=invTotals();
+  const A=[[INV.tax?'세 금 계 산 서':'계 산 서 (면세)'],[],
+    ['공급자','','','공급받는자'],
+    ['상호',o.name||'','','상호',c.name],['사업자번호',o.bizNo||'','','사업자번호',c.bizNo||''],['대표자',o.ceo||'','','대표자',c.ceo||''],
+    ['주소',o.addr||'','','주소',c.addr||''],['업태/종목',[o.bizType,o.bizItem].filter(Boolean).join('/'),'','업태/종목',[c.bizType,c.bizItem].filter(Boolean).join('/')],
+    [],['기간',INV.from+' ~ '+INV.to,'','작성일',ymd(new Date())],[],
+    ['품목','출고일수','수량','단가','공급가액'],...INV.rows.map(r=>[r.name,r.days,r.qty,r.price,r.qty*r.price]),[],
+    ['','','','공급가액',t.sup],['','','','세액',t.vat],['','','','합계',t.sum]];
+  if(o.bank)A.push([],['입금 계좌',o.bank]);
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[{wch:14},{wch:26},{wch:4},{wch:14},{wch:26}];ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:4}}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'계산서');
+  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function invExcel(){try{const b=await invBlob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=invTitle()+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('엑셀을 내려받았어요');}catch(e){toast('❌ '+e.message);}}
+function invPdf(){
+  if(!INV.rows.length)return toast('계산서에 넣을 출고가 없어요');
+  const c=INV.c,o=CO||{},t=invTotals(),w=window.open('','_blank');if(!w)return toast('팝업이 막혔어요 · 팝업 허용 후 다시 눌러 주세요');
+  const party=(h,x)=>`<td class="pt"><h4>${h}</h4><table class="kv"><tr><th>상호</th><td>${esc(x.name)}</td></tr><tr><th>사업자번호</th><td>${esc(x.bizNo)}</td></tr><tr><th>대표자</th><td>${esc(x.ceo)}</td></tr><tr><th>주소</th><td>${esc(x.addr)}</td></tr><tr><th>업태/종목</th><td>${esc([x.bizType,x.bizItem].filter(Boolean).join(' / '))}</td></tr></table></td>`;
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${esc(invTitle())}</title><style>
+    body{font-family:'Pretendard','Malgun Gothic',sans-serif;color:#111;margin:24px}h1{text-align:center;letter-spacing:6px;margin:0 0 4px}p.s{text-align:center;color:#555;margin:0 0 16px}
+    table{width:100%;border-collapse:collapse}.pt{width:50%;vertical-align:top;padding:0 6px}.pt h4{margin:0 0 6px;padding:6px;background:#f1f3f4;text-align:center}
+    .kv th,.kv td,.it th,.it td{border:1px solid #999;padding:6px 8px;font-size:13px}.kv th{width:80px;background:#fafafa;text-align:left}
+    .it{margin-top:16px}.it th{background:#f1f3f4}.it td{text-align:right}.it td:first-child{text-align:left}.it tfoot td{font-weight:800;background:#fafafa}
+    .bank{margin-top:12px;font-size:13px}@media print{body{margin:10mm}}</style></head><body>
+    <h1>${INV.tax?'세금계산서':'계산서'}</h1><p class="s">${INV.tax?'':'(면세) · '}기간 ${INV.from} ~ ${INV.to} · 작성일 ${ymd(new Date())}</p>
+    <table><tr>${party('공급자',o)}${party('공급받는자',c)}</tr></table>
+    <table class="it"><thead><tr><th>품목</th><th>출고일수</th><th>수량</th><th>단가</th><th>공급가액</th></tr></thead><tbody>
+    ${INV.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.days}일</td><td>${won(r.qty)}</td><td>${won(r.price)}</td><td>${won(r.qty*r.price)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="4">공급가액</td><td>${won(t.sup)}</td></tr><tr><td colspan="4">세액</td><td>${won(t.vat)}</td></tr><tr><td colspan="4">합계</td><td>${won(t.sum)}원</td></tr></tfoot></table>
+    ${o.bank?`<p class="bank">입금 계좌: <b>${esc(o.bank)}</b></p>`:''}
+    <script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+function invText(){const t=invTotals();return `${INV.c.name} 담당자님 안녕하세요.\n${CO.name?CO.name+'입니다.\n':''}\n${INV.from} ~ ${INV.to} ${INV.tax?'세금계산서':'계산서'} 내역입니다.\n\n${INV.rows.map(r=>`· ${r.name} ${won(r.qty)} × ${won(r.price)}원 = ${won(r.qty*r.price)}원`).join('\n')}\n\n공급가액 ${won(t.sup)}원\n세액 ${won(t.vat)}원\n합계 ${won(t.sum)}원\n${CO.bank?'\n입금 계좌: '+CO.bank+'\n':''}\n감사합니다.`;}
+function invMail(){
+  if(!INV.rows.length)return toast('계산서에 넣을 출고가 없어요');
+  if(!INV.c.email)toast('거래처 이메일이 없어요 · 받는 사람을 직접 넣어 주세요');
+  location.href=mailInfo(INV.c,`[${CO.name||'계산서'}] ${INV.from} ~ ${INV.to} ${INV.tax?'세금계산서':'계산서'}`,invText());
+  setTimeout(()=>toast('엑셀 파일을 붙이려면 📤 공유 → 메일을 쓰세요'),1500);
+}
+async function invShare(){ // 휴대폰: 엑셀 파일을 카톡·메일로 바로 보내기
+  try{const b=await invBlob(),f=new File([b],invTitle()+'.xlsx',{type:b.type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:invTitle(),text:invText()});return;}
+    if(navigator.share){await navigator.share({title:invTitle(),text:invText()});return;}
+    await navigator.clipboard.writeText(invText());toast('내용을 복사했어요 (이 기기는 파일 공유가 안 돼요)');
+  }catch(e){if(e.name!=='AbortError')toast('❌ '+e.message);}
+}
+
+start();
+</script>
+</body>
+</html>
