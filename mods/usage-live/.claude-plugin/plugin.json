@@ -1,0 +1,6 @@
+{
+  "name": "usage-live",
+  "version": "0.1.0",
+  "description": "Claude 사용량(컨텍스트·5시간/주간 한도·추정 비용)을 화면 옆 패널과 상태줄에 실시간으로 보여줍니다.",
+  "types": "./types/index.d.ts"
+}

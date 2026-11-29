@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "egg-management-mods": {
+      "source": { "source": "github", "repo": "swonsuk1210-afk/egg-management" }
+    }
+  },
+  "enabledPlugins": {
+    "usage-live@egg-management-mods": true
+  }
+}

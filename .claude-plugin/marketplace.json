@@ -1,0 +1,11 @@
+{
+  "name": "egg-management-mods",
+  "owner": { "name": "swonsuk1210-afk" },
+  "plugins": [
+    {
+      "name": "usage-live",
+      "source": "./mods/usage-live",
+      "description": "Claude 사용량(컨텍스트·5시간/주간 한도·추정 비용)을 화면 옆 패널과 상태줄에 보여줍니다."
+    }
+  ]
+}
