@@ -2184,7 +2184,7 @@ initDash();initAuth();
     new MutationObserver(()=>{if(!document.body.classList.contains('has-tab'))document.body.classList.add('has-tab');}).observe(document.body,{attributes:true,attributeFilter:['class']});
     const back=document.createElement('div');back.className='more-back';
     const sheet=document.createElement('div');sheet.className='more-sheet';sheet.setAttribute('role','menu');
-    sheet.innerHTML=`<h4>더보기</h4><div class="more-grid">${MORE.map(([k,h,l,d])=>`<a href="${h}" class="${k===curMore?'on':''}" role="menuitem">${IC[k]}<span>${l}</span><small>${d}</small></a>`).join('')}</div>`;
+    sheet.innerHTML=`<h4>더보기</h4><div class="more-grid">${MORE.map(([k,h,l,d])=>`<a href="${h}" class="${k===curMore?'on':''}" role="menuitem">${IC[k]}<span>${l}</span><small>${d}</small></a>`).join('')}${(()=>{try{return localStorage.getItem('egg_role')==='admin'}catch(e){return false}})()?'<a href="manage.html" role="menuitem" style="border-color:#d9ccf5;background:#f6f2ff"><span style="font-size:24px;line-height:26px">🔒</span><span>관리</span><small>거래처·미수금</small></a>':''}</div>`;
     document.body.appendChild(back);document.body.appendChild(sheet);
     const mb=nav.querySelector('.tab-more');
     const close=()=>{sheet.classList.remove('open');back.classList.remove('open');mb.setAttribute('aria-expanded','false');};
@@ -2473,4 +2473,4 @@ initDash();initAuth();
 })();
 
 </script>
-<div style="position:fixed;left:6px;bottom:2px;font-size:10px;color:#94a3b8;z-index:1;pointer-events:none">v1129-내것만</div></body></html>
+<div style="position:fixed;left:6px;bottom:2px;font-size:10px;color:#94a3b8;z-index:1;pointer-events:none">v1130-관리메뉴</div></body></html>
