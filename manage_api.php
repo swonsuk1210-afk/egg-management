@@ -1,12 +1,12 @@
 <?php
 /* 거래처 관리 API (관리자 전용)
  * - 로그인 확인은 기존 egg_api.php 에 물어봐서 처리 (관리자만 통과)
- * - 자료: data/clients.json, 사진: data/client_photos/
+ * - 자료: manage_data/clients.json, 사진: manage_data/client_photos/
  */
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-$DIR   = __DIR__ . '/data';
+$DIR   = __DIR__ . '/manage_data';
 $FILE  = $DIR . '/clients.json';
 $PHOTO = $DIR . '/client_photos';
 if (!is_dir($PHOTO)) @mkdir($PHOTO, 0755, true);

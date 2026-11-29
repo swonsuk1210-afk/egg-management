@@ -175,7 +175,7 @@ label.f{display:block;font-size:12px;font-weight:900;color:var(--sub);margin:0 0
     <a class="nv-m" href="egg-check.html">🔍 검수</a>
     <a class="nv-m" href="egg-in.html">📥 입고</a>
     <a class="nv-m" href="egg-stock.html">📦 재고</a>
-    <a class="nv-m on" href="admin.html" aria-current="page">🔒 관리</a>
+    <a class="nv-m on" href="manage.html" aria-current="page">🔒 관리</a>
   </nav>
   <div class="sub" id="subTabs" role="tablist"></div>
 </header>
@@ -194,7 +194,7 @@ label.f{display:block;font-size:12px;font-weight:900;color:var(--sub);margin:0 0
 /* =========================================================
    관리자 페이지 (관리자만 볼 수 있음)
    - 하위 메뉴 4개: 거래처 + 준비 중 3개 (TABS 에서 이름만 바꾸면 됨)
-   - 거래처 자료는 client_api.php (서버) 에 저장
+   - 거래처 자료는 manage_api.php (서버) 에 저장
    ========================================================= */
 const TABS=[
   {k:'client',t:'🏢 거래처'},
@@ -214,8 +214,8 @@ const TOKEN=ls('egg_token')||'',ROLE=ls('egg_role')||'';
 let CL=[],CO={},LG=[],MENU=null,tab=(location.hash||'').slice(1)||'client',q='';
 
 async function api(action,body){
-  const r=await fetch('client_api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:TOKEN}))});
-  let j;try{j=await r.json();}catch(e){throw new Error('서버 응답 오류('+r.status+') · client_api.php 를 올렸는지 확인해 주세요');}
+  const r=await fetch('manage_api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:TOKEN}))});
+  let j;try{j=await r.json();}catch(e){throw new Error('서버 응답 오류('+r.status+') · manage_api.php 를 올렸는지 확인해 주세요');}
   if(!j.ok)throw new Error(j.error==='admin'?'관리자 로그인이 필요해요':j.error);
   return j;
 }
@@ -281,7 +281,7 @@ $('back').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const v=document.querySelector('.viewer');if(v)v.remove();else closeSheet();}});
 
 /* ===== 거래처 상세 ===== */
-const photoUrl=f=>'client_api.php?photo='+encodeURIComponent(f)+'&t='+encodeURIComponent(TOKEN);
+const photoUrl=f=>'manage_api.php?photo='+encodeURIComponent(f)+'&t='+encodeURIComponent(TOKEN);
 function openClient(id){
   const c=CL.find(x=>x.id===id);if(!c)return;
   const kv=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
