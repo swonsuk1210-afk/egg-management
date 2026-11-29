@@ -2127,7 +2127,7 @@ initApp();initAuth();
   function eggAuthGate(){
     if(!isSrv()||document.getElementById('eggGate'))return;
     const el=document.createElement('div');el.id='eggGate';el.className='egg-gate';
-    el.innerHTML=`<div class="eg-card"><div class="eg-logo">${S('<path d="M12 21c4 0 6.5-3.3 6.5-7.3C18.5 9 15.5 3 12 3S5.5 9 5.5 13.7C5.5 17.7 8 21 12 21z"/>')}</div><b>계란 입출고 관리</b><p>처음 한 번만 <b>회사 코드</b>를 넣어 주세요.<br>이 기기는 다음부터 바로 열려요.</p><input id="egCode" type="password" inputmode="numeric" autocomplete="off" placeholder="회사 코드"><div class="eg-err" id="egErr"></div><button type="button" class="eg-ok" id="egOk">확인</button><button type="button" class="eg-link" id="egLogin">직원·관리자로 바로 로그인</button></div>`;
+    el.innerHTML=`<div class="eg-card"><div class="eg-logo">${S('<path d="M12 21c4 0 6.5-3.3 6.5-7.3C18.5 9 15.5 3 12 3S5.5 9 5.5 13.7C5.5 17.7 8 21 12 21z"/>')}</div><b>계란 입출고 관리</b><p>처음 한 번만 <b>회사 코드</b>를 넣어 주세요.<br>이 기기는 다음부터 바로 열려요.</p><input id="egCode" type="password" inputmode="numeric" autocomplete="off" placeholder="1234" aria-label="회사 코드"><div class="eg-err" id="egErr"></div><button type="button" class="eg-ok" id="egOk">확인</button><button type="button" class="eg-link" id="egLogin">직원·관리자로 바로 로그인</button></div>`;
     document.body.appendChild(el);
     const go=async()=>{const c=el.querySelector('#egCode').value.trim();if(!c)return;
       try{const j=await eggApi('guest',{code:c});setAuth(j.token,'guest',j.me);el.remove();toast('이 기기를 등록했어요 · 보기 모드');afterAuth();}
