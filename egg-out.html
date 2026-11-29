@@ -1105,7 +1105,7 @@ function setupScrollSpy(){
 
 /* ===== 초기화 ===== */
 function initApp(){
-  S.out.saved=loadJSON('egg_saved_out_orders',[]);
+  S.out.saved=SERVER?[]:loadJSON('egg_saved_out_orders',[]);
   vehicles=loadJSON('egg_vehicles',[]);if(!Array.isArray(vehicles))vehicles=[];
   autoClientCount=parseInt(lsGet('egg_auto_client_count','1'),10)||1;
   applyMenuCfg(loadJSON('egg_menu',null));
@@ -1622,7 +1622,7 @@ function pwGet(r){return lsGet('egg_pw_'+r,'')||pwHash(PW_DEFAULT[r]);}
 let role=null,loginRole='staff';
 function isAdmin(){return role==='admin';}
 function needAdmin(){if(isAdmin())return true;showToast('관리자만 할 수 있습니다');return false;}
-function applyRoleUI(){document.body.classList.toggle('role-admin',isAdmin());}
+function applyRoleUI(){document.body.classList.toggle('role-admin',isAdmin());if(typeof LAST_J!=='undefined'&&LAST_J)try{srvApply(LAST_J);}catch(e){}}
 function pickRole(r){
   loginRole=r;
   {const ln=document.getElementById('loginName');if(ln)ln.style.display=(r==='staff'&&ln.options.length>1)?'block':'none';}
