@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>직원 현황</title>
+<style>
+@font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
+@font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
+@font-face{font-family:Pretendard;font-weight:700 900;src:url(fonts/Pretendard-Bold.woff2) format('woff2')}
+:root{--bg:#f4f5f7;--card:#fff;--line:#e3e6ec;--fg:#101828;--sub:#667085;--ac:#6941C6;--acbg:#f4f3ff;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Pretendard,system-ui,-apple-system,sans-serif;padding-bottom:40px}
+.nv{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 0 var(--line)}
+.nv-top{display:flex;align-items:center;gap:8px;padding:9px max(12px,env(safe-area-inset-left,0px))}
+.nv-logo{width:38px;height:38px;border-radius:10px;background:#1f2937;display:flex;align-items:center;justify-content:center;flex:none}
+.nv-logo svg{width:22px;height:22px}
+.nv-title{flex:1;font-size:18px;font-weight:900}
+.nv-ico{width:40px;height:40px;border:none;background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#3c4043;cursor:pointer;flex:none}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sub{color:var(--sub);font-size:13px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kpi{border-radius:12px;padding:9px 4px;text-align:center;background:#f8fafc;border:1px solid var(--line)}
+.kpi b{display:block;font-size:20px;font-weight:900}.kpi span{font-size:11.5px;font-weight:800;color:var(--sub)}
+.k-out b{color:#0066ff}.k-in b{color:#03A84E}.k-chk b{color:#7c3aed}.k-ok b{color:#d97706}.k-del b{color:var(--bad)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:11px 0;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:14.5px;color:var(--sub);cursor:pointer}
+.tab.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.card.off{opacity:.55}
+.card .nm{font-size:16.5px;font-weight:900;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}.card.off .dot{background:#98a2b3}
+.rank{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:99px;background:var(--acbg);color:var(--ac);font-size:12px;font-weight:900}
+.rank.none{background:#f2f4f7;color:#98a2b3}
+.today{margin-top:8px;font-size:12.5px;font-weight:800;color:#344054;line-height:1.5}
+.last{font-size:11.5px;color:var(--sub);font-weight:700;margin-top:3px}
+.add{width:100%;margin-top:10px;padding:13px;border-radius:14px;border:2px dashed #b9a8f0;background:#faf8ff;color:var(--ac);font:inherit;font-weight:900;font-size:15px;cursor:pointer}
+.btn{padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:14px;cursor:pointer;color:var(--fg)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}.btn.red{color:var(--bad);border-color:#fecaca;background:#fff5f5}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;padding:8px 12px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:13px;color:var(--sub);cursor:pointer}
+.chip.on{background:#101828;border-color:#101828;color:#fff}
+input,select{font:inherit;font-size:15px;padding:11px 12px;border-radius:12px;border:1.5px solid #d0d5dd;background:#fff;color:var(--fg);width:100%}
+label.f{display:block;font-size:13px;font-weight:900;color:#344054;margin:10px 0 5px}
+.search{margin:10px 0}
+.day{font-size:13px;font-weight:900;color:var(--sub);margin:14px 2px 6px}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:6px}
+.ev .t{font-size:12.5px;font-weight:900;color:var(--sub);flex:none;width:42px;padding-top:1px}
+.ev .a{font-weight:900;font-size:14px}.ev .d{font-size:13px;color:#475467;font-weight:600;margin-top:2px;word-break:break-all}
+.ev .w{font-size:11.5px;color:var(--ac);font-weight:900;margin-top:2px}
+.ev.del{background:#fff5f5;border-color:#fecaca}.ev.del .a{color:var(--bad)}
+.ic{flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:#f2f4f7}
+.empty{text-align:center;color:var(--sub);font-weight:800;font-size:14px;padding:26px 0}
+.prof{display:flex;gap:12px;align-items:center}
+.av{width:52px;height:52px;border-radius:16px;background:var(--acbg);color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none}
+.prof .nm{font-size:19px;font-weight:900}
+.mtot{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.back{display:inline-flex;align-items:center;gap:4px;margin-bottom:10px}
+.rk-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.rk-row input{flex:1}
+.cnt{font-size:12px;color:var(--sub);font-weight:800;flex:none;width:44px;text-align:center}
+.modal{position:fixed;inset:0;z-index:4000;background:rgba(16,24,40,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.status{margin:10px 0;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:900;text-align:center;display:none}
+.status.ok{display:block;background:#e7f6ec;color:#166534;border:1.5px solid #22c55e}
+.status.err{display:block;background:#fdecec;color:#b91c1c;border:1.5px solid #ef4444}
+.status.warn{display:block;background:#fff4e5;color:#b45309;border:1.5px solid #f59e0b}
+.note{font-size:12.5px;color:var(--sub);font-weight:700;line-height:1.5}
+.tel{color:#0b57d0;text-decoration:none;font-weight:900}
+#toast{display:none;position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#1D2939;color:#fff;padding:11px 18px;border-radius:12px;font-weight:800;font-size:14px;z-index:6000;max-width:90vw;text-align:center}
+/* 어두운 화면 */
+body.dark{--bg:#0f1115;--card:#1b1e25;--line:#2d323c;--fg:#e8eaed;--sub:#9aa0a6;--acbg:#2a2440}
+body.dark .nv{background:#16181d}body.dark .nv-ico{color:#e8eaed}
+body.dark .tab,body.dark .chip,body.dark .btn,body.dark input,body.dark select,body.dark .sheet,body.dark .add{background:#1b1e25;color:#e8eaed;border-color:#3c4250}
+body.dark .tab.on{background:var(--ac);color:#fff}body.dark .chip.on{background:#e8eaed;color:#101828}
+body.dark .kpi,body.dark .ic{background:#262a33}body.dark .ev .d,body.dark .today{color:#c4c7cc}
+body.dark .ev.del{background:#2a1416;border-color:#5b2125}body.dark .rank.none{background:#262a33}
+@media(min-width:600px){.cards{grid-template-columns:repeat(3,1fr)}}
+</style>
+<script src="egg-ui.js?v=20261130a"></script>
+</head><body>
+<header class="nv"><div class="nv-top">
+  <a class="nv-logo" href="egg-stock.html" aria-label="홈으로" title="홈으로"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2C8 2 5 8.5 5 13a7 7 0 0 0 14 0c0-4.5-3-11-7-11z"/></svg></a>
+  <div class="nv-title">👥 직원 현황</div>
+  <button type="button" class="nv-ico" id="reloadBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
+</div></header>
+<div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   직원 현황 (staff.html)
+   · 관리자: 직원 카드 보기 · 직원 추가/수정/삭제 · 직급 목록 관리 · 모든 직원 활동 기록
+   · 직원: 본인 활동 기록만 보기·검색
+   서버: egg_api.php 의 users / usersave / setranks / activity 사용
+   ========================================================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600);}
+window.showToast=toast;
+const tok=()=>{try{return localStorage.getItem('egg_token')||'';}catch(e){return '';}};
+async function api(action,body){
+  const r=await fetch('egg_api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action,token:tok()},body||{}))});
+  let j;try{j=await r.json();}catch(e){throw new Error('서버 응답이 이상해요 ('+r.status+')');}
+  if(!j.ok){const er=new Error(j.error==='login'?'로그인이 필요해요':j.error||'오류');er.login=j.error==='login';throw er;}
+  return j;
+}
+const pad=n=>String(n).padStart(2,'0');
+let SRV_TODAY='';   // 서버(한국 시간) 기준 오늘
+const todayStr=()=>{if(SRV_TODAY)return SRV_TODAY;const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const thisMonth=()=>todayStr().slice(0,7);
+const md=s=>s?s.slice(5,10).replace('-','/'):'';
+const WEEK=['일','월','화','수','목','금','토'];
+function dayLabel(d){const t=new Date(d+'T00:00');const td=todayStr();const y=new Date(new Date(td+'T00:00').getTime()-864e5);const ys=y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate());
+  return (d===td?'오늘 · ':d===ys?'어제 · ':'')+(t.getMonth()+1)+'월 '+t.getDate()+'일 ('+WEEK[t.getDay()]+')';}
+
+/* 활동 종류 나누기 */
+const CATS=[['all','전체'],['out','🚚 출고'],['in','📥 입고'],['chk','🔍 검수'],['ok','✅ 승인'],['del','🗑 삭제'],['etc','기타']];
+function cat(a){a=a||'';if(a.includes('삭제'))return 'del';if(a.startsWith('출고'))return 'out';if(a.startsWith('입고'))return 'in';if(a.startsWith('검수'))return 'chk';if(a.includes('승인'))return 'ok';return 'etc';}
+const ICON={out:'🚚',in:'📥',chk:'🔍',ok:'✅',del:'🗑',etc:'•'};
+function counts(rows){const c={out:0,in:0,chk:0,ok:0,del:0,etc:0};rows.forEach(r=>c[cat(r.act)]++);return c;}
+function rowsOf(u,rows){return rows.filter(r=>u.id==='admin'?(r.uid==='admin'||(!r.uid&&r.who==='관리자')):(r.uid===u.id||(!r.uid&&r.who===u.name)));}
+
+/* 상태 */
+let ST={me:null,isAdmin:false,users:[],ranks:[],rows:[],month:thisMonth(),months:[],view:'cards',sel:null,filter:'all',q:'',defaults:null};
+
+async function load(month){
+  if(!tok()){renderNeedLogin();return;}
+  try{
+    const j=await api('activity',{month:month||ST.month});
+    if(j.today)SRV_TODAY=j.today;
+    ST.me=j.me;ST.isAdmin=j.me&&j.me.role==='admin';ST.rows=j.rows||[];ST.month=j.month;ST.months=j.months||[thisMonth()];ST.ranks=j.ranks||[];
+    if(ST.isAdmin){ST.users=j.users||[];if(!ST.defaults){try{const u=await api('users');ST.defaults=u.defaults;}catch(e){}}}
+    if(!ST.isAdmin)ST.sel={id:ST.me.uid||'',name:ST.me.name,rank:ST.me.rank||''};
+    render();
+  }catch(e){if(e.login)renderNeedLogin();else $('app').innerHTML=`<div class="box empty">${esc(e.message)}</div>`;}
+}
+function renderNeedLogin(){
+  $('app').innerHTML=`<div class="box" style="text-align:center"><div style="font-size:40px">🔒</div><h2 style="justify-content:center">직원·관리자 로그인이 필요해요</h2><p class="note">보기 모드(회사 코드만 넣은 폰)에서는 볼 수 없어요.<br>재고 화면에서 로그인한 뒤 다시 들어와 주세요.</p><a class="btn pri" href="egg-stock.html" style="display:inline-block;text-decoration:none;margin-top:8px">로그인하러 가기</a></div>`;
+}
+
+function render(){
+  if(ST.sel){renderDetail();return;}
+  const td=todayStr(),todayRows=ST.rows.filter(r=>r.at.slice(0,10)===td),c=counts(todayRows);
+  const people=ST.users.slice();
+  const activeToday=new Set(todayRows.map(r=>r.uid||r.who)).size;
+  let h=`<div class="box"><h2>오늘 현황 <span class="sub">${esc(dayLabel(td))}</span></h2>
+    <div class="kpis">${[['out','출고'],['in','입고'],['chk','검수'],['ok','승인'],['del','삭제']].map(([k,l])=>`<div class="kpi k-${k==='chk'?'chk':k}"><b>${c[k]}</b><span>${l}</span></div>`).join('')}</div>
+    <p class="note" style="margin:8px 0 0">오늘 일한 사람 ${activeToday}명 · 등록된 직원 ${people.length}명 (사용 중 ${people.filter(u=>u.active).length}명)</p></div>
+  <div class="tabs"><button class="tab ${ST.view==='cards'?'on':''}" data-view="cards">직원 카드</button><button class="tab ${ST.view==='ranks'?'on':''}" data-view="ranks">직급 관리</button></div>`;
+  if(ST.view==='cards'){
+    const all=[{id:'admin',name:'관리자',rank:'',active:true,isAdmin:true}].concat(people);
+    h+=`<div class="cards">${all.map(u=>{const rs=rowsOf(u,todayRows),k=counts(rs);
+      const parts=[k.out&&`출고 ${k.out}`,k.in&&`입고 ${k.in}`,k.chk&&`검수 ${k.chk}`,k.ok&&`승인 ${k.ok}`,k.del&&`<span style="color:var(--bad)">삭제 ${k.del}</span>`].filter(Boolean);
+      return `<button type="button" class="card ${u.active?'':'off'}" data-uid="${esc(u.id)}"><div class="nm"><span class="dot"></span>${esc(u.name)}</div>
+        <span class="rank ${u.rank||u.isAdmin?'':'none'}">${u.isAdmin?'관리자':esc(u.rank||'직급 없음')}</span>
+        <div class="today">${parts.length?'오늘 '+parts.join(' · '):'<span style="color:var(--sub)">오늘 활동 없음</span>'}</div>
+        <div class="last">${u.isAdmin?'':u.last?'마지막 사용 '+esc(md(u.last))+' '+esc(u.last.slice(11,16)):'아직 로그인 안 함'}${!u.active?' · 정지됨':''}</div></button>`;}).join('')}</div>
+      <button type="button" class="add" id="addBtn">＋ 직원 추가</button>
+      <p class="note">• 카드를 누르면 그 사람의 활동 기록을 볼 수 있어요.<br>• 화면·기능 권한은 👤 → <b>직원·권한 관리</b>에서 정해요.</p>`;
+  }else h+=renderRanks();
+  $('app').innerHTML=h;
+  $('app').querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{ST.view=b.dataset.view;render();});
+  $('app').querySelectorAll('[data-uid]').forEach(b=>b.onclick=()=>{const id=b.dataset.uid;ST.sel=id==='admin'?{id:'admin',name:'관리자',isAdmin:true}:ST.users.find(u=>u.id===id);ST.filter='all';ST.q='';render();window.scrollTo(0,0);});
+  const ab=$('addBtn');if(ab)ab.onclick=()=>openForm(null);
+  if(ST.view==='ranks')bindRanks();
+}
+
+/* ---------- 직급 관리 ---------- */
+let RK=[];
+function renderRanks(){
+  RK=ST.ranks.map(r=>({old:r,name:r}));
+  return `<div class="box"><h2>직급 목록 <span class="sub">회사에서 쓰는 이름으로</span></h2><div id="rkList"></div>
+    <div class="row" style="margin-top:8px"><input id="rkNew" placeholder="새 직급 (예: 팀장)" maxlength="20" style="flex:1"><button class="btn" id="rkAdd">추가</button></div>
+    <div id="rkStatus" class="status"></div>
+    <button class="btn pri" id="rkSave" style="width:100%;margin-top:10px">직급 목록 저장</button>
+    <p class="note">• 이름을 고치고 저장하면 그 직급의 직원들도 함께 바뀌어요.<br>• 지운 직급을 쓰던 직원은 '직급 없음'이 돼요.</p></div>`;
+}
+function rkDraw(){
+  $('rkList').innerHTML=RK.length?RK.map((r,i)=>{const n=ST.users.filter(u=>u.rank===r.old&&r.old).length;
+    return `<div class="rk-row"><input data-rk="${i}" value="${esc(r.name)}" maxlength="20"><span class="cnt">${n}명</span><button class="btn sm red" data-rkdel="${i}">삭제</button></div>`;}).join(''):'<div class="empty">직급이 없어요. 아래에서 추가해 주세요.</div>';
+}
+function bindRanks(){
+  rkDraw();
+  const dirty=()=>{const s=$('rkStatus');s.className='status warn';s.textContent='✏️ 바뀐 내용이 있어요. [직급 목록 저장]을 눌러 주세요.';};
+  $('rkList').oninput=e=>{const i=e.target.dataset.rk;if(i!==undefined){RK[i].name=e.target.value.trim();dirty();}};
+  $('rkList').onclick=e=>{const i=e.target.dataset.rkdel;if(i===undefined)return;const r=RK[i],n=ST.users.filter(u=>u.rank===r.old&&r.old).length;
+    if(n&&!confirm(`'${r.name}' 직급을 쓰는 직원이 ${n}명 있어요.\n지우면 그 직원들은 '직급 없음'이 돼요. 지울까요?`))return;RK.splice(i,1);rkDraw();dirty();};
+  $('rkAdd').onclick=()=>{const v=$('rkNew').value.trim();if(!v)return;if(RK.some(r=>r.name===v)){toast('이미 있는 직급이에요');return;}RK.push({old:'',name:v});$('rkNew').value='';rkDraw();dirty();};
+  $('rkNew').onkeydown=e=>{if(e.key==='Enter')$('rkAdd').click();};
+  $('rkSave').onclick=async()=>{
+    const names=RK.map(r=>r.name).filter(Boolean);if(new Set(names).size!==names.length){toast('같은 이름의 직급이 있어요');return;}
+    const rename={};RK.forEach(r=>{if(r.old&&r.name&&r.old!==r.name)rename[r.old]=r.name;});
+    const b=$('rkSave');b.disabled=true;b.textContent='저장 중…';
+    try{const j=await api('setranks',{ranks:names,rename});ST.ranks=j.ranks;ST.users=j.users;RK=ST.ranks.map(r=>({old:r,name:r}));rkDraw();
+      const s=$('rkStatus');s.className='status ok';s.textContent=`✅ 저장 완료! 직급 ${ST.ranks.length}개`;toast('✅ 직급 목록을 저장했어요');}
+    catch(e){const s=$('rkStatus');s.className='status err';s.textContent='❌ 저장 안 됨: '+e.message;}
+    finally{b.disabled=false;b.textContent='직급 목록 저장';}
+  };
+}
+
+/* ---------- 직원 추가·수정·삭제 ---------- */
+function openForm(u){
+  const isNew=!u;u=u||{id:'',name:'',rank:'',phone:'',active:true};
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="sheet" role="dialog" aria-label="직원 ${isNew?'추가':'수정'}"><h3>${isNew?'＋ 직원 추가':'✏️ 직원 정보 수정'}</h3>
+    ${isNew?'':`<p class="note">등록 ${esc(md(u.created)||'기록 없음')} · 비밀번호 정한 날 ${esc(md(u.pinAt)||'기록 없음')}</p>`}
+    <label class="f">이름</label><input id="fName" value="${esc(u.name)}" maxlength="20" placeholder="예: 김철수">
+    <label class="f">직급</label><select id="fRank"><option value="">직급 없음</option>${ST.ranks.map(r=>`<option ${r===u.rank?'selected':''}>${esc(r)}</option>`).join('')}</select>
+    <label class="f">연락처 <span class="sub">(넣고 싶을 때만)</span></label><input id="fPhone" value="${esc(u.phone||'')}" inputmode="tel" maxlength="20" placeholder="010-0000-0000">
+    <label class="f">${isNew?'비밀번호 (4자리 이상)':'🔑 새 비밀번호 (바꿀 때만)'}</label><div class="row" style="flex-wrap:nowrap"><input id="fPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="20" placeholder="${isNew?'예: 전화 뒷자리':'비워 두면 그대로'}"><button type="button" class="btn" id="fEye" style="flex:none">👁</button></div>
+    <label class="row" style="margin-top:12px;font-weight:900;flex-wrap:nowrap;align-items:center"><input type="checkbox" id="fActive" ${u.active?'checked':''} style="width:24px;height:24px;flex:none;margin:0">사용 <span class="sub">(끄면 이 직원은 로그인할 수 없어요)</span></label>
+    <div id="fStatus" class="status"></div>
+    <div class="row" style="margin-top:14px;flex-wrap:nowrap">${isNew?'':'<button class="btn red" id="fDel">삭제</button>'}<button class="btn" id="fCancel" style="flex:1">닫기</button><button class="btn pri" id="fSave" style="flex:1.4">저장</button></div>
+    <p class="note" style="margin-top:10px">저장된 비밀번호는 암호로 보관돼서 볼 수 없어요. 잊으면 새로 정해 주세요.</p></div>`;
+  document.body.appendChild(m);
+  let dirty=false;const st=(k,t)=>{const s=m.querySelector('#fStatus');s.className='status '+k;s.textContent=t;};
+  m.querySelector('.sheet').addEventListener('input',()=>{dirty=true;st('warn','✏️ 바뀐 내용이 있어요. [저장]을 눌러 주세요.');});
+  const close=()=>{if(dirty&&!confirm('저장하지 않은 내용이 있어요. 닫을까요?'))return;m.remove();};
+  m.onclick=e=>{if(e.target===m)close();};m.querySelector('#fCancel').onclick=close;
+  m.querySelector('#fEye').onclick=()=>{const p=m.querySelector('#fPin');p.type=p.type==='password'?'text':'password';};
+  m.querySelector('#fSave').onclick=async()=>{
+    const name=m.querySelector('#fName').value.trim(),pin=m.querySelector('#fPin').value.trim();
+    if(!name){st('err','이름을 넣어 주세요');return;}
+    if(isNew&&pin.length<4){st('err','비밀번호를 4자리 이상 넣어 주세요');return;}
+    if(pin&&pin.length<4){st('err','비밀번호는 4자리 이상으로 해 주세요');return;}
+    if(ST.users.some(x=>x.name===name&&x.id!==u.id)){st('err','같은 이름의 직원이 이미 있어요');return;}
+    const me={id:u.id,name,pin,active:m.querySelector('#fActive').checked,rank:m.querySelector('#fRank').value,phone:m.querySelector('#fPhone').value.trim(),perms:u.perms||ST.defaults};
+    await saveUsers(isNew?ST.users.concat([me]):ST.users.map(x=>x.id===u.id?me:x),m,st,isNew?`✅ '${name}' 직원을 추가했어요`:`✅ '${name}' 정보를 저장했어요`);
+  };
+  const d=m.querySelector('#fDel');if(d)d.onclick=async()=>{if(!confirm(`'${u.name}' 직원을 삭제할까요?\n(이 직원의 지난 활동 기록은 남아요)`))return;
+    await saveUsers(ST.users.filter(x=>x.id!==u.id),m,st,`🗑 '${u.name}' 직원을 삭제했어요`);};
+  setTimeout(()=>m.querySelector('#fName').focus(),50);
+}
+async function saveUsers(list,m,st,msg){
+  const b=m.querySelector('#fSave');b.disabled=true;b.textContent='저장 중…';
+  try{const j=await api('usersave',{users:list.map(x=>({id:x.id,name:x.name,pin:x.pin||'',active:!!x.active,perms:x.perms,rank:x.rank||'',phone:x.phone||''}))});
+    ST.users=j.users;m.remove();toast(msg);if(ST.sel&&ST.sel.id)ST.sel=ST.users.find(x=>x.id===ST.sel.id)||null;render();}
+  catch(e){st('err','❌ 저장 안 됨: '+e.message);b.disabled=false;b.textContent='저장';}
+}
+
+/* ---------- 한 사람 활동 기록 ---------- */
+function renderDetail(){
+  const u=ST.sel,mine=rowsOf(u,ST.rows),c=counts(mine);
+  const q=ST.q.trim().toLowerCase();
+  const list=mine.filter(r=>(ST.filter==='all'||cat(r.act)===ST.filter)&&(!q||(r.act+' '+(r.detail||'')).toLowerCase().includes(q)));
+  let h='';
+  if(ST.isAdmin)h+=`<button class="btn sm back" id="backBtn">← 직원 카드로</button>`;
+  h+=`<div class="box"><div class="prof"><div class="av">${esc((u.name||'?').slice(0,1))}</div><div style="flex:1;min-width:0">
+      <div class="nm">${esc(u.name)}</div><span class="rank ${u.rank||u.isAdmin?'':'none'}">${u.isAdmin?'관리자':esc(u.rank||'직급 없음')}</span>
+      ${u.phone?` <a class="tel" href="tel:${esc(u.phone)}">📞 ${esc(u.phone)}</a>`:''}</div>
+      ${ST.isAdmin&&!u.isAdmin?'<button class="btn sm" id="editBtn">✏️ 수정</button>':''}</div>
+    ${!u.isAdmin&&ST.isAdmin?`<p class="note" style="margin:8px 0 0">${u.active?'🟢 사용 중':'⚪ 정지됨'} · 등록 ${esc(md(u.created)||'기록 없음')} · ${u.last?'마지막 사용 '+esc(md(u.last))+' '+esc(u.last.slice(11,16)):'아직 로그인 안 함'}${u.devices?' · 로그인된 폰 '+u.devices+'대':''}</p>`:''}
+    ${!ST.isAdmin?'<p class="note" style="margin:8px 0 0">내가 한 일을 볼 수 있어요. (보기·검색만)</p>':''}
+    <div class="mtot">${[['out','출고'],['in','입고'],['chk','검수'],['ok','승인'],['del','삭제']].map(([k,l])=>`<div class="kpi k-${k}"><b>${c[k]}</b><span>${l}</span></div>`).join('')}</div>
+    <p class="note" style="margin:6px 0 0;text-align:right">${esc(ST.month.replace('-','년 '))}월 합계</p></div>
+  <div class="row" style="flex-wrap:nowrap"><select id="monthSel" style="flex:1">${ST.months.map(m=>`<option value="${m}" ${m===ST.month?'selected':''}>${m.replace('-','년 ')}월</option>`).join('')}</select></div>
+  <input id="qIn" class="search" type="search" placeholder="🔍 거래처·농가·품목 검색" value="${esc(ST.q)}">
+  <div class="chips">${CATS.map(([k,l])=>`<button class="chip ${ST.filter===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>
+  <div id="evList">${evHtml(list)}</div>`;
+  $('app').innerHTML=h;
+  const bb=$('backBtn');if(bb)bb.onclick=()=>{ST.sel=null;render();window.scrollTo(0,0);};
+  const eb=$('editBtn');if(eb)eb.onclick=()=>openForm(u);
+  $('monthSel').onchange=e=>load(e.target.value);
+  $('qIn').oninput=e=>{ST.q=e.target.value;const qq=ST.q.trim().toLowerCase();
+    $('evList').innerHTML=evHtml(mine.filter(r=>(ST.filter==='all'||cat(r.act)===ST.filter)&&(!qq||(r.act+' '+(r.detail||'')).toLowerCase().includes(qq))));};
+  $('app').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ST.filter=b.dataset.f;renderDetail();});
+}
+function evHtml(list){
+  if(!list.length)return '<div class="empty">이 조건의 기록이 없어요.</div>';
+  let h='',day='';
+  list.slice(0,600).forEach(r=>{const d=r.at.slice(0,10),k=cat(r.act);
+    if(d!==day){day=d;h+=`<div class="day">${esc(dayLabel(d))}</div>`;}
+    h+=`<div class="ev ${k==='del'?'del':''}"><div class="t">${esc(r.at.slice(11,16))}</div><div class="ic">${ICON[k]}</div><div style="flex:1;min-width:0"><div class="a">${esc(r.act)}</div>${r.detail?`<div class="d">${esc(r.detail)}</div>`:''}</div></div>`;});
+  if(list.length>600)h+='<div class="empty">최근 600건까지 보여요. 검색이나 종류로 좁혀 보세요.</div>';
+  return h;
+}
+
+$('reloadBtn').onclick=()=>load(ST.month);
+load();
+</script>
+</body></html>
