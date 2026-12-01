@@ -1,5 +1,18 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>계란 재고 대시보드</title>
-<script>location.replace('egg-stock.html'+location.search+location.hash);</script>
-</head><body><a href="egg-stock.html">재고 대시보드로 이동</a></body></html>
+<style>
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700 900}
+html,body{margin:0;height:100%;background:#f8fafd;font-family:'Pretendard',-apple-system,"Malgun Gothic",sans-serif}
+.wait{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#5f6368;font-weight:800}
+.logo{width:64px;height:64px;border-radius:18px;background:#03C75A;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 4px 14px rgba(3,199,90,.35)}
+</style>
+</head><body>
+<div class="wait"><div class="logo">🥚</div><div>계란 입출고 관리</div><a href="egg-stock.html" style="font-size:13px;color:#9aa0a6">바로 들어가기</a></div>
+<script src="notice-popup.js"></script>
+<script>
+// 첫 문: 띄울 팝업 공지가 있으면 먼저 보여주고 → 재고 화면으로
+var go=function(){location.replace('egg-stock.html'+location.search+location.hash);};
+if(window.NoticePopup)NoticePopup.auto(go);else go();
+</script>
+</body></html>

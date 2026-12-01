@@ -292,6 +292,11 @@
       g.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>관리자 설정</span><small>기록·재고·품목·디자인</small>';
       grid.appendChild(g);
     }
+    if (lsGet('egg_role', '') === 'admin' && !grid.querySelector('a[href="notice.html"]')) {   // 팝업 공지 (관리자)
+      var nt = document.createElement('a'); nt.href = 'notice.html'; nt.setAttribute('role', 'menuitem');
+      nt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>팝업 공지</span><small>단가 변동·공지 띄우기</small>';
+      grid.appendChild(nt);
+    }
     addLinks(cachedDesign());
     return true;
   }
@@ -314,6 +319,7 @@
     }
     add('staff.html', '👥 직원');
     if (admin) add('admin.html', '⚙️ 관리자 설정');
+    if (admin) add('notice.html', '📢 팝업 공지');
     [].slice.call(nav.querySelectorAll('a.egg-toplink')).forEach(function (a) { a.remove(); });
     var d = cachedDesign();
     ((d && d.links) || []).forEach(function (l) {

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>관리자 · 팝업 공지</title>
+<style>
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Medium.woff2') format('woff2');font-weight:400 500;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700 900;font-display:swap}
+:root{--bg:#f8fafd;--fg:#1f1f1f;--sub:#5f6368;--line:#e3e6ec;--ac:#6941C6;--acbg:#f1ebff;--green:#03C75A;--red:#d93025}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:'Pretendard',-apple-system,"Malgun Gothic",sans-serif;padding-bottom:60px}
+button,input,textarea,select{font-family:inherit}
+.nv{position:sticky;top:0;z-index:90;background:#fff;box-shadow:0 1px 0 #e5e7eb,0 4px 14px rgba(0,0,0,.06);padding-top:env(safe-area-inset-top,0px)}
+.nv-top{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.back{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;color:var(--fg)}
+.nv-title{flex:1;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+.nv-title small{font-size:12px;font-weight:800;color:#fff;background:var(--ac);border-radius:99px;padding:3px 9px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.t{font-size:16px;font-weight:900;margin:0 0 4px}.h{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.5}
+.btn{border:0;border-radius:10px;padding:12px 14px;font-weight:900;font-size:15px;background:var(--ac);color:#fff;cursor:pointer}
+.btn.w{width:100%}.btn.sm{padding:8px 11px;font-size:13px}.btn.gr{background:#f1f3f5;color:var(--fg)}.btn.red{background:#fde8e7;color:var(--red)}
+.btn:disabled{opacity:.5}
+.item{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eef0f3}.item:last-child{border:0}
+.item .ic{font-size:24px;flex:none}.item .mid{flex:1;min-width:0}
+.item b{font-size:15px;font-weight:900;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{font-size:12px;color:var(--sub);display:block;margin-top:2px}
+.item .ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.st{font-size:11px;font-weight:900;border-radius:99px;padding:2px 8px;margin-left:4px}
+.st.on{background:#e6f7ee;color:#067a3c}.st.off{background:#f1f3f5;color:#9aa0a6}.st.wait{background:#fff4e5;color:#b45309}
+.sw{position:relative;width:46px;height:28px;flex:none}.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#d1d5db;border-radius:99px;transition:.2s;cursor:pointer}
+.sw span:before{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--green)}.sw input:checked+span:before{transform:translateX(18px)}
+label.f{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:12px 0 6px}
+.in{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+textarea.in{min-height:90px;resize:vertical;line-height:1.5}
+.seg{display:flex;background:#f1f3f5;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;font-weight:900;font-size:15px;color:var(--sub);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ac);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pr{display:grid;grid-template-columns:1.2fr 1fr 1fr 36px;gap:6px;margin-bottom:6px;align-items:center}
+.pr .in{padding:9px;font-size:14px}.pr .in.num{text-align:right;font-weight:800}
+.prh{display:grid;grid-template-columns:1.2fr 1fr 1fr 36px;gap:6px;font-size:12px;color:var(--sub);font-weight:800;margin-bottom:4px}
+.x{border:0;background:#fde8e7;color:var(--red);border-radius:8px;height:36px;font-weight:900;cursor:pointer}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#f1f3f5}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:900;cursor:pointer}
+.phadd{aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-weight:800;font-size:13px;cursor:pointer;background:#fff}
+.phadd span{font-size:26px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{display:flex;gap:8px;margin-top:16px}.bar .btn{flex:1}
+.empty{text-align:center;color:var(--sub);padding:24px 0;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:11px 16px;border-radius:12px;font-weight:800;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:100000}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="nv"><div class="nv-top">
+  <a class="back" href="admin.html" aria-label="관리자 설정으로">←</a>
+  <div class="nv-title">📢 팝업 공지 <small>관리자</small></div>
+  <button class="btn sm" id="newBtn" onclick="edit()">＋ 새 팝업</button>
+</div></header>
+<main id="m"><div class="empty">불러오는 중…</div></main>
+<div class="toast" id="toast"></div>
+<script src="notice-popup.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const TOKEN=ls('egg_token')||'',ROLE=ls('egg_role')||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>(+n||0).toLocaleString('ko-KR');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const GRADES=['왕란','특란','대란','중란'];
+let LIST=[],ED=null;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
+async function api(action,body){
+  const r=await fetch('notice_api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({},body||{},{action,token:TOKEN}))});
+  const j=await r.json().catch(()=>({ok:false,error:'서버 응답이 이상해요'}));
+  if(!j.ok)throw new Error(j.error||'실패');return j;
+}
+function status(n){const d=today();if(!n.on)return['off','꺼짐'];if(n.start>d)return['wait',n.start.slice(5).replace('-','/')+'부터'];if(n.end&&n.end<d)return['off','기간 끝'];return['on','띄우는 중']}
+function drawList(){
+  $('newBtn').style.display='';
+  $('m').innerHTML=`<div class="card"><p class="t">팝업 목록</p><p class="h">켜 둔 팝업은 누구나 주소(첫 화면)로 들어올 때 떠요. <b>확인</b>을 누르면 그 기기에선 다시 안 뜨고, 내용을 고치면 다시 떠요.</p>
+  ${LIST.length?LIST.map(n=>{const s=status(n);return `<div class="item"><div class="ic">${n.type==='price'?'📢':'📌'}</div><div class="mid">
+    <b>${esc(n.title)}<span class="st ${s[0]}">${s[1]}</span></b>
+    <small>${n.type==='price'?'단가 변동':'공지'} · ${n.start.slice(5).replace('-','/')}~${n.end?n.end.slice(5).replace('-','/'):'계속'} · 사진 ${(n.photos||[]).length}장 · ${esc(n.at)}</small>
+    <div class="ac"><button class="btn sm gr" onclick="pv('${n.id}')">👀 미리보기</button><button class="btn sm gr" onclick="edit('${n.id}')">✏️ 수정</button><button class="btn sm red" onclick="del('${n.id}')">🗑 삭제</button></div>
+    </div><label class="sw" title="켜기/끄기"><input type="checkbox" ${n.on?'checked':''} onchange="onoff('${n.id}',this.checked)"><span></span></label></div>`}).join(''):'<div class="empty">아직 팝업이 없어요.<br>오른쪽 위 <b>＋ 새 팝업</b>을 눌러 만들어 보세요.</div>'}
+  </div>`;
+}
+function pv(id){const n=LIST.find(x=>x.id===id);if(n)NoticePopup.show(n,null,{preview:true,token:TOKEN})}
+async function onoff(id,on){try{LIST=(await api('onoff',{id,on})).list;toast(on?'켰어요 ✅':'껐어요');drawList()}catch(e){toast(e.message);drawList()}}
+async function del(id){const n=LIST.find(x=>x.id===id);if(!n||!confirm(`"${n.title}" 팝업을 지울까요?\n사진도 같이 지워져요.`))return;
+  try{LIST=(await api('delete',{id})).list;toast('지웠어요');drawList()}catch(e){toast(e.message)}}
+
+/* ---- 만들기 / 수정 ---- */
+function edit(id){
+  const n=id?LIST.find(x=>x.id===id):null;
+  ED=n?JSON.parse(JSON.stringify(n)):{type:'price',title:'단가가 바뀌었어요',from:'',body:'',rows:GRADES.map(g=>({name:g,old:'',new:''})),photos:[],start:today(),end:'',on:true};
+  ED.add=[];if(!ED.rows||!ED.rows.length)ED.rows=GRADES.map(g=>({name:g,old:'',new:''}));
+  $('newBtn').style.display='none';drawEdit();scrollTo(0,0);
+}
+function rowHtml(r,i){return `<div class="pr"><input class="in" value="${esc(r.name)}" placeholder="품목" oninput="ED.rows[${i}].name=this.value"><input class="in num" inputmode="numeric" value="${r.old?won(r.old):''}" placeholder="원래" oninput="numIn(this);ED.rows[${i}].old=this.value"><input class="in num" inputmode="numeric" value="${r.new?won(r.new):''}" placeholder="새 단가" oninput="numIn(this);ED.rows[${i}].new=this.value"><button class="x" onclick="ED.rows.splice(${i},1);drawEdit()" aria-label="줄 삭제">✕</button></div>`}
+function numIn(e){const v=e.value.replace(/\D/g,'');e.value=v?(+v).toLocaleString('ko-KR'):''}
+function drawEdit(){
+  const p=ED.type==='price',all=[...ED.photos.map(f=>({f,keep:1})),...ED.add.map(f=>({f}))];
+  $('m').innerHTML=`<div class="card"><p class="t">${ED.id?'✏️ 팝업 수정':'＋ 새 팝업 만들기'}</p>
+  <label class="f">종류</label>
+  <div class="seg"><button class="${p?'on':''}" onclick="ED.type='price';drawEdit()">📢 단가 변동</button><button class="${p?'':'on'}" onclick="ED.type='notice';drawEdit()">📌 일반 공지</button></div>
+  <label class="f">제목</label><input class="in" maxlength="60" value="${esc(ED.title)}" oninput="ED.title=this.value" placeholder="예: 단가가 바뀌었어요">
+  <label class="f">${p?'언제부터 적용? (팝업에 크게 보여요)':'한 줄 안내 (안 써도 돼요)'}</label><input class="in" maxlength="30" value="${esc(ED.from)}" oninput="ED.from=this.value" placeholder="${p?'예: 12/2(수) 출고부터':'예: 12/24 오후 휴무'}">
+  ${p?`<label class="f">품목별 단가 <span style="font-weight:600">(원래 칸을 비우면 ▲▼ 없이 새 단가만 보여요)</span></label>
+  <div class="prh"><span>품목</span><span style="text-align:right">원래</span><span style="text-align:right">새 단가</span><span></span></div>
+  ${ED.rows.map(rowHtml).join('')}<button class="btn sm gr" onclick="ED.rows.push({name:'',old:'',new:''});drawEdit()">＋ 품목 추가</button>`:''}
+  <label class="f">${p?'💬 메모 (예: 산지 시세 상승)':'내용'}</label><textarea class="in" maxlength="1000" oninput="ED.body=this.value" placeholder="${p?'왜 바뀌었는지, 거래처별 안내 등':'알릴 내용을 적어 주세요'}">${esc(ED.body)}</textarea>
+  <label class="f">📷 사진 (5장까지)</label>
+  <div class="phs">${all.map((x,i)=>`<div class="ph"><img src="${x.keep?'notice_api.php?photo='+encodeURIComponent(x.f)+'&t='+encodeURIComponent(TOKEN):x.f}" alt=""><button onclick="rmPh(${i})" aria-label="사진 빼기">✕</button></div>`).join('')}
+  ${all.length<5?`<label class="phadd"><span>＋</span>사진 추가<input type="file" accept="image/*" multiple hidden onchange="addPh(this)"></label>`:''}</div>
+  <label class="f">띄우는 기간</label>
+  <div class="row2"><input type="date" class="in" value="${ED.start}" onchange="ED.start=this.value"><input type="date" class="in" value="${ED.end}" onchange="ED.end=this.value" title="비우면 끌 때까지"></div>
+  <p class="h" style="margin-top:6px">끝날을 비우면 직접 끌 때까지 계속 떠요.</p>
+  <label class="f" style="display:flex;align-items:center;gap:10px">바로 켜기 <label class="sw"><input type="checkbox" ${ED.on?'checked':''} onchange="ED.on=this.checked"><span></span></label></label>
+  <div class="bar"><button class="btn gr" onclick="cancelEd()">취소</button><button class="btn gr" onclick="pvEd()">👀 미리보기</button><button class="btn" id="svBtn" onclick="save()">저장</button></div>
+  </div>`;
+}
+function rmPh(i){if(i<ED.photos.length)ED.photos.splice(i,1);else ED.add.splice(i-ED.photos.length,1);drawEdit()}
+function shrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const M=1280,s=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res(null);im.src=fr.result};fr.readAsDataURL(file)})}
+async function addPh(inp){for(const f of [...inp.files]){if(ED.photos.length+ED.add.length>=5){toast('사진은 5장까지예요');break}const d=await shrink(f);if(d)ED.add.push(d)}drawEdit()}
+function cleanRows(){return ED.rows.filter(r=>String(r.name).trim()).map(r=>({name:r.name.trim(),old:+String(r.old).replace(/\D/g,'')||0,new:+String(r.new).replace(/\D/g,'')||0}))}
+function pvEd(){NoticePopup.show({type:ED.type,title:ED.title||'(제목 없음)',from:ED.from,body:ED.body,rows:cleanRows(),photos:[...ED.photos,...ED.add],at:new Date().toISOString().slice(0,16).replace('T',' ')},null,{preview:true,token:TOKEN})}
+function cancelEd(){ED=null;drawList()}
+async function save(){
+  if(!ED.title.trim())return toast('제목을 넣어 주세요');
+  if(ED.type==='price'&&!cleanRows().some(r=>r.new))return toast('새 단가를 하나 이상 넣어 주세요');
+  if(ED.end&&ED.end<ED.start)return toast('끝날이 시작일보다 빨라요');
+  $('svBtn').disabled=true;$('svBtn').textContent='저장 중…';
+  try{LIST=(await api('save',{id:ED.id||'',type:ED.type,title:ED.title,from:ED.from,body:ED.body,rows:cleanRows(),start:ED.start,end:ED.end,on:ED.on,keep:ED.photos,add:ED.add})).list;
+    toast('저장했어요 ✅');ED=null;drawList()}
+  catch(e){toast(e.message);$('svBtn').disabled=false;$('svBtn').textContent='저장'}
+}
+(async()=>{
+  if(ROLE!=='admin'||!TOKEN){$('m').innerHTML='<div class="card empty">🔒 관리자만 쓸 수 있어요.<br><br><a class="btn" style="text-decoration:none;display:inline-block" href="egg-stock.html">로그인하러 가기</a></div>';$('newBtn').style.display='none';return}
+  try{LIST=(await api('list')).list;drawList()}catch(e){$('m').innerHTML=`<div class="card empty">${esc(e.message)}</div>`}
+})();
+</script>
+</body>
+</html>
