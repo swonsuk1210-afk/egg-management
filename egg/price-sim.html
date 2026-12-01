@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단가 관리 (시뮬레이션)</title>
+<style>
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Medium.woff2') format('woff2');font-weight:400 500}
+@font-face{font-family:'Pretendard';src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700 900}
+:root{--bg:#f8fafd;--card:#fff;--fg:#1f1f1f;--sub:#5f6368;--line:#e3e6ec;--ac:#6941C6;--acbg:#f1ebff;--green:#03C75A;--red:#d93025;--blue:#0b57d0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:'Pretendard',-apple-system,"Malgun Gothic",sans-serif;padding-bottom:40px}
+.top{position:sticky;top:0;z-index:9;background:#fff;box-shadow:0 1px 0 #e5e7eb}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.bar h1{flex:1;font-size:17px;margin:0;font-weight:900}
+.sim{font-size:11px;font-weight:900;color:#fff;background:#f59e0b;border-radius:99px;padding:3px 8px}
+.who{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.who button{border:0;background:#fff;padding:7px 10px;font-weight:800;font-size:13px;color:var(--sub)}
+.who button.on{background:var(--ac);color:#fff}
+.tabs{display:flex;overflow-x:auto;border-top:1px solid #f1f3f5}
+.tabs button{flex:none;border:0;background:none;padding:11px 14px 9px;font-size:15px;font-weight:900;color:#6b7280;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ac);border-color:var(--ac)}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.t{font-size:16px;font-weight:900;margin:0 0 4px}.h{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid #eef0f3;text-align:right}
+th{font-size:12px;color:var(--sub);font-weight:800}th:first-child,td:first-child{text-align:left}
+.in{width:90px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px;text-align:right;font-weight:800}
+.in:disabled{background:#f3f4f6;color:#9aa0a6}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:900;font-size:15px;background:var(--ac);color:#fff;width:100%}
+.btn:disabled{background:#d1d5db}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px}.btn.g{background:var(--green)}
+.up{color:var(--red);font-weight:900}.dn{color:var(--blue);font-weight:900}
+.new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:4px;vertical-align:middle}
+.lock{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:10px;font-size:13px;font-weight:700;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.row label{font-size:13px;font-weight:800;color:var(--sub)}
+input[type=date],select{padding:8px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+.log{font-size:13px;border-bottom:1px solid #eef0f3;padding:9px 0;line-height:1.5}.log b{font-weight:900}.log small{color:var(--sub)}
+.tag{font-size:11px;font-weight:900;padding:2px 7px;border-radius:99px;background:var(--acbg);color:var(--ac)}
+.sum{font-size:18px;font-weight:900;text-align:right;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:11px 16px;border-radius:12px;font-weight:800;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar"><h1>🏷️ 단가 관리</h1><span class="sim">미리보기</span>
+    <div class="who"><button id="wA" class="on" onclick="setWho('관리자')">관리자</button><button id="wS" onclick="setWho('직원')">직원</button></div>
+  </div>
+  <div class="tabs">
+    <button class="on" onclick="tab(0,this)">① 오늘 기준가</button>
+    <button onclick="tab(1,this)">② 거래처별 단가</button>
+    <button onclick="tab(2,this)">출고·계산서</button>
+    <button onclick="tab(3,this)">③ 변경 기록</button>
+  </div>
+</div>
+<main id="m"></main>
+<div class="toast" id="toast"></div>
+<script>
+const G=['왕란','특란','대란','중란'];
+const won=n=>(+n||0).toLocaleString('ko-KR');
+// 기준가 이력: 날짜부터 적용
+let base=[
+ {from:'2026-11-20',p:{왕란:5400,특란:5000,대란:4600,중란:4200}},
+ {from:'2026-11-27',p:{왕란:5600,특란:5200,대란:4700,중란:4200}},
+];
+// 거래처별 차이(원)
+let cl=[
+ {n:'A마트',d:{왕란:200,특란:200,대란:100,중란:0}},
+ {n:'B식당',d:{왕란:-100,특란:-100,대란:-100,중란:-100}},
+ {n:'C제과',d:{왕란:0,특란:300,대란:0,중란:0}},
+];
+let logs=[
+ {t:'2026-11-27 08:12',w:'김소장',m:'기준가 변경 (11/27부터): 왕란 5,400→5,600 · 특란 5,000→5,200 · 대란 4,600→4,700'},
+ {t:'2026-11-20 07:55',w:'관리자',m:'기준가 처음 등록 (11/20부터)'},
+];
+// 출고 기록: 저장 순간 단가를 같이 저장(잠김)
+let ship=[
+ {d:'2026-11-22',c:'A마트',g:'특란',q:30},
+ {d:'2026-11-25',c:'A마트',g:'왕란',q:20},
+ {d:'2026-11-28',c:'A마트',g:'특란',q:40},
+ {d:'2026-11-29',c:'B식당',g:'대란',q:25},
+];
+let today='2026-12-01',who='관리자',cur=0;
+const baseOn=d=>{let r=null;for(const b of [...base].sort((a,b)=>a.from<b.from?-1:1))if(b.from<=d)r=b;return r};
+const priceOn=(d,c,g)=>{const b=baseOn(d);const x=cl.find(k=>k.n===c);return b?b.p[g]+(x?x.d[g]:0):0};
+ship.forEach(s=>s.p=priceOn(s.d,s.c,s.g));
+const isA=()=>who==='관리자';
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+function setWho(w){who=w;wA.classList.toggle('on',w==='관리자');wS.classList.toggle('on',w!=='관리자');draw()}
+function tab(i,b){cur=i;document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');draw()}
+const lockMsg=()=>isA()?'':'<div class="lock">🔒 직원은 단가를 볼 수만 있어요. 바꾸려면 관리자·소장에게 요청하세요.</div>';
+function prev(d){const s=[...base].sort((a,b)=>a.from<b.from?-1:1).filter(b=>b.from<d);return s[s.length-1]}
+function draw(){
+ const m=document.getElementById('m');
+ if(cur===0){
+  const b=baseOn(today),p=prev(b.from);
+  m.innerHTML=lockMsg()+`<div class="card"><p class="t">📅 오늘(${today.slice(5).replace('-','/')}) 기준가</p>
+  <p class="h">${b.from.slice(5).replace('-','/')}부터 적용 중 · <span class="new"></span> = 지난번보다 바뀐 품목</p>
+  <table><tr><th>품목</th><th>지난번</th><th>지금</th><th>변동</th></tr>
+  ${G.map(g=>{const o=p?p.p[g]:b.p[g],n=b.p[g],df=n-o;return `<tr><td><b>${g}</b>${df?'<span class="new"></span>':''}</td><td>${won(o)}</td><td><b>${won(n)}</b></td><td class="${df>0?'up':df<0?'dn':''}">${df>0?'▲'+won(df):df<0?'▼'+won(-df):'-'}</td></tr>`}).join('')}</table></div>
+  <div class="card"><p class="t">✏️ 새 기준가 정하기</p><p class="h">"언제부터" 적용할지 정하면, 그 날짜 이후 출고에만 새 단가가 붙어요.</p>
+  <div class="row"><label>적용 날짜</label><input type="date" id="nf" value="${today}" ${isA()?'':'disabled'}></div>
+  <table><tr><th>품목</th><th>새 단가(원)</th></tr>${G.map(g=>`<tr><td><b>${g}</b></td><td><input class="in" id="np_${g}" inputmode="numeric" value="${b.p[g]}" ${isA()?'':'disabled'}></td></tr>`).join('')}</table>
+  <div style="margin-top:12px"><button class="btn" ${isA()?'':'disabled'} onclick="saveBase()">저장 (전체 거래처 자동 반영)</button></div></div>`;
+ }
+ if(cur===1){
+  const b=baseOn(today);
+  m.innerHTML=lockMsg()+`<div class="card"><p class="t">🏪 거래처별 차이</p><p class="h">기준가에서 <b>+얼마 / -얼마</b>만 정해 두세요. 기준가가 바뀌면 자동으로 따라가요.</p>
+  <table><tr><th>거래처</th>${G.map(g=>`<th>${g}</th>`).join('')}</tr>
+  ${cl.map((c,i)=>`<tr><td><b>${c.n}</b></td>${G.map(g=>`<td><input class="in" style="width:62px;font-size:13px" value="${c.d[g]>0?'+':''}${c.d[g]}" ${isA()?'':'disabled'} onchange="setD(${i},'${g}',this.value)"></td>`).join('')}</tr>`).join('')}</table></div>
+  <div class="card"><p class="t">💰 오늘 실제 단가 (자동 계산)</p><p class="h">기준가 + 차이 = 실제 단가</p>
+  <table><tr><th>거래처</th>${G.map(g=>`<th>${g}</th>`).join('')}</tr>
+  <tr style="background:#fafafa"><td><small>기준가</small></td>${G.map(g=>`<td><small>${won(b.p[g])}</small></td>`).join('')}</tr>
+  ${cl.map(c=>`<tr><td><b>${c.n}</b></td>${G.map(g=>`<td><b>${won(priceOn(today,c.n,g))}</b></td>`).join('')}</tr>`).join('')}</table>
+  <div style="margin-top:12px"><button class="btn g" onclick="copyTxt()">📋 단톡방용 단가표 복사</button></div></div>`;
+ }
+ if(cur===2){
+  m.innerHTML=`<div class="card"><p class="t">🚚 출고 연습</p><p class="h">출고를 저장하면 <b>그날 단가가 같이 저장(잠김)</b>돼요. 나중에 단가가 바뀌어도 이 금액은 그대로예요.</p>
+  <div class="row"><input type="date" id="sd" value="${today}"><select id="sc">${cl.map(c=>`<option>${c.n}</option>`).join('')}</select><select id="sg">${G.map(g=>`<option>${g}</option>`).join('')}</select><input class="in" id="sq" style="width:70px" value="10" inputmode="numeric"><span style="font-weight:800">판</span></div>
+  <button class="btn" onclick="addShip()">출고 저장</button></div>
+  <div class="card"><p class="t">🧾 A마트 계산서 (11월~)</p>
+  <table><tr><th>날짜</th><th>품목</th><th>수량</th><th>단가 🔒</th><th>금액</th></tr>
+  ${ship.filter(s=>s.c==='A마트').sort((a,b)=>a.d<b.d?-1:1).map(s=>`<tr><td>${s.d.slice(5).replace('-','/')}</td><td>${s.g}</td><td>${s.q}</td><td>${won(s.p)}</td><td>${won(s.p*s.q)}</td></tr>`).join('')}</table>
+  <div class="sum">합계 ${won(ship.filter(s=>s.c==='A마트').reduce((a,s)=>a+s.p*s.q,0))}원</div>
+  <p class="h" style="margin-top:8px">💡 ①에서 기준가를 바꿔 본 뒤 다시 와 보세요. 지난 출고 금액은 안 바뀌어요.</p></div>`;
+ }
+ if(cur===3){
+  m.innerHTML=`<div class="card"><p class="t">📜 단가 변경 기록</p><p class="h">누가 · 언제 · 얼마에서 얼마로 — 지울 수 없어요.</p>
+  ${logs.map(l=>`<div class="log"><span class="tag">${l.w}</span> <small>${l.t}</small><br>${l.m}</div>`).join('')}</div>`;
+ }
+}
+function saveBase(){
+ const f=nf.value,np={};G.forEach(g=>np[g]=+document.getElementById('np_'+g).value.replace(/\D/g,''));
+ const o=baseOn(f)||baseOn(today);const ch=G.filter(g=>o.p[g]!==np[g]).map(g=>`${g} ${won(o.p[g])}→${won(np[g])}`);
+ if(!ch.length)return toast('바뀐 단가가 없어요');
+ if(!confirm(`${f.slice(5).replace('-','/')}부터 적용할까요?\n\n${ch.join('\n')}`))return;
+ base=base.filter(b=>b.from!==f);base.push({from:f,p:np});
+ logs.unshift({t:today+' '+new Date().toTimeString().slice(0,5),w:'김소장',m:`기준가 변경 (${f.slice(5).replace('-','/')}부터): ${ch.join(' · ')}`});
+ toast('저장했어요 ✅ 모든 거래처 단가가 바뀌었어요');draw();
+}
+function setD(i,g,v){const n=parseInt(v.replace(/[^\d-]/g,''))||0,o=cl[i].d[g];if(n===o)return;cl[i].d[g]=n;
+ logs.unshift({t:today+' '+new Date().toTimeString().slice(0,5),w:'김소장',m:`${cl[i].n} ${g} 차이 ${o>0?'+':''}${o}→${n>0?'+':''}${n}원`});toast('저장했어요 ✅');draw()}
+function addShip(){const s={d:sd.value,c:sc.value,g:sg.value,q:+sq.value||0};s.p=priceOn(s.d,s.c,s.g);ship.push(s);toast(`${s.c} ${s.g} ${s.q}판 · 단가 ${won(s.p)}원 저장`);draw()}
+function copyTxt(){const t=`[오늘 계란 단가 ${today.slice(5).replace('-','/')}]\n`+cl.map(c=>`■ ${c.n}\n`+G.map(g=>`${g} ${won(priceOn(today,c.n,g))}원`).join(' / ')).join('\n');
+ navigator.clipboard?.writeText(t).then(()=>toast('복사했어요. 단톡방에 붙여넣기 하세요'),()=>alert(t))}
+draw();
+</script>
+</body>
+</html>
