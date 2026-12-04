@@ -8,8 +8,9 @@
 - 서버 기록 폴더(egg_data, car_data, manage_data, notice_data)는 절대 지우거나 덮어쓰지 않기
 - `car_api.php` 는 비밀번호가 있어 저장소에 없음 → 서버 것 그대로 사용
 - 고칠 때마다 egg-ui.js 등 화면 왼쪽 아래 버전 글씨(예: v1202-공지·기준가) 올리기
-- 작업 끝나면: 바뀐 파일만 묶은 zip을 만들어 사용자에게 전달 (WinSCP 업로드용)
 - 최종본은 항상 main 브랜치
+- main 의 egg/ 가 바뀌면 GitHub Actions(.github/workflows/deploy.yml)가 FTP로 서버 www/egg 에 자동 업로드
+  → 사용자가 "좋아/올려" 한 뒤에만 main 에 합치기 (합치는 순간 실제 사이트가 바뀜)
 
 ## 미리보기
 `cd egg && php -S 127.0.0.1:8099` → Playwright로 화면 확인
