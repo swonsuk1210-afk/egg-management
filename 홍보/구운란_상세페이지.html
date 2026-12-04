@@ -259,8 +259,10 @@ $('bSave').addEventListener('click', async () => {
   try {
     const c = await html2canvas(pg, { scale: 1, backgroundColor: '#fff', useCORS: true });
     pg.style.transform = t; fit();
-    const a = document.createElement('a'); a.download = (data.name || '구운란') + '_상세페이지.png'; a.href = c.toDataURL('image/png');
-    document.body.appendChild(a); a.click(); a.remove();
+    const fn = (data.name || '구운란') + '_상세페이지.png';
+    const dl = window.claude && claude.use ? await claude.use('downloads').catch(() => null) : null;
+    if (dl) { const blob = await new Promise(r => c.toBlob(r, 'image/png')); await dl.save({ filename: fn, data: blob }); }
+    else { const a = document.createElement('a'); a.download = fn; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
     m.textContent = '✅ 저장했어요 (860px · 다운로드 폴더). 안 보이면 PC에서 이 파일을 열어 다시 눌러 주세요.';
   } catch (e) { pg.style.transform = t; fit(); m.textContent = '저장이 막혔어요. PC에서 이 파일을 크롬으로 열어 다시 눌러 주세요.'; }
 });
