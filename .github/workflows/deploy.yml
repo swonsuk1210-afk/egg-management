@@ -1,0 +1,51 @@
+# 사이트 자동 올리기: main 의 egg/ 폴더 → 서버 www/egg
+# 기록 폴더·비밀번호 파일은 절대 올리거나 지우지 않음
+name: 사이트 자동 올리기
+
+on:
+  push:
+    branches: [main]
+    paths: ['egg/**']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '연습만 하기 (true = 실제로 안 올리고 무엇이 바뀔지만 보기)'
+        default: 'true'
+        required: true
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: FTP 정보 확인
+        env:
+          S: ${{ secrets.FTP_SERVER }}
+        run: |
+          if [ -z "$S" ]; then echo "::error::FTP_SERVER 비밀 정보가 없어요 (Settings > Secrets)"; exit 1; fi
+
+      - name: 서버에 올리기
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          local-dir: ./egg/
+          server-dir: ./www/egg/
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            egg_data/**
+            car_data/**
+            manage_data/**
+            notice_data/**
+            data/**
+            car_api.php
+            README.txt
+            업데이트_설명.txt
+            htaccess_추가용.txt
