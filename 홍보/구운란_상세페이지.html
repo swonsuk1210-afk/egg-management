@@ -5,157 +5,198 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>구운란 상세페이지</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 시장 좌판처럼 따뜻하고 솔직하게, 큰 글씨로 한눈에
-   IDEA: 쿠팡·네이버 상세페이지 = 860px 세로 한 장 (그대로 이미지로 저장)
-   PICTURE: 숯불 위 바구니에 담긴 갈색 구운란, 김이 모락모락
-   COLOUR: 구운 껍질 갈색 #4a2a14 바탕, 노른자 #f5b301, 흰 속살 #fff
-   TYPE: Black Han Sans 제목 + Noto Sans KR 본문 / LAYOUT: 왼쪽 편집 칸, 오른쪽 상세페이지 */
-:root{color-scheme:light dark;--bg:light-dark(#efe9e2,#17110c);--ink:light-dark(#1d140d,#f3ece4);--pan:light-dark(#fff,#241a12);--line:light-dark(#ddd2c6,#3a2c20)}
+/* VOICE: 꾸밈 없이 솔직하게. 그림·이모지·그라데이션 없이 진짜 사진과 진짜 기록으로 믿음을 줌
+   IDEA: 계란 상자에 붙는 '굽기 기록 라벨' (산란일·구운 날·발송일·농장) = 우리만의 증거
+   PICTURE: 사장님이 직접 찍은 사진 5장 (빈 칸엔 무엇을 찍을지 안내)
+   COLOUR: 흰 바탕 + 먹색 글씨 + 노른자색 한 가지만
+   TYPE: Noto Sans KR 굵게/보통 + 사장님 손글씨(Nanum Pen Script) 한 곳 / LAYOUT: 왼쪽 편집, 오른쪽 860px 한 장 */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe8,#16150f);--ink:light-dark(#1c1b17,#f1efe9);--pan:light-dark(#fff,#211f18);--line:light-dark(#d9d6cf,#3a372d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;max-width:1240px;margin:0 auto;padding:20px max(3vw,12px)}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
-/* 편집 칸 */
-.ed{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.ed{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 @media(max-width:900px){.ed{position:static;max-height:none}}
-.ed h2{font:20px/1.2 "Black Han Sans",sans-serif;margin:0 0 4px}
-.ed p.s{font-size:13px;margin:0 0 12px;opacity:.75}
+.ed h2{font-size:19px;margin:0 0 4px}
+.ed p.s{font-size:13px;margin:0 0 10px;opacity:.75}
 .ed fieldset{border:0;border-top:1px solid var(--line);margin:10px 0 0;padding:10px 0 0}
 .ed legend{font-weight:700;font-size:14px;padding:0}
 .ed label{display:block;font-size:13px;margin:8px 0 3px;opacity:.85}
-.ed input,.ed textarea{width:100%;font:16px "Noto Sans KR",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#1b140e);color:var(--ink)}
-.ed textarea{min-height:64px;resize:vertical}
-.ed input:focus,.ed textarea:focus,.btn:focus-visible{outline:3px solid #f5b301;outline-offset:1px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ed input,.ed textarea{width:100%;font:16px "Noto Sans KR",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#18160f);color:var(--ink)}
+.ed textarea{min-height:70px;resize:vertical}
+.ed input:focus,.ed textarea:focus,.btn:focus-visible{outline:3px solid #e9a800;outline-offset:1px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}
-.btn.main{background:#4a2a14;color:#fff;border-color:#4a2a14;flex:1}
-.msg{font-size:13px;margin-top:8px;min-height:1.2em;color:#b4560b}
-.tip{font-size:12px;opacity:.7;margin-top:10px}
-/* 상세페이지 (860px 한 장) */
+.btn.main{background:#1c1b17;color:#fff;border-color:#1c1b17;flex:1}
+.msg{font-size:13px;margin-top:8px;min-height:1.2em;color:#a26a00}
+.tip{font-size:12px;opacity:.75;margin-top:10px}
 .stage{overflow:hidden}
-#page{width:860px;margin:0 auto;background:#fff;color:#1d140d;transform-origin:top left;box-shadow:0 8px 30px #0003}
-.pg h1,.pg h2,.pg .big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.1;text-wrap:balance}
-.hero{background:#4a2a14;color:#fff;padding:56px 56px 0;text-align:center;position:relative}
-.brand{display:inline-block;border:2px solid #f5b301;color:#f5b301;border-radius:99px;padding:6px 20px;font-weight:700;font-size:20px}
-.hero h1{font-size:72px;margin:22px 0 12px}
-.hero h1 b{color:#f5b301;font-weight:400}
-.hero .sub{font-size:26px;opacity:.9;margin:0 0 30px}
-.hero svg,.hero img{display:block;width:100%;height:440px;object-fit:cover;border-radius:24px 24px 0 0}
-.yolk{background:#f5b301;color:#3a200d;text-align:center;padding:26px;font-size:30px;font-weight:900}
-.sec{padding:64px 56px;text-align:center}
-.sec h2{font-size:48px;color:#4a2a14;margin-bottom:12px}
-.sec .lead{font-size:22px;color:#6b5646;margin:0 0 36px}
-.pts{display:grid;gap:22px}
-.pt{display:grid;grid-template-columns:140px 1fr;gap:26px;align-items:center;text-align:left;background:#faf5ef;border-radius:22px;padding:26px 30px}
-.pt .n{width:140px;height:140px;border-radius:50%;background:#4a2a14;color:#f5b301;display:grid;place-items:center;font:56px "Black Han Sans",sans-serif}
-.pt h3{font-size:30px;margin:0 0 6px;color:#4a2a14}
-.pt p{font-size:21px;margin:0;color:#5a4636}
-.opt{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.ob{border:3px solid #ead9c6;border-radius:22px;padding:28px 12px}
-.ob.hot{border-color:#f5b301;background:#fff8e1}
-.ob .q{font:44px "Black Han Sans",sans-serif;color:#4a2a14}
-.ob .w{font-size:28px;font-weight:900;margin-top:8px;white-space:nowrap}
-.ob .d{font-size:18px;color:#7a6656;margin-top:4px}
-.dark{background:#2c190b;color:#fff}
-.dark h2{color:#f5b301}.dark .lead{color:#e8d8c8}
-.how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.how div{background:#ffffff14;border-radius:20px;padding:26px 16px}
-.how .i{font:40px "Black Han Sans",sans-serif;color:#f5b301}
-.how h3{font-size:25px;margin:8px 0 4px}
-.how p{font-size:18px;margin:0;color:#e8d8c8}
-.warn{margin-top:26px;background:#f5b301;color:#3a200d;border-radius:16px;padding:18px;font-size:21px;font-weight:700}
-table.info{width:100%;border-collapse:collapse;text-align:left;font-size:19px}
-table.info th{width:30%;background:#faf5ef;color:#4a2a14;padding:14px 18px;border:1px solid #ead9c6;font-weight:700}
-table.info td{padding:14px 18px;border:1px solid #ead9c6}
-.ship{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left}
-.ship div{background:#faf5ef;border-radius:18px;padding:22px 26px;font-size:20px}
-.ship b{display:block;color:#4a2a14;font-size:23px;margin-bottom:4px}
-.foot{background:#4a2a14;color:#fff;text-align:center;padding:44px 40px;font-size:19px;line-height:1.7}
-.foot .big{font-size:40px;color:#f5b301;margin-bottom:10px}
-.editing [data-k],.editing .free{outline:2px dashed #f5b301;outline-offset:3px;cursor:text}
-@media(prefers-reduced-motion:no-preference){.steam{animation:up 3s ease-in-out infinite}.steam:nth-of-type(2){animation-delay:1s}@keyframes up{0%{opacity:0;transform:translateY(20px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-30px)}}}
+/* ---- 상세페이지 ---- */
+#page{width:860px;margin:0 auto;background:#fff;color:#1c1b17;transform-origin:top left;box-shadow:0 6px 24px #0002;font-size:20px;line-height:1.65}
+#page h1,#page h2{font-weight:900;letter-spacing:-.02em;margin:0;line-height:1.2;text-wrap:balance}
+.top{padding:60px 60px 0}
+.shop{font-size:18px;font-weight:700;color:#77736a}
+.top h1{font-size:60px;margin:10px 0 14px}
+.top .sub{font-size:24px;color:#4a473f;margin:0 0 34px}
+.ph{position:relative;background:#f1efea;border:2px dashed #c9c4b8;display:grid;place-items:center;text-align:center;color:#8a857a;font-size:19px;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph.has{border:0}
+.ph span{padding:20px;line-height:1.5}
+.ph span b{display:block;color:#5d594f;font-size:22px;margin-bottom:4px}
+.big{height:560px}
+.sec{padding:72px 60px 0}
+.sec h2{font-size:42px;margin-bottom:14px}
+.sec p.lead{color:#4a473f;margin:0 0 30px;font-size:22px}
+.k{display:inline-block;background:#ffd34d;padding:0 6px}
+/* 굽기 기록 라벨 */
+.label{border:3px solid #1c1b17;margin-top:6px}
+.label .h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #1c1b17;padding:14px 22px;font-weight:900;font-size:24px}
+.label .h small{font-weight:500;font-size:17px;color:#5d594f}
+.label .g{display:grid;grid-template-columns:repeat(4,1fr)}
+.label .c{padding:18px 10px 20px;text-align:center;border-right:2px solid #1c1b17}
+.label .c:last-child{border-right:0}
+.label .t{font-size:16px;color:#5d594f}
+.label .v{font-size:32px;font-weight:900;white-space:nowrap}
+.label .c.farm .v{font-size:24px;line-height:1.35;padding-top:6px}
+.label .f{border-top:2px solid #1c1b17;padding:12px 22px;font-size:17px;color:#4a473f}
+.why{margin-top:28px;display:grid;gap:14px}
+.why div{border-left:6px solid #ffd34d;padding:6px 0 6px 20px}
+.why b{display:block;font-size:24px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two .ph{height:330px}
+.cap{font-size:17px;color:#6b675d;margin-top:8px}
+.opts{width:100%;border-collapse:collapse;font-size:22px}
+.opts td{border-bottom:1px solid #d9d6cf;padding:18px 6px}
+.opts td:last-child{text-align:right;font-weight:900;white-space:nowrap}
+.opts .s{display:block;font-size:17px;color:#6b675d;font-weight:400}
+.note{margin:72px 60px 0;background:#fffbea;border:1px solid #efe2b0;padding:34px 38px;font-family:"Nanum Pen Script",cursive;font-size:34px;line-height:1.35;color:#2b2920;white-space:pre-line}
+.note .sg{display:block;text-align:right;margin-top:14px}
+.how{margin:0;padding-left:1.3em}
+.how li{margin-bottom:8px}
+.warn{margin-top:20px;border:2px solid #1c1b17;padding:14px 20px;font-weight:700}
+table.info{width:100%;border-collapse:collapse;font-size:19px}
+table.info th{width:28%;text-align:left;background:#f4f2ed;padding:13px 16px;border:1px solid #d9d6cf;font-weight:700}
+table.info td{padding:13px 16px;border:1px solid #d9d6cf}
+.foot{margin-top:72px;border-top:3px solid #1c1b17;padding:34px 60px 50px;font-size:18px;color:#4a473f}
+.foot b{display:block;font-size:26px;color:#1c1b17;margin-bottom:6px}
+.editing [data-k],.editing .free{outline:2px dashed #e9a800;outline-offset:3px;cursor:text}
 </style>
 </head>
 <body>
 <div class="wrap">
 <form class="ed" id="ed" autocomplete="off">
-  <h2>✏️ 상세페이지 고치기</h2>
-  <p class="s">여기 칸을 고치면 오른쪽 페이지가 바로 바뀌어요. 이 기기에 자동 저장돼요.</p>
+  <h2>상세페이지 고치기</h2>
+  <p class="s">칸을 고치면 오른쪽이 바로 바뀌어요. 이 기기에 자동 저장돼요.</p>
   <fieldset><legend>우리 가게</legend>
     <label for="f_shop">상호</label><input id="f_shop" data-f="shop">
     <label for="f_addr">주소</label><input id="f_addr" data-f="addr">
-    <div class="row2"><div><label for="f_tel">전화</label><input id="f_tel" data-f="tel"></div><div><label for="f_biz">사업자번호</label><input id="f_biz" data-f="biz"></div></div>
-    <label for="f_ceo">대표자</label><input id="f_ceo" data-f="ceo">
+    <div class="r2"><div><label for="f_tel">전화</label><input id="f_tel" data-f="tel"></div><div><label for="f_biz">사업자번호</label><input id="f_biz" data-f="biz"></div></div>
+    <div class="r2"><div><label for="f_ceo">대표자</label><input id="f_ceo" data-f="ceo"></div><div><label for="f_since">계란 일한 햇수</label><input id="f_since" data-f="since"></div></div>
   </fieldset>
   <fieldset><legend>상품</legend>
     <label for="f_name">상품명</label><input id="f_name" data-f="name">
     <label for="f_sub">한 줄 소개</label><input id="f_sub" data-f="sub">
-    <label for="f_band">노란 띠 문구</label><input id="f_band" data-f="band">
-    <label for="f_photo">상품 사진 (없으면 그림이 나와요)</label><input id="f_photo" type="file" accept="image/*">
+  </fieldset>
+  <fieldset><legend>굽기 기록 라벨 (우리만의 차별점)</legend>
+    <div class="r2"><div><label for="f_lay">산란일</label><input id="f_lay" data-f="lay"></div><div><label for="f_bake">구운 날</label><input id="f_bake" data-f="bake"></div></div>
+    <div class="r2"><div><label for="f_send">발송일</label><input id="f_send" data-f="send"></div><div><label for="f_farm">원란 농장</label><input id="f_farm" data-f="farm"></div></div>
+    <label for="f_days">산란 며칠 안에 굽나요</label><input id="f_days" data-f="days">
+  </fieldset>
+  <fieldset><legend>사진 (직접 찍은 사진이 제일 좋아요)</legend>
+    <label for="p0">① 대표 사진</label><input id="p0" type="file" accept="image/*" data-p="0">
+    <label for="p1">② 반 자른 단면</label><input id="p1" type="file" accept="image/*" data-p="1">
+    <label for="p2">③ 굽는 모습</label><input id="p2" type="file" accept="image/*" data-p="2">
+    <label for="p3">④ 라벨 붙은 상자</label><input id="p3" type="file" accept="image/*" data-p="3">
+    <label for="p4">⑤ 포장한 모습</label><input id="p4" type="file" accept="image/*" data-p="4">
   </fieldset>
   <fieldset><legend>구성 · 가격</legend>
-    <div class="row2"><div><label for="f_q1">구성 1</label><input id="f_q1" data-f="q1"></div><div><label for="f_p1">가격 1</label><input id="f_p1" data-f="p1"></div></div>
-    <div class="row2"><div><label for="f_q2">구성 2 (추천)</label><input id="f_q2" data-f="q2"></div><div><label for="f_p2">가격 2</label><input id="f_p2" data-f="p2"></div></div>
-    <div class="row2"><div><label for="f_q3">구성 3</label><input id="f_q3" data-f="q3"></div><div><label for="f_p3">가격 3</label><input id="f_p3" data-f="p3"></div></div>
+    <div class="r2"><div><label for="f_q1">구성 1</label><input id="f_q1" data-f="q1"></div><div><label for="f_p1">가격 1</label><input id="f_p1" data-f="p1"></div></div>
+    <div class="r2"><div><label for="f_q2">구성 2</label><input id="f_q2" data-f="q2"></div><div><label for="f_p2">가격 2</label><input id="f_p2" data-f="p2"></div></div>
+    <div class="r2"><div><label for="f_q3">구성 3</label><input id="f_q3" data-f="q3"></div><div><label for="f_p3">가격 3</label><input id="f_p3" data-f="p3"></div></div>
+  </fieldset>
+  <fieldset><legend>사장님 한마디 (손글씨로 나와요)</legend>
+    <textarea id="f_note" data-f="note"></textarea>
   </fieldset>
   <fieldset><legend>상품 정보 (꼭 맞게 고치기)</legend>
     <label for="f_raw">원재료</label><input id="f_raw" data-f="raw">
-    <label for="f_org">원산지</label><input id="f_org" data-f="org">
     <label for="f_exp">소비기한</label><input id="f_exp" data-f="exp">
     <label for="f_keep">보관 방법</label><input id="f_keep" data-f="keep">
     <label for="f_ship">배송 안내</label><textarea id="f_ship" data-f="ship"></textarea>
   </fieldset>
   <div class="btns">
-    <button class="btn" type="button" id="bFree">🖊️ 글씨 바로 고치기</button>
-    <button class="btn main" type="button" id="bSave">🖼️ 이미지로 저장</button>
+    <button class="btn" type="button" id="bFree">글씨 바로 고치기</button>
+    <button class="btn main" type="button" id="bSave">이미지로 저장</button>
     <button class="btn" type="button" id="bReset">처음 예시로</button>
   </div>
   <div class="msg" id="msg" role="status"></div>
-  <p class="tip">💡 페이지 위 글씨도 [글씨 바로 고치기]를 누르면 직접 고칠 수 있어요.<br>💡 이미지 저장이 안 되면 이 파일을 PC에 받아 크롬으로 열어서 누르세요.</p>
+  <p class="tip">사진 칸이 비어 있으면 무엇을 찍을지 안내가 보여요. 사진을 다 넣은 뒤 저장하세요.</p>
 </form>
 
-<div class="stage" id="stage"><div id="page" class="pg">
-  <div class="hero">
-    <span class="brand" data-k="shop"></span>
-    <h1 class="free" data-k="name"></h1>
+<div class="stage" id="stage"><div id="page">
+  <div class="top">
+    <div class="shop"><span data-k="shop"></span> · 계란 유통 <span data-k="since"></span></div>
+    <h1 data-k="name"></h1>
     <p class="sub" data-k="sub"></p>
-    <div id="pic"></div>
+    <div class="ph big" data-ph="0"><span><b>대표 사진</b>나무 도마나 쟁반 위 구운란 여러 개<br>자연광(창가), 위에서 45도로</span></div>
   </div>
-  <div class="yolk" data-k="band"></div>
 
   <div class="sec">
-    <h2 class="free">이래서 맛있어요</h2>
-    <p class="lead free">아래 문구는 예시예요. 우리 가게 이야기로 바꿔 주세요.</p>
-    <div class="pts">
-      <div class="pt"><div class="n">1</div><div><h3 class="free">오래오래 구웠어요</h3><p class="free">천천히 구워 흰자는 쫀득하고 노른자는 고소해요. 갈색 빛깔이 구운란의 표시예요.</p></div></div>
-      <div class="pt"><div class="n">2</div><div><h3 class="free">껍질이 쏙 벗겨져요</h3><p class="free">톡 깨서 굴리면 잘 벗겨져요. 아이 간식, 출근길 아침으로 간편해요.</p></div></div>
-      <div class="pt"><div class="n">3</div><div><h3 class="free">계란 전문 유통에서 직접</h3><p class="free">매일 계란을 다루는 곳에서 고른 원란으로 만들어요.</p></div></div>
+    <h2 class="free">상자마다 <span class="k">굽기 기록</span>을 붙여 보냅니다</h2>
+    <p class="lead free">언제 낳은 계란을, 언제 구워, 언제 보냈는지. 숨기지 않고 적어 드려요.</p>
+    <div class="label">
+      <div class="h"><span data-k="shop"></span><small>굽기 기록 · 예시</small></div>
+      <div class="g">
+        <div class="c"><div class="t">산란일</div><div class="v" data-k="lay"></div></div>
+        <div class="c"><div class="t">구운 날</div><div class="v" data-k="bake"></div></div>
+        <div class="c"><div class="t">발송일</div><div class="v" data-k="send"></div></div>
+        <div class="c farm"><div class="t">원란 농장</div><div class="v" data-k="farm"></div></div>
+      </div>
+      <div class="f">산란 <b data-k="days"></b> 안에 들어온 원란만 굽습니다</div>
+    </div>
+    <div class="why">
+      <div><b class="free">계란 유통회사라서 가능해요</b><span class="free">매일 농장에서 계란을 받아 산란일을 기록하는 회사예요. 그 기록을 그대로 라벨에 옮겼어요.</span></div>
+      <div><b class="free">받은 날 바로 확인하세요</b><span class="free">라벨의 날짜가 마음에 안 드시면 연락 주세요. 그 기록이 저희 약속이에요.</span></div>
     </div>
   </div>
 
-  <div class="sec" style="background:#faf5ef">
+  <div class="sec">
+    <div class="two">
+      <div><div class="ph" data-ph="1"><span><b>반 자른 단면</b>칼로 반 갈라 노른자가 보이게<br>가까이, 흰 접시 위</span></div><div class="cap free">흰자는 쫀득하고, 노른자는 촉촉해요</div></div>
+      <div><div class="ph" data-ph="2"><span><b>굽는 모습</b>오븐·솥 안의 계란<br>김이 날 때 찍으면 좋아요</span></div><div class="cap free">매일 아침 그날 보낼 만큼만 구워요</div></div>
+    </div>
+  </div>
+
+  <div class="note"><span data-k="note"></span><span class="sg">— 대표 <span data-k="ceo"></span></span></div>
+
+  <div class="sec">
     <h2>구성 · 가격</h2>
-    <p class="lead free">필요한 만큼 골라 담으세요</p>
-    <div class="opt">
-      <div class="ob"><div class="q" data-k="q1"></div><div class="w" data-k="p1"></div><div class="d free">맛보기</div></div>
-      <div class="ob hot"><div class="q" data-k="q2"></div><div class="w" data-k="p2"></div><div class="d free">⭐ 가장 많이 골라요</div></div>
-      <div class="ob"><div class="q" data-k="q3"></div><div class="w" data-k="p3"></div><div class="d free">온 가족 넉넉히</div></div>
-    </div>
+    <table class="opts"><tbody>
+      <tr><td><span data-k="q1"></span><span class="s free">처음 드셔 보는 분</span></td><td data-k="p1"></td></tr>
+      <tr><td><span data-k="q2"></span><span class="s free">한 주 간식으로</span></td><td data-k="p2"></td></tr>
+      <tr><td><span data-k="q3"></span><span class="s free">가족·사무실용</span></td><td data-k="p3"></td></tr>
+    </tbody></table>
   </div>
 
-  <div class="sec dark">
-    <h2>이렇게 드세요</h2>
-    <p class="lead">받으시면 바로 냉장 보관해 주세요</p>
-    <div class="how">
-      <div><div class="i">1</div><h3>그대로</h3><p>껍질 벗겨 바로 한 입</p></div>
-      <div><div class="i">2</div><h3>소금 콕</h3><p>소금 살짝 찍으면 더 고소해요</p></div>
-      <div><div class="i">3</div><h3>따뜻하게</h3><p>뜨거운 물에 5분 담가 데워요</p></div>
+  <div class="sec">
+    <div class="two">
+      <div><div class="ph" data-ph="3"><span><b>라벨 붙은 상자</b>날짜 라벨이 잘 보이게<br>상자 윗면을 가까이</span></div></div>
+      <div><div class="ph" data-ph="4"><span><b>포장한 모습</b>완충재·아이스팩까지<br>상자를 연 채로</span></div></div>
     </div>
-    <div class="warn">⚠️ 껍질째 전자레인지에 돌리면 터질 수 있어요</div>
+    <p class="cap free">깨지지 않게 칸칸이 나눠 담고, 아이스팩을 넣어 보내요.</p>
+  </div>
+
+  <div class="sec">
+    <h2>맛있게 드시는 법</h2>
+    <ol class="how">
+      <li>받으시면 바로 냉장고에 넣어 주세요.</li>
+      <li>껍질을 톡 깨서 굴리면 잘 벗겨져요.</li>
+      <li>따뜻하게 드시려면 뜨거운 물에 5분 담가 주세요.</li>
+    </ol>
+    <div class="warn">껍질째 전자레인지에 돌리면 터질 수 있어요.</div>
   </div>
 
   <div class="sec">
@@ -164,107 +205,103 @@ table.info td{padding:14px 18px;border:1px solid #ead9c6}
     <table class="info"><tbody>
       <tr><th>제품명</th><td data-k="name"></td></tr>
       <tr><th>원재료</th><td data-k="raw"></td></tr>
-      <tr><th>원산지</th><td data-k="org"></td></tr>
       <tr><th>소비기한</th><td data-k="exp"></td></tr>
       <tr><th>보관 방법</th><td data-k="keep"></td></tr>
+      <tr><th>배송</th><td data-k="ship"></td></tr>
+      <tr><th>교환 · 환불</th><td class="free">신선식품이라 단순 변심 반품은 어려워요. 깨짐·이상은 받은 날 사진과 함께 연락 주시면 다시 보내 드려요.</td></tr>
       <tr><th>판매원</th><td><span data-k="shop"></span> · <span data-k="addr"></span></td></tr>
       <tr><th>고객 문의</th><td data-k="tel"></td></tr>
     </tbody></table>
   </div>
 
-  <div class="sec" style="padding-top:0">
-    <h2>배송 · 교환</h2>
-    <div class="ship">
-      <div><b>🚚 배송</b><span data-k="ship"></span></div>
-      <div><b>🔄 교환 · 환불</b><span class="free">신선식품이라 단순 변심 반품은 어려워요. 깨짐·이상이 있으면 받은 날 사진과 함께 연락 주세요.</span></div>
-    </div>
-  </div>
-
-  <div class="foot">
-    <div class="big" data-k="shop"></div>
-    <div><span data-k="addr"></span></div>
-    <div>대표 <span data-k="ceo"></span> · 사업자번호 <span data-k="biz"></span> · ☎ <span data-k="tel"></span></div>
-  </div>
+  <div class="foot"><b data-k="shop"></b><span data-k="addr"></span><br>대표 <span data-k="ceo"></span> · 사업자번호 <span data-k="biz"></span> · 전화 <span data-k="tel"></span></div>
 </div></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 {
-const KEY = 'gooran_page_v1';
+const KEY = 'gooran_page_v2';
 const DEF = {
-  shop: '○○유통', addr: '경기도 ○○시 ○○로 123', tel: '010-0000-0000', biz: '000-00-00000', ceo: '홍길동',
-  name: '쫀득 구운란', sub: '천천히 구워 더 고소한 맥반석 구운란', band: '오늘 구워 바로 보내드려요',
-  q1: '15구', p1: '9,900원', q2: '30구', p2: '16,900원', q3: '60구', p3: '31,900원',
-  raw: '계란(국내산) 100%, 정제소금', org: '국내산', exp: '제조일로부터 ○일 (냉장)', keep: '냉장 보관 (0~10℃)',
-  ship: '오후 2시 전 주문은 당일 출발 (주말·공휴일 제외). 아이스팩 포장.'
+  shop: '○○유통', addr: '경기도 ○○시 ○○로 123', tel: '010-0000-0000', biz: '000-00-00000', ceo: '홍길동', since: '15년',
+  name: '굽기 기록 붙은 구운란', sub: '산란일부터 구운 날까지 적어서 보내드려요',
+  lay: '12.02', bake: '12.04', send: '12.04', farm: '○○농장\n(경기 ○○)', days: '3일',
+  q1: '구운란 15구', p1: '9,900원', q2: '구운란 30구', p2: '16,900원', q3: '구운란 60구', p3: '31,900원',
+  note: '계란만 15년 다뤘습니다.\n좋은 계란은 날짜가 말해 준다고 생각해서\n상자마다 날짜를 적어 보내기로 했어요.\n드셔 보시고 솔직하게 말씀해 주세요.',
+  raw: '계란(국내산) 100%, 정제소금', exp: '제조일로부터 ○일 (냉장)', keep: '냉장 보관 (0~10℃)',
+  ship: '평일 오후 2시 전 주문은 당일 발송. 아이스팩 포장.'
 };
 const $ = id => document.getElementById(id);
-let data = { ...DEF }, photo = '', free = {};
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { data = { ...DEF, ...s.data }; photo = s.photo || ''; free = s.free || {}; } } catch (e) {}
-
-const frees = [...document.querySelectorAll('.free:not([data-k])')];
+let data = { ...DEF }, photos = [], free = {};
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { data = { ...DEF, ...s.data }; photos = s.photos || []; free = s.free || {}; } } catch (e) {}
+const frees = [...document.querySelectorAll('#page .free')];
 frees.forEach((el, i) => { if (free[i] != null) el.textContent = free[i]; });
-
+const msg = t => { $('msg').textContent = t; };
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ data, photo, free })); }
-  catch (e) { try { localStorage.setItem(KEY, JSON.stringify({ data, photo: '', free })); } catch (_) {} }
+  try { localStorage.setItem(KEY, JSON.stringify({ data, photos, free })); }
+  catch (e) { msg('사진이 많아 이 기기에 다 저장하지 못했어요. 이미지 저장은 그대로 돼요.'); }
 }
 function render() {
-  document.querySelectorAll('[data-k]').forEach(el => { if (document.activeElement !== el) el.textContent = data[el.dataset.k] || ''; });
-  const pic = $('pic');
-  if (photo) { pic.innerHTML = ''; const im = new Image(); im.src = photo; im.alt = data.name; pic.appendChild(im); }
-  else if (!pic.querySelector('svg')) pic.innerHTML = $('art').innerHTML;
+  document.querySelectorAll('#page [data-k]').forEach(el => { if (document.activeElement !== el) el.textContent = data[el.dataset.k] || ''; });
+  document.querySelectorAll('#page [data-k="farm"]').forEach(el => { el.style.whiteSpace = 'pre-line'; });
+  document.querySelectorAll('.ph').forEach(ph => {
+    const src = photos[ph.dataset.ph], im = ph.querySelector('img');
+    ph.classList.toggle('has', !!src);
+    if (src) { if (!im) { const n = new Image(); n.alt = ''; ph.appendChild(n); } ph.querySelector('img').src = src; }
+    else if (im) im.remove();
+  });
 }
 document.querySelectorAll('[data-f]').forEach(inp => {
   inp.value = data[inp.dataset.f] || '';
   inp.addEventListener('input', () => { data[inp.dataset.f] = inp.value; render(); save(); });
 });
-$('f_photo').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f) return;
+document.querySelectorAll('[data-p]').forEach(inp => inp.addEventListener('change', () => {
+  const f = inp.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => {
-    const im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'), s = Math.min(1, 1500 / im.width); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); photo = c.toDataURL('image/jpeg', .85); render(); save(); };
-    im.src = r.result;
-  };
+  r.onload = () => { const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'), s = Math.min(1, 1200 / im.width);
+    c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    photos[+inp.dataset.p] = c.toDataURL('image/jpeg', .82); render(); save();
+  }; im.src = r.result; };
   r.readAsDataURL(f);
-});
+}));
 let editing = false;
 $('bFree').addEventListener('click', () => {
   editing = !editing;
   $('page').classList.toggle('editing', editing);
-  $('bFree').textContent = editing ? '✅ 고치기 끝' : '🖊️ 글씨 바로 고치기';
+  $('bFree').textContent = editing ? '고치기 끝' : '글씨 바로 고치기';
   document.querySelectorAll('#page [data-k], #page .free').forEach(el => el.contentEditable = editing);
-  $('msg').textContent = editing ? '노란 점선 글씨를 눌러서 고치세요' : '';
+  msg(editing ? '점선 글씨를 눌러서 고치세요' : '');
 });
 $('page').addEventListener('input', e => {
   const el = e.target.closest('[data-k], .free'); if (!el) return;
-  if (el.dataset.k) { data[el.dataset.k] = el.textContent; const inp = document.querySelector(`[data-f="${el.dataset.k}"]`); if (inp) inp.value = el.textContent; document.querySelectorAll(`[data-k="${el.dataset.k}"]`).forEach(o => { if (o !== el) o.textContent = el.textContent; }); }
-  else free[frees.indexOf(el)] = el.textContent;
+  if (el.dataset.k) {
+    const k = el.dataset.k; data[k] = el.innerText;
+    const inp = document.querySelector(`[data-f="${k}"]`); if (inp) inp.value = data[k];
+    document.querySelectorAll(`#page [data-k="${k}"]`).forEach(o => { if (o !== el) o.textContent = data[k]; });
+  } else free[frees.indexOf(el)] = el.textContent;
   save();
 });
 $('bReset').addEventListener('click', () => {
   const m = $('msg');
-  if (m.dataset.ask !== '1') { m.dataset.ask = '1'; m.textContent = '한 번 더 누르면 모두 처음 예시로 돌아가요'; setTimeout(() => { m.dataset.ask = ''; }, 4000); return; }
+  if (m.dataset.ask !== '1') { m.dataset.ask = '1'; msg('한 번 더 누르면 사진·글씨가 모두 처음 예시로 돌아가요'); setTimeout(() => { m.dataset.ask = ''; }, 4000); return; }
   try { localStorage.removeItem(KEY); } catch (e) {}
   location.reload();
 });
 $('bSave').addEventListener('click', async () => {
-  const m = $('msg');
-  if (!window.html2canvas) { m.textContent = '저장 도구를 못 불러왔어요. 인터넷 연결을 확인해 주세요.'; return; }
+  if (!window.html2canvas) { msg('저장 도구를 못 불러왔어요. 인터넷 연결을 확인해 주세요.'); return; }
   if (editing) $('bFree').click();
-  m.textContent = '이미지 만드는 중…';
+  if (document.querySelectorAll('.ph:not(.has)').length) msg('빈 사진 칸이 있어요. 그대로 저장할게요…'); else msg('이미지 만드는 중…');
   const pg = $('page'), t = pg.style.transform; pg.style.transform = 'none';
   try {
-    const c = await html2canvas(pg, { scale: 1, backgroundColor: '#fff', useCORS: true });
+    const c = await html2canvas(pg, { scale: 1, backgroundColor: '#fff' });
     pg.style.transform = t; fit();
     const fn = (data.name || '구운란') + '_상세페이지.png';
     const dl = window.claude && claude.use ? await claude.use('downloads').catch(() => null) : null;
     if (dl) { const blob = await new Promise(r => c.toBlob(r, 'image/png')); await dl.save({ filename: fn, data: blob }); }
     else { const a = document.createElement('a'); a.download = fn; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
-    m.textContent = '✅ 저장했어요 (860px · 다운로드 폴더). 안 보이면 PC에서 이 파일을 열어 다시 눌러 주세요.';
-  } catch (e) { pg.style.transform = t; fit(); m.textContent = '저장이 막혔어요. PC에서 이 파일을 크롬으로 열어 다시 눌러 주세요.'; }
+    msg('저장했어요 (가로 860px). 쿠팡·네이버 상세 이미지로 올리면 돼요.');
+  } catch (e) { pg.style.transform = t; fit(); msg('저장이 취소됐거나 막혔어요. 다시 눌러 주세요.'); }
 });
 function fit() {
   const st = $('stage'), pg = $('page'), s = Math.min(1, st.clientWidth / 860);
@@ -273,30 +310,8 @@ function fit() {
   st.style.height = s < 1 ? pg.offsetHeight * s + 'px' : 'auto';
 }
 const ro = new ResizeObserver(fit); ro.observe($('stage'));
-if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => { render(); fit(); }); else { render(); fit(); }
+render(); fit();
 }
 </script>
-<template id="art">
-<svg viewBox="0 0 748 440" role="img" aria-label="바구니에 담긴 구운란">
-  <defs>
-    <radialGradient id="g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c98a55"/><stop offset=".6" stop-color="#8a5028"/><stop offset="1" stop-color="#5a3016"/></radialGradient>
-    <linearGradient id="bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a35c"/><stop offset="1" stop-color="#8f5a24"/></linearGradient>
-    <radialGradient id="glow" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#ff8a1f" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>
-    <g id="egg"><ellipse cx="0" cy="0" rx="46" ry="60" fill="url(#g)"/><ellipse cx="-16" cy="-22" rx="11" ry="18" fill="#fff" opacity=".28"/><ellipse cx="0" cy="58" rx="40" ry="6" fill="#0004"/></g>
-  </defs>
-  <rect width="748" height="440" fill="#3a2010"/>
-  <rect width="748" height="440" fill="url(#glow)"/>
-  <path class="steam" d="M300 120c-20-30 20-40 0-70" stroke="#fff" stroke-opacity=".5" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path class="steam" d="M400 110c-20-30 20-40 0-70" stroke="#fff" stroke-opacity=".5" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path class="steam" d="M480 125c-20-30 20-40 0-70" stroke="#fff" stroke-opacity=".5" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <use href="#egg" x="250" y="235"/><use href="#egg" x="340" y="215"/><use href="#egg" x="430" y="222"/><use href="#egg" x="515" y="240"/>
-  <use href="#egg" x="295" y="285"/><use href="#egg" x="388" y="275"/><use href="#egg" x="475" y="290"/>
-  <path d="M150 290h448l-38 150H188z" fill="url(#bk)"/>
-  <g stroke="#6e4118" stroke-width="5" opacity=".55"><path d="M170 320h408M178 352h392M186 384h376M194 416h360"/></g>
-  <rect x="140" y="278" width="468" height="24" rx="12" fill="#e8b874"/>
-  <g transform="translate(650 150)"><ellipse rx="64" ry="78" fill="#fff"/><circle r="34" cy="8" fill="#f5b301"/><circle r="12" cx="-10" cy="-2" fill="#fff" opacity=".35"/></g>
-  <text x="650" y="262" text-anchor="middle" fill="#f5b301" font-size="22" font-family="Noto Sans KR" font-weight="700">반으로 쏙</text>
-</svg>
-</template>
 </body>
 </html>
