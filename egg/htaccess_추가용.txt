@@ -1,0 +1,6 @@
+# 폰(앱)·PC가 늘 같은 최신 화면을 보도록: 화면(html)·공통(js) 파일은 매번 새것인지 확인
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
