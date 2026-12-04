@@ -1765,10 +1765,28 @@
                     prices: txPrices
                 };
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = `egg_data_backup_${new Date().toISOString().split('T')[0]}.json`;
-                a.click();
+                const fileName = `egg_data_backup_${new Date().toISOString().split('T')[0]}.json`;
+                // 내 컴퓨터에서 저장할 위치를 직접 고르기 (크롬/엣지)
+                if (window.showSaveFilePicker) {
+                    window.showSaveFilePicker({
+                        suggestedName: fileName,
+                        startIn: 'documents',
+                        types: [{ description: '백업 파일', accept: { 'application/json': ['.json'] } }]
+                    }).then(async handle => {
+                        const w = await handle.createWritable();
+                        await w.write(blob);
+                        await w.close();
+                        alert(`✅ 백업 완료!\n파일 이름: ${handle.name}`);
+                    }).catch(err => {
+                        if (err.name !== 'AbortError') alert('백업 실패: ' + err.message);
+                    });
+                } else {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = fileName;
+                    a.click();
+                    alert(`✅ 백업 완료!\n'다운로드' 폴더에 저장됐어요.\n파일 이름: ${fileName}`);
+                }
             } else if (action === "2") {
                 const input = document.createElement('input');
                 input.type = 'file';

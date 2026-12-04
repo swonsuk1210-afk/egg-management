@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>관리자 설정</title>
+<style>
+@font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
+@font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
+@font-face{font-family:Pretendard;font-weight:700 900;src:url(fonts/Pretendard-Bold.woff2) format('woff2')}
+:root{--bg:#f4f5f7;--card:#fff;--line:#e3e6ec;--fg:#101828;--sub:#667085;--ac:#0b57d0;--acbg:#e8f0fe;--ok:#16a34a;--bad:#dc2626;--warn:#d97706}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Pretendard,system-ui,-apple-system,sans-serif;padding-bottom:50px}
+.nv{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 0 var(--line)}
+.nv-top{display:flex;align-items:center;gap:8px;padding:9px 12px}
+.nv-logo{width:38px;height:38px;border-radius:10px;background:#1f2937;display:flex;align-items:center;justify-content:center;flex:none}
+.nv-logo svg{width:22px;height:22px}
+.nv-title{flex:1;font-size:18px;font-weight:900}
+.nv-ico{width:40px;height:40px;border:none;background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#3c4043;cursor:pointer;flex:none}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:#fff;border-top:1px solid #f1f3f5;scrollbar-width:none}
+.tab{flex:none;padding:9px 13px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:14px;color:var(--sub);cursor:pointer}
+.tab.on{background:#101828;border-color:#101828;color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.note{font-size:12.5px;color:var(--sub);font-weight:700;line-height:1.55;margin:6px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:14px;cursor:pointer;color:var(--fg)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}.btn.red{color:var(--bad);border-color:#fecaca;background:#fff5f5}
+.btn.ok{color:#166534;border-color:#bbf7d0;background:#f0fdf4}.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5}
+input,select{font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1.5px solid #d0d5dd;background:#fff;color:var(--fg);min-width:0}
+input[type=color]{padding:2px;width:52px;height:42px;border-radius:10px}
+label.f{display:block;font-size:13px;font-weight:900;color:#344054;margin:12px 0 5px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 12px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:13.5px;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--acbg);border-color:var(--ac);color:var(--ac)}
+.rec{border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;background:var(--card)}
+.rec.ok{border-left:5px solid #16a34a}.rec.wait{border-left:5px solid #f59e0b}
+.rec .hd{display:flex;align-items:center;gap:8px}
+.rec .nm{font-weight:900;font-size:15.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .meta{font-size:12px;color:var(--sub);font-weight:700;margin:3px 0 6px 30px}
+.rec .its{font-size:13.5px;font-weight:700;color:#344054;margin-left:30px;line-height:1.6}
+.rec .acts{display:flex;gap:6px;margin:8px 0 0 30px;flex-wrap:wrap}
+.day-h{font-size:13.5px;font-weight:900;color:var(--sub);margin:14px 2px 6px;display:flex;gap:6px;align-items:center}.day-h span{font-size:12px;background:var(--line);padding:1px 8px;border-radius:99px}
+.b-out{background:#e8f0fe;color:#0b57d0}.b-in{background:#e7f6ec;color:#166534}
+.it .ex select{width:100%;padding:8px 6px;font-size:13px;border-radius:10px}.it .hint{grid-column:2 / span 2;font-size:11.5px;font-weight:800;color:var(--sub)}
+.badge{font-size:11.5px;font-weight:900;padding:2px 8px;border-radius:99px;flex:none}
+.b-ok{background:#e7f6ec;color:#166534}.b-wait{background:#fff4e5;color:#b45309}.b-chk{background:#f3e8ff;color:#7c3aed}
+.ck{width:22px;height:22px;flex:none;margin:0}
+.bar{position:sticky;bottom:8px;z-index:30;display:flex;gap:8px;align-items:center;background:#101828;color:#fff;border-radius:14px;padding:10px 12px;margin-top:10px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.bar b{flex:1;font-size:14px}
+.empty{text-align:center;color:var(--sub);font-weight:800;font-size:14px;padding:26px 0}
+.stk{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.stk:last-child{border:none}.stk b{font-size:16px}.stk .v{font-size:18px;font-weight:900;text-align:right}
+.stk small{display:block;font-size:11.5px;color:var(--sub);font-weight:700}
+.it{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"mv nm rm" "mv ex ex";gap:6px 8px;align-items:center;margin-bottom:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.it input{width:100%;padding:9px 8px;font-size:14px}.it .mv{grid-area:mv}.it .nm{grid-area:nm;font-weight:900}.it .rm{grid-area:rm}
+.it .ex{grid-area:ex;display:grid;grid-template-columns:auto 54px auto minmax(80px,1fr);gap:5px;align-items:center;font-size:12px;font-weight:800;color:var(--sub)}.it .ex span{white-space:nowrap}
+.mv{display:flex;flex-direction:column;gap:2px}.mv button{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:11px;line-height:1;padding:3px 6px;cursor:pointer}
+
+.status{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:900;text-align:center;display:none}
+.status.ok{display:block;background:#e7f6ec;color:#166534;border:1.5px solid #22c55e}
+.status.err{display:block;background:#fdecec;color:#b91c1c;border:1.5px solid #ef4444}
+.status.warn{display:block;background:#fff4e5;color:#b45309;border:1.5px solid #f59e0b}
+.pv{border:1.5px dashed #cbd5e1;border-radius:14px;padding:10px;margin-top:12px}
+.pv .ph{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#fff;box-shadow:0 1px 0 var(--line)}
+.pv table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+.pv th,.pv td{border:1px solid #e2e8f0;padding:7px;text-align:center}.pv th{background:#f1f5f9}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px #101828}
+.lk{display:grid;grid-template-columns:52px 1fr auto;gap:6px;margin-bottom:6px}
+.lk .u{grid-column:1 / span 3}
+.modal{position:fixed;inset:0;z-index:4000;background:rgba(16,24,40,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 6px;font-size:18px;font-weight:900}
+.qrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:4px}.qty input{width:72px;text-align:center;font-weight:900}
+.qty button{width:36px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:900;font-size:18px;cursor:pointer}
+#toast{display:none;position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#1D2939;color:#fff;padding:11px 18px;border-radius:12px;font-weight:800;font-size:14px;z-index:6000;max-width:90vw;text-align:center}
+body.dark{--bg:#0f1115;--card:#1b1e25;--line:#2d323c;--fg:#e8eaed;--sub:#9aa0a6;--acbg:#1d2b4a}
+body.dark .nv,body.dark .tabs{background:#16181d}body.dark .nv-ico{color:#e8eaed}
+body.dark .tab,body.dark .btn,body.dark input,body.dark select,body.dark .sheet,body.dark .seg button,body.dark .qty button,body.dark .mv button{background:#1b1e25;color:#e8eaed;border-color:#3c4250}
+body.dark .tab.on{background:#e8eaed;color:#101828}body.dark .rec .its{color:#c4c7cc}body.dark .pv .ph{background:#262a33}
+@media(min-width:640px){.sheet{border-radius:20px;margin-bottom:5vh}.modal{align-items:center}}
+</style>
+<script src="egg-ui.js?v=20261202a"></script>
+</head><body>
+<header class="nv">
+  <div class="nv-top">
+    <a class="nv-logo" href="egg-stock.html" aria-label="홈으로" title="홈으로"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2C8 2 5 8.5 5 13a7 7 0 0 0 14 0c0-4.5-3-11-7-11z"/></svg></a>
+    <div class="nv-title">⚙️ 관리자 설정</div>
+    <button type="button" class="nv-ico" id="reloadBtn" aria-label="새로고침"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-t="rec">📅 기록 관리</button><button class="tab" data-t="stock">⚖️ 재고</button><button class="tab" data-t="menu">🧺 품목</button><button class="tab" data-t="design">🎨 디자인</button><button class="tab" data-t="links">🔗 링크</button>
+  </nav>
+</header>
+<div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   관리자 설정 (admin.html) — 관리자만
+   📅 기록 관리: 날짜별 출고·입고 보기 → 수정·승인·삭제, 여러 건 삭제, 기간 정리(테스트 기록 지우기)
+   ⚖️ 재고: 현재 재고(묶음별) · 실제 센 수량으로 맞추기 · 맞추기 기록
+   🧺 품목: 출고·입고 품목 버튼 추가·삭제·이름·순서·알 수·재고 묶음
+   🎨 디자인: 글꼴·글자 크기·강조색·헤더색·표 색 (미리보기 후 저장)
+   🔗 링크: 더보기 메뉴에 바로가기 추가
+   ========================================================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600);}
+window.showToast=toast;
+const tok=()=>{try{return localStorage.getItem('egg_token')||'';}catch(e){return '';}};
+async function api(action,body){
+  const r=await fetch('egg_api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action,token:tok()},body||{}))});
+  let j;try{j=await r.json();}catch(e){throw new Error('서버 응답이 이상해요 ('+r.status+')');}
+  if(!j.ok){const er=new Error(j.error==='login'?'로그인이 필요해요':j.error||'오류');er.login=j.error==='login';throw er;}
+  return j;
+}
+const pad=n=>String(n).padStart(2,'0');
+const localToday=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const pan=e=>(Math.round(e/30*10)/10).toLocaleString(undefined,{maximumFractionDigits:1});
+const dayOf=s=>String(s||'').slice(0,10);
+const ML={out:'출고',in:'입고'};
+
+/* ---- 품목 기본값 (출고·입고 화면과 같은 규칙) ---- */
+const MENU_DEFAULT={
+  out:["왕란30구","왕란60구","왕란90구","특란30구","특란60구","특란90구","대란30구","대란60구","대란90구","숲속10구","숲속15구","숲속15구왕란","똑똑한10구","똑똑한15구","메추리20구","유정란10구","유정란15구","유정란30구","무항10구","무항15구","무항30구","구운란3구","구운란10구","구운란30구","깐메추리1kg"].map(n=>({name:n})),
+  in:["왕란","특란","대란","중란","초란","등란","기타원란","왕란(포장)","특란(포장)","대란(포장)"].map(n=>({name:n}))
+};
+function defEggs(m,n){if(m==='in')return 30;const r=/(\d+)구/.exec(n);return r?parseInt(r[1],10):0;}
+function defGroup(m,n){if(m==='out'){const g=/^(왕란|특란|대란)/.exec(n);return g?g[1]:'';}return String(n).replace(/\(포장\)$/,'');}
+function menuOf(m){return (D.menu&&Array.isArray(D.menu[m])&&D.menu[m].length)?D.menu[m]:MENU_DEFAULT[m];}
+function itemInfo(m,n){const it=menuOf(m).find(x=>x.name===n);return{eggs:it&&+it.eggs>0?+it.eggs:defEggs(m,n),group:it&&it.group!=null?it.group:defGroup(m,n)};}
+function shipQty(m,e,i){const c=e&&e.chk;if(m==='out'&&c&&c.done&&Array.isArray(c.items)&&c.items[i]!=null)return +c.items[i];return e.items[i].qty;}
+
+/* ---- 상태 ---- */
+let D={out:[],in:[],menu:null,adjust:[],vehicles:[],settings:null},DESIGN=null,TAB='rec';
+let REC={from:localToday(),to:localToday(),m:'all',st:'all',q:'',sel:new Set()};
+
+async function load(){
+  if(!tok()){needLogin('로그인이 필요해요');return;}
+  try{
+    const j=await api('load');
+    if(!j.me||j.me.role!=='admin'){needLogin('관리자만 들어올 수 있어요');return;}
+    D=j;
+    try{const d=await api('design');DESIGN=d.design;}catch(e){DESIGN=null;}
+    render();
+  }catch(e){if(e.login)needLogin('로그인이 필요해요');else $('app').innerHTML=`<div class="box empty">${esc(e.message)}</div>`;}
+}
+function needLogin(msg){$('tabs').style.display='none';
+  $('app').innerHTML=`<div class="box" style="text-align:center"><div style="font-size:40px">🔒</div><h2 style="justify-content:center">${esc(msg)}</h2><p class="note">재고 화면에서 <b>관리자</b>로 로그인한 뒤 다시 들어와 주세요.</p><a class="btn pri" href="egg-stock.html" style="display:inline-block;text-decoration:none;margin-top:8px">로그인하러 가기</a></div>`;}
+function apply(j){['out','in','menu','adjust','vehicles','settings','rev'].forEach(k=>{if(j[k]!==undefined)D[k]=j[k];});}
+
+function render(){
+  document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+  ({rec:renderRec,stock:renderStock,menu:renderMenu,design:renderDesign,links:renderLinks})[TAB]();
+}
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;TAB=t;render();window.scrollTo(0,0);};
+$('reloadBtn').onclick=load;
+
+/* =========================== 📅 기록 관리 =========================== */
+function renderRec(){
+  const mm=REC.m==='all'?['out','in']:[REC.m],q=REC.q.trim().toLowerCase();
+  const all=[];mm.forEach(m=>D[m].forEach(e=>{const d=dayOf(e.at);if(d<REC.from||d>REC.to)return;
+    if(REC.st==='wait'&&e.ok)return;if(REC.st==='ok'&&!e.ok)return;if(REC.st==='chk'&&!(e.chk&&e.chk.done))return;if(REC.st==='nochk'&&(m!=='out'||(e.chk&&e.chk.done)))return;
+    if(q&&!(e.client+' '+(e.vehicle||'')+' '+(e.byName||'')+' '+e.items.map(i=>i.name).join(' ')).toLowerCase().includes(q))return;all.push({m,e,k:m+'|'+e.id});}));
+  all.sort((a,b)=>String(b.e.at).localeCompare(a.e.at));
+  REC.sel.forEach(k=>{if(!all.some(x=>x.k===k))REC.sel.delete(k);});
+  const days=[...new Set(D.out.concat(D.in).map(e=>dayOf(e.at)))].sort().reverse().slice(0,8);
+  const cnt=m=>D[m].filter(e=>{const d=dayOf(e.at);return d>=REC.from&&d<=REC.to;}).length;
+  let h=`<div class="box"><h2>기간과 종류를 고르세요</h2>
+    <div class="row" style="flex-wrap:nowrap"><input type="date" id="rFrom" value="${esc(REC.from)}" style="flex:1"><span>~</span><input type="date" id="rTo" value="${esc(REC.to)}" style="flex:1"></div>
+    <div class="seg" style="margin-top:8px" id="rQuick"><button data-q="0">오늘</button><button data-q="1">어제</button><button data-q="6">7일</button><button data-q="29">30일</button><button data-q="all">전체</button></div>
+    <div class="seg" style="margin-top:8px"><button class="${REC.m==='all'?'on':''}" data-m="all">전체 ${cnt('out')+cnt('in')}</button><button class="${REC.m==='out'?'on':''}" data-m="out">🚚 출고 ${cnt('out')}</button><button class="${REC.m==='in'?'on':''}" data-m="in">📥 입고 ${cnt('in')}</button></div>
+    <input type="search" id="rQ" value="${esc(REC.q)}" placeholder="🔍 거래처·농가·차량·작성자·품목 검색" style="width:100%;margin-top:8px">
+    <div class="seg" style="margin-top:8px" id="rSt">${[['all','모든 상태'],['wait','⏳ 승인 대기'],['ok','✅ 승인'],['nochk','🔍 검수 전'],['chk','검수 완료']].map(([k,l])=>`<button class="${REC.st===k?'on':''}" data-st="${k}">${l}</button>`).join('')}</div>
+    ${days.length?`<p class="note">기록이 있는 날: ${days.map(d=>`<a href="#" data-day="${esc(d)}" style="color:var(--ac);font-weight:900">${esc(d.slice(5).replace('-','/'))}</a>`).join(' · ')}</p>`:''}</div>`;
+  if(!all.length)h+=`<div class="box empty">이 조건의 기록이 없어요.</div>`;
+  else{
+    const sum=all.reduce((s,x)=>s+x.e.items.reduce((a,it)=>a+(+it.qty||0),0),0);
+    h+=`<div class="row" style="margin:0 2px 8px"><label class="row" style="font-weight:900;font-size:14px;flex-wrap:nowrap"><input type="checkbox" class="ck" id="rAll" ${REC.sel.size===all.length?'checked':''}>전체 선택</label><span class="note" style="margin:0">${all.length}건 · 수량 합계 ${sum.toLocaleString()}</span></div>`;
+    let day='';
+    h+=all.map(({m,e,k})=>{const d=dayOf(e.at),tot=e.items.reduce((s,it)=>s+(+it.qty||0),0);let hd='';
+      if(d!==day){day=d;const n=all.filter(x=>dayOf(x.e.at)===d).length;hd=`<div class="day-h">${esc(d.replace(/-/g,'/'))} <span>${n}건</span></div>`;}
+      return hd+`<div class="rec ${e.ok?'ok':'wait'}"><div class="hd"><input type="checkbox" class="ck" data-sel="${esc(k)}" ${REC.sel.has(k)?'checked':''}><span class="badge ${m==='out'?'b-out':'b-in'}">${m==='out'?'출고':'입고'}</span><div class="nm">${esc(e.client)}</div>
+        ${m==='out'?(e.chk&&e.chk.done?'<span class="badge b-chk">검수 완료</span>':'<span class="badge b-wait" style="background:#f2f4f7;color:#667085">검수 전</span>'):''}<span class="badge ${e.ok?'b-ok':'b-wait'}">${e.ok?'승인':'승인 대기'}</span></div>
+        <div class="meta">${esc(String(e.at).slice(11,16))}${e.byName?' · ✍️ '+esc(e.byName):''}${e.vehicle?' · 🚛 '+esc(e.vehicle):''}${e.editedAt?' · 수정 '+esc(String(e.editedAt).slice(5,16))+(e.editedByName?' '+esc(e.editedByName):''):''}</div>
+        <div class="its">${e.items.map((it,i)=>{const sq=shipQty(m,e,i);return `${esc(it.name)} <b>${sq.toLocaleString()}</b>${sq!==it.qty?` <s style="color:var(--sub)">${it.qty}</s>`:''}${it.layDate?` <span style="color:var(--sub)">(${esc(it.layDate)})</span>`:''}`;}).join(' · ')} <span style="color:var(--sub)">· 합계 ${tot.toLocaleString()}</span></div>
+        <div class="acts"><button class="btn sm" data-edit="${esc(k)}">✏️ 수정</button><button class="btn sm ${e.ok?'':'ok'}" data-ok="${esc(k)}">${e.ok?'승인 취소':'✅ 승인'}</button><button class="btn sm red" data-del="${esc(k)}">🗑 삭제</button></div></div>`;}).join('');
+    if(REC.sel.size)h+=`<div class="bar"><b>${REC.sel.size}건 선택됨</b><button class="btn sm ok" id="rOkSel">✅ 승인</button><button class="btn sm" id="rUnSel">승인 취소</button><button class="btn sm red" id="rDelSel">🗑 삭제</button></div>`;
+  }
+  h+=`<div class="box"><h2>💾 백업 · 🧹 정리</h2><div class="row"><button class="btn" id="bkBtn">💾 백업 받기</button><button class="btn red" id="pBtn" style="flex:1">위 기간 기록 모두 지우기</button></div>
+    <div id="pStatus" class="status"></div>
+    <p class="note">• <b>위에서 고른 기간·종류</b>의 기록을 한 번에 지워요. 지우기 전에 꼭 <b>💾 백업</b>을 받아 두세요.<br>• 승인된 기록도 같이 지워져요. 지운 내용은 [변경 기록]과 직원 활동 기록에 남아요.</p></div>`;
+  $('app').innerHTML=h;
+  const okDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v);
+  $('rFrom').onchange=e=>{if(okDate(e.target.value)){REC.from=e.target.value;if(REC.to<REC.from)REC.to=REC.from;}REC.sel.clear();renderRec();};
+  $('rTo').onchange=e=>{if(okDate(e.target.value)){REC.to=e.target.value;if(REC.from>REC.to)REC.from=REC.to;}REC.sel.clear();renderRec();};
+  $('rQuick').onclick=e=>{const q=e.target.dataset.q;if(q===undefined)return;const t=localToday();
+    if(q==='all'){const ds=D.out.concat(D.in).map(x=>dayOf(x.at)).sort();REC.from=ds[0]||t;REC.to=ds[ds.length-1]>t?ds[ds.length-1]:t;}
+    else if(q==='1'){REC.from=REC.to=addDays(t,-1);}else{REC.from=addDays(t,-(+q));REC.to=t;}REC.sel.clear();renderRec();};
+  $('app').querySelectorAll('[data-day]').forEach(a=>a.onclick=ev=>{ev.preventDefault();if(okDate(a.dataset.day)){REC.from=REC.to=a.dataset.day;}REC.sel.clear();renderRec();});
+  $('app').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{REC.m=b.dataset.m;REC.sel.clear();renderRec();});
+  $('rSt').onclick=e=>{const v=e.target.dataset.st;if(!v)return;REC.st=v;REC.sel.clear();renderRec();};
+  let qt;$('rQ').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{REC.q=e.target.value;renderRec();const i=$('rQ');i.focus();i.setSelectionRange(i.value.length,i.value.length);},300);};
+  const find=k=>{const [m,id]=k.split('|');return{m,e:D[m].find(x=>x.id===id)};};
+  const all2=$('rAll');if(all2)all2.onchange=()=>{if(all2.checked)all.forEach(x=>REC.sel.add(x.k));else REC.sel.clear();renderRec();};
+  $('app').querySelectorAll('[data-sel]').forEach(c=>c.onchange=()=>{c.checked?REC.sel.add(c.dataset.sel):REC.sel.delete(c.dataset.sel);renderRec();});
+  $('app').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const {m,e}=find(b.dataset.edit);openEdit(m,e);});
+  $('app').querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const {m,e}=find(b.dataset.ok);
+    try{apply(await api('approve',{m,id:e.id,ok:!e.ok}));toast(e.ok?'승인을 취소했어요':'✅ 승인했어요');renderRec();}catch(er){toast(er.message);}});
+  $('app').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const {m,e}=find(b.dataset.del);
+    if(!confirm(`'${e.client}' ${ML[m]} 기록을 삭제할까요?${e.ok?'\n(승인된 기록이에요)':''}`))return;
+    try{apply(await api('delete',{m,id:e.id}));toast('🗑 삭제했어요');renderRec();}catch(er){toast(er.message);}});
+  const many=async(fn,label)=>{const ks=[...REC.sel];let n=0;for(const k of ks){const {m,e}=find(k);if(!e)continue;try{const r=await fn(m,e);if(r){apply(r);n++;}}catch(er){toast(er.message);break;}}REC.sel.clear();toast(`${label} ${n}건`);renderRec();};
+  const ds=$('rDelSel');if(ds)ds.onclick=()=>{if(confirm(`선택한 ${REC.sel.size}건을 삭제할까요?`))many((m,e)=>api('delete',{m,id:e.id}),'🗑 삭제');};
+  const os=$('rOkSel');if(os)os.onclick=()=>many((m,e)=>e.ok?null:api('approve',{m,id:e.id,ok:true}),'✅ 승인');
+  const us=$('rUnSel');if(us)us.onclick=()=>many((m,e)=>e.ok?api('approve',{m,id:e.id,ok:false}):null,'↩ 승인 취소');
+  $('bkBtn').onclick=downloadBackup;
+  $('pBtn').onclick=async()=>{const tgt=all.map(x=>[x.m,x.e.id]);const st=$('pStatus');
+    if(!tgt.length){st.className='status warn';st.textContent='지울 기록이 없어요.';return;}
+    const word=prompt(`${REC.from} ~ ${REC.to} (${REC.m==='all'?'출고+입고':ML[REC.m]}) 기록 ${tgt.length}건을 지웁니다.\n정말 지우려면 아래 칸에 '삭제' 라고 써 주세요.`);
+    if(word!=='삭제'){toast('취소했어요');return;}
+    const n=await bulkDelete(null,tgt,st);renderRec();const s2=$('pStatus');s2.className='status ok';s2.textContent=`✅ ${n}건을 지웠어요`;};
+}
+function addDays(d,n){const t=new Date(d+'T00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());}
+async function bulkDelete(m,ids,st){
+  const list=ids.map(x=>Array.isArray(x)?x:[m,x]);let n=0;
+  for(const [mm,id] of list){try{apply(await api('delete',{m:mm,id}));n++;if(st){st.className='status warn';st.textContent=`지우는 중… ${n}/${list.length}`;}}catch(e){toast(e.message);break;}}
+  if(st){st.className='status ok';st.textContent=`✅ ${n}건 지웠어요`;}toast(`🗑 ${n}건 삭제했어요`);return n;
+}
+async function downloadBackup(){
+  try{const j=await api('backup');const blob=new Blob([JSON.stringify(j.data,null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='egg-backup-'+localToday()+'.json';document.body.appendChild(a);a.click();a.remove();
+    toast('💾 백업 파일을 받았어요');}catch(e){toast(e.message);}
+}
+/* 한 건 수정 (관리자는 날짜·시간도 바꿀 수 있어요) */
+function openEdit(m,e){
+  const items=e.items.map(it=>Object.assign({},it));
+  const md=document.createElement('div');md.className='modal';
+  const draw=()=>{md.querySelector('#eItems').innerHTML=items.map((it,i)=>`<div class="qrow"><div><b>${esc(it.name)}</b>${it.layDate?` <span class="note">(${esc(it.layDate)})</span>`:''}</div>
+      <div class="qty"><button data-d="${i}" data-v="-1">−</button><input data-q="${i}" inputmode="numeric" value="${it.qty}"><button data-d="${i}" data-v="1">＋</button><button data-rm="${i}" style="color:var(--bad)">✕</button></div></div>`).join('')||'<div class="empty">품목이 없어요</div>';};
+  const at=String(e.at||'');
+  md.innerHTML=`<div class="sheet"><h3>✏️ ${ML[m]} 기록 수정</h3><p class="note">${e.byName?'작성 '+esc(e.byName)+' · ':''}${e.ok?'✅ 승인된 기록':'⏳ 승인 대기'}${m==='out'?(e.chk&&e.chk.done?' · 🔍 검수 완료':' · 검수 전'):''}</p>
+    <div class="row" style="flex-wrap:nowrap;margin-top:8px"><div style="flex:1.3"><label class="f" style="margin-top:0">날짜</label><input type="date" id="eDate" value="${esc(at.slice(0,10))}" style="width:100%"></div><div style="flex:1"><label class="f" style="margin-top:0">시간</label><input type="time" id="eTime" value="${esc(at.slice(11,16))}" style="width:100%"></div></div>
+    <label class="f">${m==='out'?'거래처':'농가·농장'}</label><input id="eClient" value="${esc(e.client)}" style="width:100%">
+    <label class="f">차량</label><select id="eVeh" style="width:100%"><option value="">선택 안 함</option>${(D.vehicles||[]).concat(e.vehicle&&!(D.vehicles||[]).includes(e.vehicle)?[e.vehicle]:[]).map(v=>`<option ${v===e.vehicle?'selected':''}>${esc(v)}</option>`).join('')}</select>
+    <label class="f">품목과 수량</label><div id="eItems"></div>
+    <div class="row" style="margin-top:8px"><select id="eAdd" style="flex:1"><option value="">＋ 품목 추가…</option>${menuOf(m).map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></div>
+    ${m==='out'&&e.chk&&e.chk.done?'<p class="note" style="color:var(--warn)">⚠️ 검수가 끝난 출고예요. 품목·수량을 바꾸면 검수를 다시 해야 해요. (날짜·거래처·차량만 바꾸면 검수가 그대로 남아요)</p>':''}
+    <div id="eStatus" class="status"></div>
+    <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button class="btn" id="eCancel" style="flex:1">닫기</button><button class="btn pri" id="eSave" style="flex:1.4">저장</button></div></div>`;
+  document.body.appendChild(md);draw();
+  let dirty=false;const mark=()=>{dirty=true;const s=md.querySelector('#eStatus');s.className='status warn';s.textContent='✏️ 바뀐 내용이 있어요. [저장]을 눌러 주세요.';};
+  md.querySelector('#eItems').onclick=ev=>{const t=ev.target;
+    if(t.dataset.d!==undefined){const it=items[+t.dataset.d];it.qty=Math.max(0,(+it.qty||0)+(+t.dataset.v));draw();mark();}
+    if(t.dataset.rm!==undefined){items.splice(+t.dataset.rm,1);draw();mark();}};
+  md.querySelector('#eItems').oninput=ev=>{const i=ev.target.dataset.q;if(i!==undefined){items[+i].qty=Math.max(0,parseInt(ev.target.value.replace(/\D/g,''),10)||0);mark();}};
+  md.querySelector('#eAdd').onchange=ev=>{const n=ev.target.value;if(!n)return;const ex=items.find(x=>x.name===n&&!x.layDate);if(ex)ex.qty++;else items.push({name:n,qty:1});ev.target.value='';draw();mark();};
+  ['eClient','eDate','eTime'].forEach(id=>md.querySelector('#'+id).oninput=mark);md.querySelector('#eVeh').onchange=mark;
+  const close=()=>{if(dirty&&!confirm('저장하지 않은 내용이 있어요. 닫을까요?'))return;md.remove();};
+  md.onclick=ev=>{if(ev.target===md)close();};md.querySelector('#eCancel').onclick=close;
+  md.querySelector('#eSave').onclick=async()=>{const s=md.querySelector('#eStatus');
+    const keep=items.filter(it=>(+it.qty||0)>0);if(!keep.length){s.className='status err';s.textContent='수량이 있는 품목이 하나도 없어요. 지우려면 [삭제]를 써 주세요.';return;}
+    const d=md.querySelector('#eDate').value,t=md.querySelector('#eTime').value||'00:00';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){s.className='status err';s.textContent='날짜를 골라 주세요.';return;}
+    const entry={client:md.querySelector('#eClient').value.trim()||e.client,items:keep,vehicle:md.querySelector('#eVeh').value};
+    try{apply(await api('update',{m,id:e.id,entry,at:d+' '+t}));md.remove();toast('✅ 수정했어요');
+      if(d<REC.from||d>REC.to){toast(`✅ 수정했어요 · 날짜가 ${d}로 바뀌어 목록에서 빠졌어요`);}renderRec();}
+    catch(er){s.className='status err';s.textContent='❌ 저장 안 됨: '+er.message;}};
+}
+
+/* =========================== ⚖️ 재고 =========================== */
+/* 재고 칸: 왕란·특란·대란 × 원란·포장 6칸 + 제품(개) — 재고 화면(egg-stock)과 같은 규칙 */
+const BIG=['왕란(원란)','특란(원란)','대란(원란)','왕란(포장)','특란(포장)','대란(포장)'];
+const LEGACY={'왕란':'왕란(원란)','특란':'특란(원란)','대란':'대란(원란)'};
+const alias=g=>LEGACY[g]||g;
+function autoSlot(m,n,it){if(m==='in'){let r=/^(왕란|특란|대란)\(포장\)$/.exec(n);if(r)return r[1]+'(포장)';r=/^(왕란|특란|대란)$/.exec(n);if(r)return r[1]+'(원란)';
+    return (it&&it.group)?alias(it.group):String(n).replace(/\(포장\)$/,'');}
+  const r=/^(왕란|특란|대란)\d+구/.exec(n);return r?r[1]+'(원란)':'P';}
+function slotOf(m,n){const it=menuOf(m).find(x=>x.name===n);if(it&&it.stock)return it.stock==='-'?'':it.stock;return autoSlot(m,n,it);}
+function calcStock(){
+  const td=localToday(),B={};BIG.forEach(k=>B[k]={name:k,inOk:0,outOk:0,inWait:0,outWait:0,adj:0});
+  const g=k=>B[k]||(B[k]={name:k,inOk:0,outOk:0,inWait:0,outWait:0,adj:0});
+  ['in','out'].forEach(m=>D[m].forEach(e=>e.items.forEach((it,i)=>{const sl=slotOf(m,it.name);if(!sl||sl==='P')return;const eggs=shipQty(m,e,i)*itemInfo(m,it.name).eggs,x=g(sl);
+    if(m==='in'){if(e.ok)x.inOk+=eggs;else x.inWait+=eggs;}else{if(e.ok)x.outOk+=eggs;else x.outWait+=eggs;}})));
+  (D.adjust||[]).forEach(a=>{if(String(a.group).startsWith('P:'))return;g(alias(a.group)).adj+=(+a.delta||0);});
+  const big=Object.values(B).map(x=>{x.stock=x.inOk-x.outOk+x.adj;return x;}).filter(x=>BIG.includes(x.name)||x.stock||x.inOk||x.outOk||x.adj);
+  const P={},pg=n=>P[n]||(P[n]={name:n,adj:0,out:0,wait:0});
+  menuOf('out').forEach(x=>{if(slotOf('out',x.name)==='P')pg(x.name);});
+  D.out.forEach(e=>e.items.forEach((it,i)=>{if(slotOf('out',it.name)!=='P')return;const x=pg(it.name),q=shipQty('out',e,i);if(e.ok&&e.chk&&e.chk.done)x.out+=q;else x.wait+=q;}));
+  (D.adjust||[]).forEach(a=>{if(String(a.group).startsWith('P:'))pg(String(a.group).slice(2)).adj+=(+a.delta||0);});
+  Object.values(P).forEach(x=>x.stock=x.adj-x.out);
+  return{big,prod:Object.values(P)};
+}
+function renderStock(){
+  const {big,prod}=calcStock();
+  let h=`<div class="box"><h2>🥚 원란 · 포장 재고 <span class="note" style="margin:0">승인된 입고 − 출고 + 맞추기 · 판</span></h2>
+    ${big.map(x=>`<div class="stk"><div><b>${esc(x.name)}</b><small>입고 ${pan(x.inOk)} · 출고 ${pan(x.outOk)}${x.adj?` · 맞추기 ${x.adj>0?'+':''}${pan(x.adj)}`:''}${x.inWait||x.outWait?` · 대기 입고 ${pan(x.inWait)} / 출고 ${pan(x.outWait)}`:''}</small></div>
+      <div class="v" style="color:${x.stock<0?'var(--bad)':'inherit'}">${pan(x.stock)}<span style="font-size:12px;color:var(--sub)">판</span></div>
+      <button class="btn sm" data-fix="${esc(x.name)}">맞추기</button></div>`).join('')}</div>
+  <div class="box"><h2>📦 제품 재고 <span class="note" style="margin:0">개 · 출고 검수 완료+승인 시 빠짐</span></h2>
+    ${prod.length?prod.map(x=>`<div class="stk"><div><b>${esc(x.name)}</b><small>적은 합계 ${x.adj.toLocaleString()} · 나감 ${x.out.toLocaleString()}${x.wait?` · 주문 대기 ${x.wait.toLocaleString()}`:''}</small></div>
+      <div class="v" style="color:${x.stock<=0?'var(--bad)':'inherit'}">${x.stock.toLocaleString()}<span style="font-size:12px;color:var(--sub)">개</span></div>
+      <button class="btn sm" data-pfix="${esc(x.name)}">적기</button></div>`).join(''):'<div class="empty">제품이 없어요. [🧺 품목]에서 재고 칸을 \'제품\'으로 정하면 나와요.</div>'}</div>
+  <div class="box"><h2>⚖️ 재고 맞추기 기록</h2>${(D.adjust||[]).length?[...D.adjust].reverse().map(a=>{const p=String(a.group).startsWith('P:');
+      return `<div class="stk"><div><b>${p?'📦 '+esc(String(a.group).slice(2)):esc(alias(a.group))} <span style="color:${a.delta<0?'var(--bad)':'var(--ok)'}">${a.delta>0?'+':''}${p?(+a.delta).toLocaleString()+'개':pan(a.delta)+'판'}</span></b><small>${esc(a.at)}${a.note?' · '+esc(a.note):''}</small></div><span></span><button class="btn sm red" data-adel="${esc(a.id)}">지우기</button></div>`;}).join(''):'<div class="empty">아직 맞추기 기록이 없어요</div>'}
+  <p class="note">• 창고에서 실제로 센 수량과 화면 재고가 다를 때 [맞추기]·[적기]를 눌러 실제 수량을 넣으면, 차이만큼 자동으로 기록돼요.</p></div>`;
+  $('app').innerHTML=h;
+  $('app').querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>openFix(big.find(x=>x.name===b.dataset.fix),false));
+  $('app').querySelectorAll('[data-pfix]').forEach(b=>b.onclick=()=>openFix(prod.find(x=>x.name===b.dataset.pfix),true));
+  $('app').querySelectorAll('[data-adel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 맞추기 기록을 지울까요? (재고가 그만큼 되돌아가요)'))return;
+    try{apply(await api('deladjust',{id:b.dataset.adel}));toast('지웠어요');renderStock();}catch(e){toast(e.message);}});
+}
+function openFix(x,isProd){
+  const md=document.createElement('div');md.className='modal';const cur=isProd?`${x.stock.toLocaleString()}개`:`${pan(x.stock)}판 (${x.stock.toLocaleString()}알)`;
+  md.innerHTML=`<div class="sheet"><h3>${isProd?'📦':'⚖️'} ${esc(x.name)} ${isProd?'재고 적기':'재고 맞추기'}</h3><p class="note">지금 화면 재고: <b>${cur}</b></p>
+    <div class="seg" id="fMode" style="margin-top:10px"><button class="on" data-k="real">실제 센 수량</button><button data-k="delta">${isProd?'들어온·뺄 개수 (±)':'더하기·빼기'}</button></div>
+    <label class="f" id="fLb">창고에 실제로 있는 수량</label><div class="row" style="flex-wrap:nowrap"><input id="fVal" inputmode="decimal" placeholder="${isProd?'예: 50':'예: 120'}" style="flex:1">
+    ${isProd?'<b style="align-self:center">개</b>':'<div class="seg" id="fUnit"><button class="on" data-u="pan">판</button><button data-u="egg">알</button></div>'}</div>
+    <p class="note" id="fCalc"></p>
+    <label class="f">메모</label><input id="fNote" placeholder="${isProd?'예: 숲속농장에서 50개 받음':'예: 월말 재고 조사, 파란 폐기'}" style="width:100%" maxlength="100">
+    <div id="fStatus" class="status"></div>
+    <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button class="btn" id="fCancel" style="flex:1">닫기</button><button class="btn pri" id="fSave" style="flex:1.4">저장</button></div></div>`;
+  document.body.appendChild(md);
+  let mode='real',unit=isProd?'one':'pan';
+  const calc=()=>{const v=parseFloat(md.querySelector('#fVal').value);if(isNaN(v)){md.querySelector('#fCalc').textContent='';return null;}
+    const n=Math.round(unit==='pan'?v*30:v);const delta=mode==='real'?n-x.stock:n;const fmt=k=>isProd?`${k.toLocaleString()}개`:`${pan(k)}판 (${k.toLocaleString()}알)`;
+    md.querySelector('#fCalc').innerHTML=delta===0?'차이가 없어요':`→ <b style="color:${delta<0?'var(--bad)':'var(--ok)'}">${delta>0?'+':''}${fmt(delta)}</b> 기록해요. 그러면 재고: <b>${fmt(x.stock+delta)}</b>`;return delta;};
+  md.querySelector('#fMode').onclick=e=>{const k=e.target.dataset.k;if(!k)return;mode=k;md.querySelectorAll('#fMode button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));md.querySelector('#fLb').textContent=k==='real'?'창고에 실제로 있는 수량':'더할 수량 (빼려면 앞에 -)';calc();};
+  const fu=md.querySelector('#fUnit');if(fu)fu.onclick=e=>{const u=e.target.dataset.u;if(!u)return;unit=u;md.querySelectorAll('#fUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));calc();};
+  md.querySelector('#fVal').oninput=calc;
+  md.querySelector('#fCancel').onclick=()=>md.remove();md.onclick=e=>{if(e.target===md)md.remove();};
+  md.querySelector('#fSave').onclick=async()=>{const d=calc(),s=md.querySelector('#fStatus');if(d===null||d===0){s.className='status err';s.textContent='수량을 넣어 주세요 (차이가 없으면 적을 필요 없어요)';return;}
+    try{apply(await api('adjust',{group:isProd?'P:'+x.name:x.name,delta:d,note:md.querySelector('#fNote').value.trim()||(mode==='real'?'실제 수량으로 맞춤':'')}));md.remove();toast('✅ 저장했어요');renderStock();}catch(e){s.className='status err';s.textContent='❌ '+e.message;}};
+  setTimeout(()=>md.querySelector('#fVal').focus(),50);
+}
+
+/* =========================== 🧺 품목 =========================== */
+let MED={m:'out',list:null,dirty:false};
+const SLOTS=[['','자동 (이름으로)'],['왕란(원란)','왕란 원란'],['특란(원란)','특란 원란'],['대란(원란)','대란 원란'],['왕란(포장)','왕란 포장'],['특란(포장)','특란 포장'],['대란(포장)','대란 포장'],['P','📦 제품 (개)'],['-','재고 안 셈']];
+function slotLabel(v){const s=SLOTS.find(x=>x[0]===v);return s?s[1]:v;}
+function renderMenu(){
+  if(!MED.list)MED.list=menuOf(MED.m).map(x=>({orig:x.name,name:x.name,eggs:itemInfo(MED.m,x.name).eggs,group:x.group,stock:x.stock||'',btns:x.btns}));
+  const broken=['out','in'].flatMap(m=>menuOf(m).filter(x=>x.eggs!=null&&+x.eggs===0&&defEggs(m,x.name)>0).map(x=>ML[m]+' '+x.name));
+  let h=`${broken.length?`<div class="box" style="border-color:#f59e0b;background:#fffbeb"><h2 style="color:#b45309">⚠️ 알 수가 0으로 저장된 품목이 있어요</h2><p class="note" style="color:#92400e">${esc(broken.slice(0,8).join(', '))}${broken.length>8?' 외 '+(broken.length-8)+'개':''}<br>이대로면 입고·출고해도 재고에 잡히지 않아요.</p><button class="btn pri" id="mFix" style="width:100%;margin-top:8px">기본값으로 채우기 (입고 1개=30알, 출고 30구=30알…)</button></div>`:''}
+  <div class="box"><h2>품목 버튼 관리<div class="seg"><button class="${MED.m==='out'?'on':''}" data-mm="out">🚚 출고</button><button class="${MED.m==='in'?'on':''}" data-mm="in">📥 입고</button></div></h2>
+    <div id="mList"></div>
+    <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="mNew" placeholder="새 품목 이름 (예: 왕란15구)" style="flex:1" maxlength="40"><button class="btn" id="mAdd">추가</button></div>
+    <div id="mStatus" class="status"></div>
+    <button class="btn pri" id="mSave" style="width:100%;margin-top:10px">${ML[MED.m]} 품목 저장</button>
+    <p class="note">• ▲▼ 로 버튼 순서를 바꿔요.<br>• <b>1개=알</b>: 1개가 계란 몇 알인지. <b>재고 칸</b>: 이 품목이 재고 화면 어느 칸에 들어가는지 (원란 3칸·포장 3칸·📦 제품).<br>• '자동'이면 이름으로 정해요: 왕란·특란·대란 → 원란, '(포장)' → 포장, 숲속10구 같은 것 → 제품.<br>• 이름을 바꾸면 지난 기록의 품목 이름도 같이 바뀌어요.</p></div>`;
+  $('app').innerHTML=h;mDraw();
+  const fx=$('mFix');if(fx)fx.onclick=fixEggs;
+  $('app').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{if(MED.dirty&&!confirm('저장하지 않은 내용이 있어요. 바꿀까요?'))return;MED={m:b.dataset.mm,list:null,dirty:false};renderMenu();});
+  const mark=()=>{MED.dirty=true;const s=$('mStatus');s.className='status warn';s.textContent='✏️ 바뀐 내용이 있어요. [품목 저장]을 눌러 주세요.';};
+  $('mList').oninput=e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i===undefined)return;MED.list[i][k]=k==='eggs'?Math.max(0,parseInt(e.target.value,10)||0):e.target.value;mark();if(k==='stock'||k==='name')mDrawHints();};
+  $('mList').onchange=$('mList').oninput;
+  $('mList').onclick=e=>{const t=e.target;if(t.dataset.up!==undefined){const i=+t.dataset.up;if(i>0){[MED.list[i-1],MED.list[i]]=[MED.list[i],MED.list[i-1]];mDraw();mark();}}
+    if(t.dataset.dn!==undefined){const i=+t.dataset.dn;if(i<MED.list.length-1){[MED.list[i+1],MED.list[i]]=[MED.list[i],MED.list[i+1]];mDraw();mark();}}
+    if(t.dataset.rm!==undefined){const i=+t.dataset.rm;if(confirm(`'${MED.list[i].name}' 품목 버튼을 지울까요?`)){MED.list.splice(i,1);mDraw();mark();}}};
+  $('mAdd').onclick=()=>{const n=$('mNew').value.trim();if(!n)return;if(MED.list.some(x=>x.name===n)){toast('이미 있는 품목이에요');return;}
+    MED.list.push({orig:'',name:n,eggs:defEggs(MED.m,n),stock:''});$('mNew').value='';mDraw();mark();};
+  $('mNew').onkeydown=e=>{if(e.key==='Enter')$('mAdd').click();};
+  $('mSave').onclick=saveMenu;
+}
+function mDraw(){
+  $('mList').innerHTML=MED.list.map((x,i)=>`<div class="it"><div class="mv"><button data-up="${i}">▲</button><button data-dn="${i}">▼</button></div>
+    <input class="nm" data-i="${i}" data-k="name" value="${esc(x.name)}" maxlength="40"><button class="btn sm red rm" data-rm="${i}">✕</button>
+    <div class="ex"><span>1개 =</span><input data-i="${i}" data-k="eggs" inputmode="numeric" value="${x.eggs}"><span>알 · 재고 칸</span><select data-i="${i}" data-k="stock">${SLOTS.map(([v,l])=>`<option value="${v}" ${(x.stock||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="hint" data-hint="${i}"></div></div>`).join('')||'<div class="empty">품목이 없어요</div>';mDrawHints();
+}
+function mDrawHints(){MED.list.forEach((x,i)=>{const el=document.querySelector(`[data-hint="${i}"]`);if(!el)return;const v=x.stock||autoSlot(MED.m,x.name,x);el.textContent=x.stock?'':`→ 자동: ${slotLabel(v)||'재고 안 셈'}`;});}
+async function saveMenu(){
+  const names=MED.list.map(x=>x.name.trim());if(names.some(n=>!n)){toast('이름이 빈 품목이 있어요');return;}if(new Set(names).size!==names.length){toast('같은 이름의 품목이 있어요');return;}
+  // 고친 구분(출고 또는 입고)만 보내고, 다른 구분은 저장돼 있던 그대로 (예전에는 여기서 알 수가 지워지는 문제가 있었어요)
+  const cfg={};['out','in'].forEach(m=>{if(D.menu&&Array.isArray(D.menu[m])&&D.menu[m].length)cfg[m]=D.menu[m].map(x=>Object.assign({},x));});
+  cfg[MED.m]=MED.list.map(x=>{const o={name:x.name.trim(),eggs:+x.eggs||0};if(x.group!=null&&x.group!=='')o.group=x.group;if(x.stock)o.stock=x.stock;if(x.btns)o.btns=x.btns;return o;});
+  const pairs=MED.list.filter(x=>x.orig&&x.orig!==x.name.trim()).map(x=>[x.orig,x.name.trim()]);
+  const b=$('mSave'),s=$('mStatus');b.disabled=true;b.textContent='저장 중…';
+  try{apply(await api('setmenu',{menu:cfg}));let n=0;if(pairs.length){const j=await api('renameitem',{m:MED.m,pairs});apply(j);n=j.renamed||0;}
+    MED={m:MED.m,list:null,dirty:false};renderMenu();const s2=$('mStatus');s2.className='status ok';s2.textContent=`✅ 저장 완료! ${ML[MED.m]} 품목 ${cfg[MED.m].length}개${pairs.length?` · 이름 바뀐 지난 기록 ${n}곳`:''}`;toast('✅ 품목을 저장했어요');}
+  catch(e){s.className='status err';s.textContent='❌ 저장 안 됨: '+e.message;b.disabled=false;b.textContent=ML[MED.m]+' 품목 저장';}
+}
+async function fixEggs(){
+  const cfg={};['out','in'].forEach(m=>{const src=(D.menu&&Array.isArray(D.menu[m])&&D.menu[m].length)?D.menu[m]:null;if(!src)return;
+    cfg[m]=src.map(x=>{const o=Object.assign({},x);if(+o.eggs===0&&defEggs(m,o.name)>0)o.eggs=defEggs(m,o.name);if(m==='in'&&o.group==='')delete o.group;return o;});});
+  try{apply(await api('setmenu',{menu:cfg}));MED={m:MED.m,list:null,dirty:false};renderMenu();toast('✅ 기본값으로 채웠어요. 이제 재고에 잡혀요');}catch(e){toast(e.message);}
+}
+
+/* =========================== 🎨 디자인 =========================== */
+const DDEF={font:'pretendard',size:100,accent:'',header:'',thBg:'',thFg:'',stripe:false,title:'',links:[]};
+let DS=null,DS_DIRTY=false;
+const ACCENTS=['','#0b57d0','#0066ff','#03a84e','#6941c6','#d97706','#dc2626','#0f766e','#111827'];
+const HEADS=['','#ffffff','#f8fafc','#eef4ff','#ecfdf3','#fff7ed','#1f2937','#0b3d91'];
+const THS=['','#f1f5f9','#e8f0fe','#dcfce7','#fef3c7','#1f2937','#0b57d0'];
+function dsInit(){if(!DS)DS=Object.assign({},DDEF,DESIGN||{},{links:((DESIGN&&DESIGN.links)||[]).map(l=>Object.assign({},l))});}
+function sw(list,key){return `<div class="sw">${list.map(c=>`<button data-sw="${key}" data-c="${c}" class="${(DS[key]||'')===c?'on':''}" style="background:${c||'conic-gradient(#ddd 0 25%,#fff 0 50%,#ddd 0 75%,#fff 0)'}" title="${c||'기본'}" aria-label="${c||'기본 색'}"></button>`).join('')}<input type="color" data-pick="${key}" value="${DS[key]||'#ffffff'}" aria-label="직접 고르기"></div>`;}
+function renderDesign(){
+  dsInit();
+  let h=`<div class="box"><h2>🎨 화면 디자인 <span class="note" style="margin:0">바꾸면 이 화면에 바로 미리 보여요</span></h2>
+    <label class="f">글꼴</label><div class="seg" id="dFont">${[['pretendard','프리텐다드 (기본)'],['system','폰 기본 글꼴'],['noto','본고딕'],['nanum','나눔고딕'],['gowun','고운돋움']].map(([k,l])=>`<button data-font="${k}" class="${DS.font===k?'on':''}">${l}</button>`).join('')}</div>
+    <label class="f">글자 크기 <b id="dSizeV">${DS.size}%</b></label><input type="range" id="dSize" min="85" max="130" step="5" value="${DS.size}" style="width:100%">
+    <label class="f">강조색 (버튼·선택 표시)</label>${sw(ACCENTS,'accent')}
+    <label class="f">헤더(맨 위 줄) 배경색 <span class="note" style="margin:0">밝은 화면일 때</span></label>${sw(HEADS,'header')}
+    <label class="f">표 머리줄 배경색</label>${sw(THS,'thBg')}
+    <label class="f">표 머리줄 글자색</label>${sw(['','#101828','#ffffff','#0b57d0'],'thFg')}
+    <label class="row" style="margin-top:12px;font-weight:900;font-size:14px;flex-wrap:nowrap"><input type="checkbox" id="dStripe" class="ck" ${DS.stripe?'checked':''}>표 줄마다 번갈아 옅은 색 (읽기 쉽게)</label>
+    <label class="f">회사 이름 <span class="note" style="margin:0">(브라우저 탭·홈 화면 이름 앞에)</span></label><input id="dTitle" value="${esc(DS.title)}" maxlength="30" placeholder="예: 하람계란" style="width:100%">
+    <div class="pv"><div class="note" style="margin:0 0 6px">미리보기</div><div class="ph nv"><span class="nv-logo" style="width:30px;height:30px"></span><b style="flex:1">${esc(DS.title||'계란 입출고')}</b></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri">강조 버튼</button><button class="btn">보통 버튼</button></div>
+      <table><thead><tr><th>품목</th><th>수량</th><th>판</th></tr></thead><tbody><tr><td>왕란30구</td><td>20</td><td>20</td></tr><tr><td>특란30구</td><td>15</td><td>15</td></tr><tr><td>대란30구</td><td>8</td><td>8</td></tr></tbody></table></div>
+    <div id="dStatus" class="status"></div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="btn" id="dReset" style="flex:1">기본값으로</button><button class="btn pri" id="dSave" style="flex:1.6">디자인 저장 (모든 폰에 적용)</button></div>
+    <p class="note">• 저장하면 <b>모든 직원 폰</b>에 적용돼요. (다음에 페이지를 열 때)<br>• 마음에 안 들면 [기본값으로] → 저장하면 처음 모습으로 돌아가요.</p></div>`;
+  $('app').innerHTML=h;bindDesign();window.eggApplyDesign&&eggApplyDesign(DS);
+}
+function dsMark(){DS_DIRTY=true;window.eggApplyDesign&&eggApplyDesign(DS);const s=$('dStatus');if(s){s.className='status warn';s.textContent='👀 미리보기 중이에요. [디자인 저장]을 눌러야 모든 폰에 적용돼요.';}}
+function bindDesign(){
+  $('dFont').onclick=e=>{const f=e.target.dataset.font;if(!f)return;DS.font=f;$('dFont').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.font===f));dsMark();};
+  $('dSize').oninput=e=>{DS.size=+e.target.value;$('dSizeV').textContent=DS.size+'%';dsMark();};
+  $('app').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{DS[b.dataset.sw]=b.dataset.c;$('app').querySelectorAll(`[data-sw="${b.dataset.sw}"]`).forEach(x=>x.classList.toggle('on',x===b));dsMark();});
+  $('app').querySelectorAll('[data-pick]').forEach(p=>p.oninput=()=>{DS[p.dataset.pick]=p.value;$('app').querySelectorAll(`[data-sw="${p.dataset.pick}"]`).forEach(x=>x.classList.remove('on'));dsMark();});
+  $('dStripe').onchange=e=>{DS.stripe=e.target.checked;dsMark();};
+  $('dTitle').oninput=e=>{DS.title=e.target.value;DS_DIRTY=true;dsMark();};
+  $('dReset').onclick=()=>{DS=Object.assign({},DDEF,{links:DS.links});renderDesign();dsMark();};
+  $('dSave').onclick=()=>saveDesign('dStatus','dSave');
+}
+async function saveDesign(stId,btnId){
+  const b=$(btnId),s=$(stId);b.disabled=true;
+  try{const j=await api('setdesign',{design:DS});DESIGN=j.design;DS=null;DS_DIRTY=false;try{localStorage.setItem('egg_design',JSON.stringify(DESIGN));}catch(e){}
+    window.eggApplyDesign&&eggApplyDesign(DESIGN);render();const s2=$(stId);s2.className='status ok';s2.textContent='✅ 저장 완료! 모든 폰에 적용돼요.';toast('✅ 저장했어요');}
+  catch(e){s.className='status err';s.textContent='❌ 저장 안 됨: '+e.message;b.disabled=false;}
+}
+
+/* =========================== 🔗 링크 =========================== */
+function renderLinks(){
+  dsInit();
+  let h=`<div class="box"><h2>🔗 더보기 메뉴 바로가기</h2><div id="lList"></div>
+    <button class="btn" id="lAdd" style="width:100%;margin-top:6px">＋ 링크 추가</button>
+    <div id="lStatus" class="status"></div>
+    <button class="btn pri" id="lSave" style="width:100%;margin-top:10px">링크 저장 (모든 폰에 적용)</button>
+    <p class="note">• 아래 [더보기]를 누르면 이 링크들이 나와요. (최대 12개)<br>• 예: 거래처 지도, 단골 거래처 전화(tel:01012345678), 구글 시트, 카카오톡 채널, 날씨<br>• 주소는 <b>https://</b> 또는 <b>tel:</b> 로 시작해야 해요.</p></div>`;
+  $('app').innerHTML=h;lDraw();
+  const mark=()=>{const s=$('lStatus');s.className='status warn';s.textContent='✏️ 바뀐 내용이 있어요. [링크 저장]을 눌러 주세요.';};
+  $('lList').oninput=e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i===undefined)return;DS.links[i][k]=e.target.value;mark();};
+  $('lList').onclick=e=>{const i=e.target.dataset.rm;if(i===undefined)return;DS.links.splice(+i,1);lDraw();mark();};
+  $('lAdd').onclick=()=>{if(DS.links.length>=12){toast('최대 12개까지예요');return;}DS.links.push({icon:'🔗',name:'',url:'https://'});lDraw();mark();};
+  $('lSave').onclick=()=>{const bad=DS.links.find(l=>!/^(https?:\/\/.+|tel:.+|mailto:.+|sms:.+)/i.test(l.url||''));if(bad){const s=$('lStatus');s.className='status err';s.textContent=`'${bad.name||'이름 없음'}' 주소가 올바르지 않아요 (https:// 또는 tel: 로 시작)`;return;}
+    saveDesign('lStatus','lSave');};
+}
+function lDraw(){
+  $('lList').innerHTML=DS.links.length?DS.links.map((l,i)=>`<div class="box" style="padding:10px;margin-bottom:8px"><div class="lk"><input data-i="${i}" data-k="icon" value="${esc(l.icon)}" maxlength="4" style="text-align:center;font-size:20px;padding:6px"><input data-i="${i}" data-k="name" value="${esc(l.name)}" placeholder="이름 (예: 거래처 지도)" maxlength="12"><button class="btn sm red" data-rm="${i}">✕</button>
+    <input class="u" data-i="${i}" data-k="url" value="${esc(l.url)}" placeholder="https://..." inputmode="url"></div></div>`).join(''):'<div class="empty">아직 링크가 없어요</div>';
+}
+
+load();
+</script>
+</body></html>

@@ -1,0 +1,8 @@
+# 서버의 실제 기록·비밀번호는 저장소에 넣지 않기
+egg/egg_data/
+egg/car_data/
+egg/manage_data/
+egg/notice_data/
+egg/data/
+egg/car_api.php
+*.zip
